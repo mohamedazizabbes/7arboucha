@@ -42,6 +42,9 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-02 | Demo patient: Fatma, 68, type 2 diabetes on insulin + metformin + prednisone taper | Covers polymedication, rotation and taper in one story |
 | 2026-12-02 | 3D rotatable injection heatmap in the doctor view; patient phone keeps the simple 2D map. Body generated in code (signed distance field + marching cubes), no downloaded model | Doctors can check back-of-arm sites; elderly patients need one tap, not a 3D control. No model licence to clear |
 | 2026-12-02 | Patient phone split into three tabs (Today, Insulin, Ask) at real phone size | One task per screen for an elderly user; no long scrolling |
+| 2026-12-02 | Targets split per patient: fasting range, evening / after-meal limit, hypo limit, and who set them. Fatma 90–150 fasting (older adult, ADA 2026 Section 13); Salma fasting <95, 1 h <140 (pregnancy) | One band for fasting and evening gave false reassurance |
+| 2026-12-02 | Dose source shown everywhere: pen cap = verified, button/SMS = self-reported, family = confirmed by family | Decision on honest labels; the summary states the verified share |
+| 2026-12-02 | Every simulated feature carries a "Simulated" tag | Spec: simulated parts must be clearly identified |
 | 2026-12-02 | Pitch leads with "the pen cap records the injection site", not with the 3D map | Originality check: Drop (iOS) already has a 3D body map; NovoPen 6, InPen and Insulclock log dose and time but not site |
 
 ## Features vs the original idea
@@ -53,19 +56,20 @@ Updated with every change. Status: **Built** (works in the demo), **Simulated** 
 | Unified patient & care-circle dashboard | Patient, family and doctor views on one shared store | Built |
 | Polymedication schedules and reminders | Patient "Today" tab: big "I took it", remind in 15 min, "I can't take it"; doctor 7-day dose grid | Built |
 | Visual injection-site rotation map | Patient "Insulin" tab: 2D map with next zone and repeat warning. Doctor: 3D heatmap on a generated body, Surface and Points views, click a zone | Built |
-| Technique guide (how and where to inject) | Not yet | Planned |
+| Technique guide (how and where to inject) | Insulin tab: 5 steps from FITTER (zone, finger width, no lumps, count to 10, new needle) | Built |
 | Smart pen cap (only hardware) | Cap on/off and site events | Simulated (button); ESP32 firmware planned |
-| Verified vs self-reported events | Family confirmation shown separately in the dose grid | Partly built |
+| Verified vs self-reported events | Doctor dose grid: P = pen cap (verified), ✓ = self-reported, F = family. Summary gives the counts | Built |
 | Meal analyzer (carbs, sodium, then calories) | Not yet | Planned, simulated |
-| Lifestyle (steps, HR, calories) and stress from HRV | Not yet | Planned, simulated |
+| Lifestyle (steps, HR, calories) and stress from HRV | Doctor card: steps per day, resting heart rate, high-stress days estimated from HRV | Simulated |
 | Symptom logging | Not yet | Planned |
 | AI health companion, Darija voice | "Ask" tab: Darija transcript, "Did you mean…?" confirmation, refuses dose changes and points to the care plan | Simulated (scripted transcripts) |
-| Glycemic trend alerts (CGM only) | Threshold alerts to family; doctor chart with target band and taper week | Partly built; CGM trend engine planned |
-| Clinician-set thresholds, incl. pregnancy | Per-patient target (Salma 63–140 set by obstetrician) | Built (data), editor planned |
+| Glycemic trend alerts (CGM only) | Rules engine: a reading under the clinician's hypo limit alerts patient (with her doctor's low-sugar plan), family and doctor. Chart shows fasting band and evening limit | Threshold alert built (reading simulated); CGM trend engine planned |
+| Clinician-set thresholds, incl. pregnancy | Per patient: fasting range, evening limit, hypo limit, set-by name. Salma uses pregnancy targets set by her obstetrician | Built (data), editor planned |
 | Clinician-ready summary | Doctor "Pre-visit summary", each line cites its source log, marked "Drafted by AI. Check before use." | Built (rules-based draft) |
 | Family portal | "Mum's care": alerts, "I saw her take them", call | Built |
 | Multi-doctor portal, emergency card | Doctor view for one clinician; emergency card not yet | Planned |
-| Steroid taper awareness | Taper table and shaded taper week on the glucose chart | Built |
+| Hypertension (comorbidity) | Listed in Fatma's conditions with her latest blood pressure | Built (data) |
+| Steroid taper awareness | Patient "Prednisone this week" card (dose, step N of 4, next change); doctor taper table and shaded 20 mg days | Built |
 
 Originality claims we can defend (from the 2026-12-02 check; say "we found no commercial device that…", never "first ever"):
 1. The pen cap links each injection to a body site. Existing smart pens log dose and time only.
@@ -73,7 +77,7 @@ Originality claims we can defend (from the 2026-12-02 check; say "we found no co
 3. Tunisian Darija voice with a confirmation step, for elderly users.
 4. Glucose explained against the steroid taper schedule.
 
-Ideas from the originality review, not started: doctor records a palpation result (lipohypertrophy yes/no) on an overused zone; show the share of verified events per medicine in the summary.
+Ideas from the originality review: verified share in the summary is built. Not started: doctor records a palpation result (lipohypertrophy yes/no) on an overused zone.
 
 ## Simulated in the demo
 
