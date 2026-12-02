@@ -119,6 +119,15 @@ type DoseGrid = { days: string[]; rows: { med: Med; cells: ('pen' | 'self' | 'fa
 | GET | `/patients/{id}/targets/history` | | `TargetChange[]` newest first |
 | GET | `/emergency-card/{token}` | | patient-approved card; the patient issues the link, no header needed. Demo token: `demo-fatma-7f3k9q` |
 
+### Phone app (patient and family)
+
+No clinician header: the phones use the patient's app link. Demo link: `demo-fatma-app`.
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/app/{token}/events` | `{ kind, source, at?, data }`; source must not be `cgm` | `{ event, alerts }` |
+| GET | `/app/{token}/alerts?audience=family` | | alerts for `family` or `patient`, newest first; `clinician` is refused |
+
 Errors: `{ "detail": string }` with `401` (no clinician), `403` (not in care team or cannot edit), `404`, `422` (validation).
 
 ## Rules (backend/app/rules.py)

@@ -69,7 +69,7 @@ export type EventKind = 'dose' | 'injection' | 'reading' | 'meal' | 'question'
 export type Source = 'pen_cap' | 'meter' | 'cgm' | 'button' | 'sms' | 'family' | 'photo' | 'voice'
 export type EventData =
   | { med_id: string; status: 'taken' | 'missed' }
-  | { zone: ZoneId; units: number }
+  | { zone: ZoneId; med_id?: string } // the cap sees site and time, not units
   | { mg_dl: number; context: 'fasting' | 'evening' | 'cgm' }
   | { carbs_g: number; sodium_mg: number; kcal: number; portion: 'small' | 'normal' | 'large' }
   | { text: string; answered_with: string }

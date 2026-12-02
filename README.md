@@ -86,7 +86,7 @@ frontend/
     MealTab.tsx, PhoneFrame.tsx, ui.tsx
 ```
 
-Stack: React 19, Vite 8, TypeScript, Tailwind CSS 4, three.js with React Three Fiber, lucide icons. Backend: FastAPI, SQLAlchemy, SQLite. The patient and family views still run on the in-browser store (`mock.ts`); the doctor portal reads the backend.
+Stack: React 19, Vite 8, TypeScript, Tailwind CSS 4, three.js with React Three Fiber, lucide icons. Backend: FastAPI, SQLAlchemy, SQLite. The patient and family phones log every action to the backend (`/app/{token}`), and the doctor portal reads it. Without the backend, all three views run on the in-browser store (`mock.ts`).
 
 ## Rules for working on it
 
@@ -98,4 +98,4 @@ Stack: React 19, Vite 8, TypeScript, Tailwind CSS 4, three.js with React Three F
 
 ## Not built yet
 
-Darija speech recognition (LinTO via Vosk), pen-cap firmware (ESP32, BLE), patient and family views on the backend, real sign-in (the demo picks the clinician from a list). See the status list in [CONTEXT.md](CONTEXT.md).
+Darija speech recognition (LinTO via Vosk), pen-cap firmware (ESP32, BLE), alert delivery by SMS or push, real sign-in (the demo picks the clinician from a list). See the status list in [CONTEXT.md](CONTEXT.md).

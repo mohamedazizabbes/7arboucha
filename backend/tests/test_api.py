@@ -88,7 +88,7 @@ def test_doses_shape(client):
     g = client.get("/patients/fatma/doses", headers=as_("trabelsi")).json()
     assert g["days"] == ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"]
     row = {r["med"]["id"]: r["cells"] for r in g["rows"]}
-    assert row["pred"] == ["self", "self", "family", "self", "missed", "self", "self"]
+    assert row["pred"] == ["self", "self", "family", "self", "missed", "self", "due"]  # today is logged live from her phone
     assert row["ins"][:6] == ["pen"] * 6 and row["ins"][6] == "due"
 
 

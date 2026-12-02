@@ -55,7 +55,7 @@ export function PatientApp() {
             <p className="mt-2 text-[17px] leading-relaxed">
               Your doctor's plan: take 3 sugar cubes or half a glass of juice now. Check again in 15 minutes.
             </p>
-            <p className="mt-2 text-[15px] text-muted">We told your daughter and Dr. Trabelsi.</p>
+            <p className="mt-2 text-[15px] text-muted">Your daughter and Dr. Trabelsi can see this alert.</p>
           </div>
         )}
         <div className="grid grid-cols-2 gap-3">
@@ -107,7 +107,7 @@ export function PatientApp() {
               {morning.some((m) => st.today[m.id] === 'missed') ? (
                 <>
                   <div className="text-2xl font-bold text-alert">Morning pills not taken</div>
-                  <div className="mt-1 text-lg">We told your daughter.</div>
+                  <div className="mt-1 text-lg">Your daughter can see this.</div>
                 </>
               ) : (
                 <>

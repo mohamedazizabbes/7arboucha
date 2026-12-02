@@ -143,6 +143,38 @@ def target_history(db: DB, member: Member):
     return db.scalars(q).all()
 
 
+PHONE_SOURCES = {"button", "sms", "family", "pen_cap", "meter", "photo", "voice"}
+
+
+def app_patient(db, token: str) -> m.Patient:
+    p = db.scalar(select(m.Patient).where(m.Patient.app_token == token))
+    if p is None:
+        raise HTTPException(404, "Unknown app link")
+    return p
+
+
+@router.post("/app/{token}/events", response_model=s.EventResult, status_code=201)
+def app_event(token: str, body: s.EventIn, db: DB):
+    """The patient's and the family's phones log here. CGM streams are not accepted from a phone."""
+    p = app_patient(db, token)
+    if body.source not in PHONE_SOURCES:
+        raise HTTPException(422, "This source cannot post from the phone app")
+    if body.kind == "dose" and body.data["med_id"] not in {x.code for x in p.meds}:
+        raise HTTPException(422, "Unknown med_id for this patient")
+    event, alerts = services.record_event(db, p, body)
+    return s.EventResult(event=event, alerts=alerts)
+
+
+@router.get("/app/{token}/alerts", response_model=list[s.Alert])
+def app_alerts(token: str, db: DB, audience: s.Audience = "family"):
+    """Alerts the rules raised for this audience, newest first. Clinician-only alerts are never shown here."""
+    if audience == "clinician":
+        raise HTTPException(403, "Clinicians use the portal")
+    p = app_patient(db, token)
+    q = select(m.Alert).where(m.Alert.patient_id == p.id).order_by(m.Alert.at.desc(), m.Alert.id.desc())
+    return [a for a in db.scalars(q) if audience in a.audience][:20]
+
+
 @router.get("/emergency-card/{token}", response_model=s.EmergencyCard)
 def emergency_card(token: str, db: DB):
     """No clinician header: the patient shares this link with family and emergency services.

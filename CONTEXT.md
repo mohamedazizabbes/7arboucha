@@ -52,6 +52,7 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-02 | Multi-doctor care teams: each patient has a lead and members; only the clinician who owns the targets can change them, with a reason, and every change is logged | Several specialists treat Fatma (endocrinologist, rheumatologist, family doctor); targets need one owner |
 | 2026-12-02 | New rule `taper_insulin_review`: steroid stepped down in the last 7 days and insulin unchanged, sent to the lead and the steroid prescriber. It asks for a review and names no dose | Glucose falls as prednisone falls; unchanged insulin can cause lows (JBDS guidance). The originality search found no taper-linked alert |
 | 2026-12-02 | Emergency card served only through a link the patient issues (`/emergency-card/{token}`), never by patient id. Missed insulin also alerts the care team. CGM lows raise the low-sugar alert. Pen cap logs site and time, not units | Corrector auto-eval: guessable id leaked the card; a hall sensor cannot measure units |
+| 2026-12-02 | Patient and family phones log to the backend with the patient's app link (`/app/{token}`); the family alert feed comes from the rules engine. CGM cannot post from a phone. Fatma's day is not pre-seeded, so every dose shown today was logged live. Copy says who can see an alert, never that someone was told | One record for all three views; the doctor sees what the patient just did |
 | 2026-12-02 | Known demo limits: devices post through the same endpoint as people (real deployment needs signed device ingestion); alerts are raised, not yet delivered by SMS or push; only target edits and acknowledgements are logged, not reads; lifestyle and HRV card shows only in the offline mock dashboard | Said plainly so the pitch does not overclaim |
 | 2026-12-02 | Demo date is Wednesday 9 Dec 2026 (earlier copy said Tuesday) | Calendar fact |
 | 2026-12-02 | Pitch leads with "the pen cap records the injection site", not with the 3D map | Originality check: Drop (iOS) already has a 3D body map; NovoPen 6, InPen and Insulclock log dose and time but not site |
@@ -62,7 +63,7 @@ Updated with every change. Status: **Built** (works in the demo), **Simulated** 
 
 | Original idea item | What exists now | Status |
 |---|---|---|
-| Unified patient & care-circle dashboard | Patient, family and doctor views on one shared store | Built |
+| Unified patient & care-circle dashboard | Patient and family phones log to the backend; the doctor portal shows the same events and alerts (works offline on the in-browser store) | Built |
 | Polymedication schedules and reminders | Patient "Today" tab: big "I took it", remind in 15 min, "I can't take it"; doctor 7-day dose grid | Built |
 | Visual injection-site rotation map | Patient "Insulin" tab: front and back body views (arm sites on the back), next zone, repeat warning. Doctor: 3D heatmap on a generated body, Surface and Points views, click a zone | Built |
 | Technique guide (how and where to inject) | Insulin tab: 5 steps from FITTER (zone, finger width, no lumps, count to 10, new needle) | Built |

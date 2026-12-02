@@ -46,6 +46,7 @@ PATIENTS = [
         id="fatma", name="Fatma Ben Salah", initials="FB", age=68,
         conditions="Type 2 diabetes on insulin, hypertension, polymyalgia on prednisone taper",
         review="review", review_reason="Evening glucose high", next_visit="Fri 11 Dec",
+        app_token="demo-fatma-app",
         targets=(90, 150, 180, 70), set_by="trabelsi",
         bp=("146/88", "Tue 08:10, home monitor"),
         meds=[
@@ -153,6 +154,7 @@ def seed(db: Session) -> None:
         pt = m.Patient(
             id=p["id"], name=p["name"], initials=p["initials"], age=p["age"], conditions=p["conditions"],
             review=p["review"], review_reason=p["review_reason"], next_visit=p["next_visit"],
+            app_token=p.get("app_token"),
             fasting_low=lo, fasting_high=hi, after_meal_high=after, hypo=hypo,
             targets_set_by=p["set_by"], targets_updated_at=datetime(2026, 11, 20, 10, 0),
             bp_value=p.get("bp", (None, None))[0], bp_when=p.get("bp", (None, None))[1],
@@ -182,7 +184,8 @@ def seed(db: Session) -> None:
                     db.add(ev(pt.id, when, "dose", "family", {"med_id": code, "status": "taken"}))
                 elif st == "missed":
                     db.add(ev(pt.id, when, "dose", "button", {"med_id": code, "status": "missed"}))
-            if ":" in t and at(0, t) <= demo_now():
+            # Fatma's day is played live from her phone in the demo, so none of today's doses are pre-logged.
+            if ":" in t and at(0, t) <= demo_now() and "app_token" not in p:
                 db.add(ev(pt.id, at(0, t), "dose", "pen_cap" if inj else "button", {"med_id": code, "status": "taken"}))
 
         # injection sites, recorded by the pen cap; the last one is the patient's last site

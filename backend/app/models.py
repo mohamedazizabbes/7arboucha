@@ -25,6 +25,8 @@ class Patient(Base):
     conditions: Mapped[str] = mapped_column(String(200))
     review: Mapped[str] = mapped_column(String(10))  # review | watch | stable
     review_reason: Mapped[str] = mapped_column(String(80))
+    # Paired with the patient's phone and her family's phone. Demo only: a real app would pair each device.
+    app_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
     next_visit: Mapped[str] = mapped_column(String(40))
     # glucose targets in mg/dL, owned by one clinician
     fasting_low: Mapped[int] = mapped_column(Integer)
