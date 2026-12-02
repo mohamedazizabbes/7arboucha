@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { errorText } from './client'
 
-type State<T> = { key: string; data?: T; error?: string; loading: boolean }
+type State<T> = { key: string; version: number; data?: T; error?: string }
 
 /**
  * Loads data for a key (for example "trabelsi/fatma/glucose").
@@ -9,16 +9,14 @@ type State<T> = { key: string; data?: T; error?: string; loading: boolean }
  * Bumping `version` reloads the same key and keeps the old data on screen until the new data arrives.
  * A late answer for an old key or version is dropped.
  */
-export function useApi<T>(key: string | null, load: () => Promise<T>, version = 0) {
-  const [state, setState] = useState<State<T>>({ key: '', loading: true })
+export function useApi<T>(key: string, load: () => Promise<T>, version = 0) {
+  const [state, setState] = useState<State<T> | null>(null)
 
   useEffect(() => {
-    if (key === null) return
     let live = true
-    setState((s) => (s.key === key ? { ...s, loading: true, error: undefined } : { key, loading: true }))
     load().then(
-      (data) => live && setState({ key, data, loading: false }),
-      (e: unknown) => live && setState((s) => ({ ...s, key, error: errorText(e), loading: false })),
+      (data) => live && setState({ key, version, data }),
+      (e: unknown) => live && setState((s) => ({ key, version, data: s?.key === key ? s.data : undefined, error: errorText(e) })),
     )
     return () => {
       live = false
@@ -27,10 +25,11 @@ export function useApi<T>(key: string | null, load: () => Promise<T>, version = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, version])
 
-  const current = state.key === key
+  const sameKey = state?.key === key
+  const fresh = sameKey && state.version === version
   return {
-    data: current ? state.data : undefined,
-    error: current ? state.error : undefined,
-    loading: !current || state.loading,
+    data: sameKey ? state.data : undefined,
+    error: fresh ? state.error : undefined,
+    loading: !fresh,
   }
 }
