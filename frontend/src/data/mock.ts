@@ -33,6 +33,8 @@ export interface Patient {
   target: { low: number; fastingHigh: number; high: number; hypo: number; setBy: string }
   /** latest blood pressure, for patients with hypertension as a comorbidity */
   bp?: { value: string; when: string }
+  /** CGM readings every 5 minutes, last 3 hours, oldest first; simulated */
+  cgm?: number[]
   /** weekly lifestyle summary; simulated in the demo */
   lifestyle?: { steps: number; restingHr: number; stressHighDays: number }
   sites: Record<ZoneId, number>
@@ -118,6 +120,10 @@ export const PATIENTS: Patient[] = [
       evening: [128, 134, 141, 125, 139, 146, 137, 131, 142, 149, 138, 133, 140, 144],
     },
     target: { low: 63, fastingHigh: 95, high: 140, hypo: 63, setBy: 'her obstetrician' },
+    // steady after lunch, then falling about 1.5 mg/dL per minute over the last 20 minutes
+    cgm: Array.from({ length: 37 }, (_, i) =>
+      i < 33 ? Math.round(118 + 6 * Math.sin(i / 5) - i * 0.2) : Math.round(112 - (i - 32) * 7.5),
+    ),
     lifestyle: { steps: 6100, restingHr: 84, stressHighDays: 1 },
     sites: { armR: 2, armL: 3, bellyR: 3, bellyL: 3, thighR: 2, thighL: 2 },
     lastSite: 'armL',
@@ -191,3 +197,41 @@ export const WEEK = [
   { day: 'Fri', date: 12 },
   { day: 'Sat', date: 13 },
 ]
+
+/**
+ * One simulated meal-photo result. Carbs and sodium come first (ADA 2026: calorie
+ * counts alone are not enough); calories are shown last. Values are estimates for
+ * a "normal" portion and scale with the portion the patient confirms.
+ * WHO advises under 2000 mg sodium a day.
+ */
+export const MEAL_DEMO = {
+  name: 'Couscous with lamb and vegetables, bread',
+  time: '20:05',
+  items: [
+    { name: 'Couscous', carbs: 62, sodium: 300 },
+    { name: 'Bread, half a loaf', carbs: 30, sodium: 450 },
+    { name: 'Lamb and vegetable sauce', carbs: 8, sodium: 900 },
+  ],
+  calories: 780,
+  sodiumDailyLimit: 2000,
+}
+export type Portion = 'small' | 'normal' | 'large'
+export const PORTION: Record<Portion, number> = { small: 0.7, normal: 1, large: 1.3 }
+
+/**
+ * Emergency card: the short set of facts Fatma agreed to share with emergency
+ * services and family (Law 2004-63: share only what is needed). Fictional data.
+ * SAMU is Tunisia's emergency medical number (190).
+ */
+export const EMERGENCY = {
+  patientId: 'fatma',
+  bloodGroup: 'A+',
+  allergies: 'Penicillin',
+  alerts: [
+    'Takes insulin: check blood sugar if confused or drowsy.',
+    'Takes prednisone daily: do not stop it suddenly.',
+  ],
+  doctor: { name: 'Dr. Trabelsi', phone: '+216 71 000 000' },
+  contact: { name: 'Nour, daughter', phone: '+216 20 000 000' },
+  approved: '9 Dec 2026',
+}

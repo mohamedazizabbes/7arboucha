@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from 'react'
 import type { ReactNode } from 'react'
 import { PATIENTS, ROTATION, ZONES } from '../data/mock'
-import type { DoseStatus, ZoneId } from '../data/mock'
+import type { DoseStatus, Portion, ZoneId } from '../data/mock'
 
 export interface Alert {
   id: string
@@ -29,6 +29,8 @@ interface State {
   questions: string[]
   /** latest glucose reading (simulated meter or CGM) */
   reading: Reading
+  /** dinner photo confirmed by the patient, with the portion she chose */
+  meal: Portion | null
 }
 
 interface Store extends State {
@@ -38,6 +40,7 @@ interface Store extends State {
   inject: (zone: ZoneId) => void
   askDose: () => void
   simulateLow: () => void
+  logMeal: (portion: Portion | null) => void
   /** true when the latest reading is under the clinician's hypo limit */
   isLow: boolean
   suggestedZone: ZoneId
@@ -73,6 +76,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ],
     questions: ['Sun 19:05: "Can I eat dates with my evening pill?"'],
     reading: { value: fatma.glucose.fasting[fatma.glucose.fasting.length - 1], time: '07:45' },
+    meal: null,
   })
 
   const setMorning = (how: DoseStatus) =>
@@ -89,6 +93,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ...s,
     suggestedZone,
     isLow: s.reading.value < fatma.target.hypo,
+    logMeal: (portion) => setS((p) => ({ ...p, meal: portion })),
     // Rules engine, not AI: a reading under the clinician's limit alerts family and doctor.
     simulateLow: () =>
       setS((p) => ({

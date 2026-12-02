@@ -1,4 +1,6 @@
-import { Phone } from 'lucide-react'
+import { useState } from 'react'
+import { IdCard, Phone } from 'lucide-react'
+import { EMERGENCY, PATIENTS } from '../data/mock'
 import { useStore } from '../state/store'
 import { PhoneFrame } from '../components/PhoneFrame'
 import { Card } from '../components/ui'
@@ -14,6 +16,65 @@ export function FamilyApp() {
   const open = st.alerts.filter((a) => a.level !== 'info').length
   const taken = Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length
   const total = Object.keys(st.today).length
+  const [card, setCard] = useState(false)
+  const p = PATIENTS.find((x) => x.id === EMERGENCY.patientId)!
+
+  if (card)
+    return (
+      <PhoneFrame title="Emergency card" initials="NB" alerts={open}>
+        <div className="flex flex-col gap-3 text-[17px]">
+          <Card>
+            <div className="text-2xl font-bold">{p.name}</div>
+            <div className="text-muted">
+              {p.age} years, blood group {EMERGENCY.bloodGroup}
+            </div>
+            <div className="mt-3 font-bold">Conditions</div>
+            <div>{p.conditions}</div>
+            <div className="mt-3 font-bold">Allergies</div>
+            <div className="text-alert">{EMERGENCY.allergies}</div>
+          </Card>
+          <div className="rounded-3xl bg-warn-soft p-4">
+            <ul className="flex flex-col gap-2 font-bold">
+              {EMERGENCY.alerts.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+          </div>
+          <Card>
+            <div className="font-bold">Medicines</div>
+            <ul className="mt-1">
+              {p.meds.map((m) => (
+                <li key={m.id} className="flex justify-between border-b border-line py-1.5 last:border-0">
+                  <span>{m.name}</span>
+                  <span className="text-muted">
+                    {m.dose}, {m.time}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card>
+            <div className="flex justify-between gap-2">
+              <span>{EMERGENCY.doctor.name}</span>
+              <span className="text-muted">{EMERGENCY.doctor.phone}</span>
+            </div>
+            <div className="mt-2 flex justify-between gap-2">
+              <span>{EMERGENCY.contact.name}</span>
+              <span className="text-muted">{EMERGENCY.contact.phone}</span>
+            </div>
+          </Card>
+          <a href="tel:190" className="flex items-center justify-center gap-2 rounded-2xl bg-alert py-4 text-xl font-bold text-white">
+            <Phone size={22} aria-hidden /> Call SAMU 190
+          </a>
+          <p className="px-1 text-[15px] text-muted">
+            Fatma approved sharing this card with her family and emergency services on {EMERGENCY.approved}. It holds no other records.
+          </p>
+          <button onClick={() => setCard(false)} className="rounded-2xl border-2 border-forest py-3 font-bold text-forest">
+            Back
+          </button>
+        </div>
+      </PhoneFrame>
+    )
 
   return (
     <PhoneFrame title="Mum's care" initials="NB" alerts={open}>
@@ -32,6 +93,13 @@ export function FamilyApp() {
             <div className="text-[15px] text-muted">mg/dL at {st.reading.time}</div>
           </Card>
         </div>
+
+        <button
+          onClick={() => setCard(true)}
+          className="flex items-center justify-center gap-2 rounded-2xl border-2 border-alert bg-white py-3 text-[17px] font-bold text-alert"
+        >
+          <IdCard size={20} aria-hidden /> Emergency card
+        </button>
 
         <h2 className="mt-2 px-1 text-xl font-bold">Alerts</h2>
         {st.alerts.length === 0 && <Card className="text-center text-muted">No alerts.</Card>}

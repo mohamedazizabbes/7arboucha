@@ -1,9 +1,10 @@
 import { lazy, Suspense, useState } from 'react'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
-import { APPOINTMENTS, PATIENTS, WEEK, ZONES } from '../data/mock'
-import type { DoseStatus, Patient, Review, ZoneId } from '../data/mock'
+import { APPOINTMENTS, MEAL_DEMO, PATIENTS, PORTION, WEEK, ZONES } from '../data/mock'
+import type { DoseStatus, Patient, Portion, Review, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { AdherenceGrid } from '../components/AdherenceGrid'
+import { CgmCard, cgmTrend } from '../components/CgmCard'
 import { BodyMap } from '../components/BodyMap'
 import { GlucoseChart } from '../components/GlucoseChart'
 import { Avatar, Card, Pill, Sim } from '../components/ui'
@@ -29,8 +30,15 @@ function summary(
   sites: Record<ZoneId, number>,
   questions: string[],
   reading: Reading | null,
+  meal: Portion | null,
 ) {
   const items: { text: string; src: string }[] = []
+  const trend = cgmTrend(p)
+  if (trend?.alert)
+    items.push({
+      text: `CGM falling ${Math.abs(trend.rate).toFixed(1)} mg/dL per minute, now ${trend.now}. Under ${p.target.hypo} in about ${trend.minsToHypo} min at this rate.`,
+      src: 'CGM (simulated), trend rule',
+    })
   if (reading && reading.value < p.target.hypo)
     items.push({
       text: `Low reading today: ${reading.value} mg/dL at ${reading.time}, under the ${p.target.hypo} limit. Family alerted.`,
@@ -66,6 +74,15 @@ function summary(
       text: `${ZONES.find((z) => z.id === top)!.label} used for ${sites[top]} of ${total} injections. Consider examining that zone.`,
       src: 'Pen cap and site log',
     })
+  if (meal) {
+    const k = PORTION[meal]
+    const carbs = Math.round((MEAL_DEMO.items.reduce((a, i) => a + i.carbs, 0) * k) / 5) * 5
+    const na = Math.round((MEAL_DEMO.items.reduce((a, i) => a + i.sodium, 0) * k) / 50) * 50
+    items.push({
+      text: `Dinner photo at ${MEAL_DEMO.time}: about ${carbs} g carbs and ${na} mg sodium, portion confirmed by her.`,
+      src: 'Meal log (simulated)',
+    })
+  }
   if (p.id === 'fatma' && questions.some((q) => q.startsWith('Tue')))
     items.push({ text: 'She asked whether to raise her insulin. The assistant gave the care plan and no dose.', src: 'Question log' })
   if (p.review === 'watch')
@@ -215,7 +232,7 @@ export function DoctorDashboard() {
             <Card>
               <h3 className="mb-3 font-semibold">Pre-visit summary</h3>
               <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-sm leading-relaxed">
-                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null).map((s) => (
+                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null).map((s) => (
                   <li key={s.text}>
                     {s.text} <span className="text-xs text-teal">{s.src}</span>
                   </li>
@@ -247,6 +264,8 @@ export function DoctorDashboard() {
               )}
             </Card>
           </div>
+
+          <CgmCard patient={p} />
 
           {p.lifestyle && (
             <Card>

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Check, Home, Mic, Phone, Syringe } from 'lucide-react'
+import { Check, Home, Mic, Phone, Syringe, UtensilsCrossed } from 'lucide-react'
 import { PATIENTS, ZONES } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { BodyMap } from '../components/BodyMap'
+import { MealTab } from '../components/MealTab'
 import { PhoneFrame } from '../components/PhoneFrame'
 import type { Tab } from '../components/PhoneFrame'
 import { Card, Sim } from '../components/ui'
@@ -12,6 +13,7 @@ const fatma = PATIENTS[0]
 const TABS: Tab[] = [
   { id: 'today', label: 'Today', icon: Home },
   { id: 'insulin', label: 'Insulin', icon: Syringe },
+  { id: 'meal', label: 'Meal', icon: UtensilsCrossed },
   { id: 'ask', label: 'Ask', icon: Mic },
 ]
 const zoneLabel = (z: ZoneId) => ZONES.find((x) => x.id === z)!.label
@@ -214,6 +216,7 @@ export function PatientApp() {
         </Card>
           </>
         )}
+        {tab === 'meal' && <MealTab />}
         {tab === 'ask' && (
           <>
         <Card>
