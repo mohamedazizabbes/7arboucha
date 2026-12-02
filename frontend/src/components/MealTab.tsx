@@ -34,13 +34,13 @@ export function MealTab() {
     return (
       <Card className="text-center">
         <div className="mb-1 text-lg font-bold">Dinner</div>
-        <p className="mb-4 text-[17px] text-muted">Take a photo before you eat.</p>
+        <p className="mb-4 text-[17px] text-muted">Before you eat.</p>
         <button
           onClick={() => setShot(true)}
           className="flex min-h-28 w-full items-center justify-center gap-3 rounded-[28px] bg-forest text-3xl font-bold text-white shadow-[0_6px_0_var(--color-forest-deep)] active:translate-y-1"
         >
           <Camera size={36} aria-hidden />
-          Photo
+          Take photo
         </button>
       </Card>
     )

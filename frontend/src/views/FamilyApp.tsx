@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IdCard, Phone } from 'lucide-react'
+import { Phone } from 'lucide-react'
 import { EMERGENCY, PATIENTS } from '../data/mock'
 import { useStore } from '../state/store'
 import { PhoneFrame } from '../components/PhoneFrame'
@@ -96,9 +96,9 @@ export function FamilyApp() {
 
         <button
           onClick={() => setCard(true)}
-          className="flex items-center justify-center gap-2 rounded-2xl border-2 border-alert bg-white py-3 text-[17px] font-bold text-alert"
+          className="rounded-2xl border-2 border-alert bg-white py-3 text-[17px] font-bold text-alert"
         >
-          <IdCard size={20} aria-hidden /> Emergency card
+          Emergency card
         </button>
 
         <h2 className="mt-2 px-1 text-xl font-bold">Alerts</h2>
