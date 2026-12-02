@@ -13,6 +13,7 @@ export function FamilyApp() {
   const st = useStore()
   const open = st.alerts.filter((a) => a.level !== 'info').length
   const taken = Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length
+  const total = Object.keys(st.today).length
 
   return (
     <PhoneFrame title="Mum's care" initials="NB" alerts={open}>
@@ -21,14 +22,14 @@ export function FamilyApp() {
           <Card pad="p-4">
             <div className="text-[15px] text-muted">Today</div>
             <div className="mt-1 text-2xl font-bold">
-              {taken} of 4
+              {taken} of {total}
             </div>
             <div className="text-[15px] text-muted">medicines taken</div>
           </Card>
           <Card pad="p-4">
             <div className="text-[15px] text-muted">Last sugar</div>
-            <div className="mt-1 text-2xl font-bold">147</div>
-            <div className="text-[15px] text-muted">mg/dL at 07:45</div>
+            <div className={`mt-1 text-2xl font-bold ${st.isLow ? 'text-alert' : ''}`}>{st.reading.value}</div>
+            <div className="text-[15px] text-muted">mg/dL at {st.reading.time}</div>
           </Card>
         </div>
 
@@ -50,6 +51,11 @@ export function FamilyApp() {
                   <Phone size={18} aria-hidden /> Call her
                 </button>
               </div>
+            )}
+            {a.call && (
+              <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-forest py-3 font-bold text-white">
+                <Phone size={18} aria-hidden /> Call her
+              </button>
             )}
           </div>
         ))}

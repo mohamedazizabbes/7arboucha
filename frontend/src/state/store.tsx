@@ -9,7 +9,15 @@ export interface Alert {
   time: string
   title: string
   text: string
+  /** shows "I saw her take them" + "Call her" */
   actionable?: boolean
+  /** shows only "Call her" */
+  call?: boolean
+}
+
+export interface Reading {
+  value: number
+  time: string
 }
 
 interface State {
@@ -19,6 +27,8 @@ interface State {
   sites: Record<ZoneId, number>
   alerts: Alert[]
   questions: string[]
+  /** latest glucose reading (simulated meter or CGM) */
+  reading: Reading
 }
 
 interface Store extends State {
@@ -27,6 +37,9 @@ interface Store extends State {
   toggleCap: () => void
   inject: (zone: ZoneId) => void
   askDose: () => void
+  simulateLow: () => void
+  /** true when the latest reading is under the clinician's hypo limit */
+  isLow: boolean
   suggestedZone: ZoneId
 }
 
@@ -59,6 +72,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
     ],
     questions: ['Sun 19:05: "Can I eat dates with my evening pill?"'],
+    reading: { value: fatma.glucose.fasting[fatma.glucose.fasting.length - 1], time: '07:45' },
   })
 
   const setMorning = (how: DoseStatus) =>
@@ -74,6 +88,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const store: Store = {
     ...s,
     suggestedZone,
+    isLow: s.reading.value < fatma.target.hypo,
+    // Rules engine, not AI: a reading under the clinician's limit alerts family and doctor.
+    simulateLow: () =>
+      setS((p) => ({
+        ...p,
+        reading: { value: 62, time: '16:10' },
+        alerts: [
+          {
+            id: 'low',
+            level: 'high',
+            time: 'Tue 16:10',
+            title: 'Low sugar: 62 mg/dL',
+            text: `Below ${fatma.target.hypo}, the limit set by ${fatma.target.setBy}. Her doctor was told.`,
+            call: true,
+          },
+          ...p.alerts.filter((a) => a.id !== 'low'),
+        ],
+      })),
     takeMorning: (how) => setMorning(how),
     skipMorning: () => {
       setMorning('missed')

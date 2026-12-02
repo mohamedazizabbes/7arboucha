@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import type { ThreeEvent } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import { Color } from 'three'
+import { Color, MathUtils, Spherical, Vector3 } from 'three'
 import { ZONES } from '../data/mock'
 import type { ZoneId } from '../data/mock'
 import { buildBody, ZONE_IDS } from './bodyMesh'
@@ -20,6 +20,51 @@ const RING = new Color('#2f5d46')
 function heat(count: number, max: number) {
   if (count === 0) return EMPTY
   return LOW.clone().lerp(HIGH, max <= 1 ? 1 : (count - 1) / (max - 1))
+}
+
+const TARGET = new Vector3(0, 0.88, 0)
+
+/**
+ * Turns the camera around the body to face the selected zone: front for belly and
+ * thigh, back for the arms (sites are on the back of the upper arm). Frame-rate
+ * independent easing with MathUtils.damp; a drag by the user cancels it; with
+ * reduced motion it jumps straight there.
+ */
+function FaceZone({ zone }: { zone: ZoneId | null }) {
+  const camera = useThree((s) => s.camera)
+  const controls = useThree((s) => s.controls) as { update: () => void; addEventListener: (e: string, f: () => void) => void; removeEventListener: (e: string, f: () => void) => void } | null
+  const goal = useRef<number | null>(null)
+  const sph = useMemo(() => new Spherical(), [])
+  const off = useMemo(() => new Vector3(), [])
+
+  useEffect(() => {
+    if (zone) goal.current = zone.startsWith('arm') ? Math.PI : 0
+  }, [zone])
+
+  useEffect(() => {
+    if (!controls) return
+    const cancel = () => (goal.current = null)
+    controls.addEventListener('start', cancel)
+    return () => controls.removeEventListener('start', cancel)
+  }, [controls])
+
+  useFrame((_, delta) => {
+    if (goal.current === null) return
+    sph.setFromVector3(off.copy(camera.position).sub(TARGET))
+    // shortest way round
+    const d = Math.atan2(Math.sin(goal.current - sph.theta), Math.cos(goal.current - sph.theta))
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (Math.abs(d) < 0.003 || reduce) {
+      sph.theta += d
+      goal.current = null
+    } else {
+      sph.theta = MathUtils.damp(sph.theta, sph.theta + d, 6, delta)
+    }
+    camera.position.copy(TARGET).add(off.setFromSpherical(sph))
+    camera.lookAt(TARGET)
+    controls?.update()
+  })
+  return null
 }
 
 // Built once per page load, shared by every patient.
@@ -94,7 +139,9 @@ export default function Body3D({ counts }: { counts: Record<ZoneId, number> }) {
               <pointsMaterial vertexColors size={0.007} sizeAttenuation />
             </points>
           )}
+          <FaceZone zone={selected} />
           <OrbitControls
+            makeDefault
             target={[0, 0.88, 0]}
             enablePan={false}
             minDistance={1.2}

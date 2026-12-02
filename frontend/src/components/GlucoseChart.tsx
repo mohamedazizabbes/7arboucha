@@ -2,7 +2,7 @@ import type { Patient } from '../data/mock'
 
 export function GlucoseChart({ patient }: { patient: Patient }) {
   const { fasting, evening } = patient.glucose
-  const { low, high } = patient.target
+  const { low, fastingHigh, high } = patient.target
   const W = 640, H = 220, L = 36, R = 96, T = 10, B = 26
   const ymin = 50, ymax = 260
   const n = fasting.length - 1
@@ -19,11 +19,15 @@ export function GlucoseChart({ patient }: { patient: Patient }) {
       viewBox={`0 0 ${W} ${H}`}
       className="h-auto w-full"
       role="img"
-      aria-label={`Fasting and evening glucose for 14 days against a target of ${low} to ${high} mg/dL`}
+      aria-label={`Fasting and evening glucose for 14 days. Fasting target ${low} to ${fastingHigh}, evening limit ${high} mg/dL`}
     >
-      <rect x={L} y={y(high)} width={W - L - R} height={y(low) - y(high)} fill="#e1f2e8" rx={6} />
+      <rect x={L} y={y(fastingHigh)} width={W - L - R} height={y(low) - y(fastingHigh)} fill="#e1f2e8" rx={6} />
       <text x={L + 8} y={y(low) - 8} fontSize={12} fill="#2e8a57">
-        Target {low}–{high}
+        Fasting target {low}–{fastingHigh}
+      </text>
+      <line x1={L} x2={W - R} y1={y(high)} y2={y(high)} stroke="#c2412d" strokeDasharray="4 4" opacity={0.6} />
+      <text x={L + 8} y={y(high) - 6} fontSize={12} fill="#c2412d">
+        Evening limit {high}
       </text>
 
       {patient.shadedWeek && (
@@ -42,7 +46,7 @@ export function GlucoseChart({ patient }: { patient: Patient }) {
         </>
       )}
 
-      {[low, high].map((v) => (
+      {[low, fastingHigh, high].map((v) => (
         <text key={v} x={L - 8} y={y(v) + 4} fontSize={11} fill="#66746b" textAnchor="end">
           {v}
         </text>

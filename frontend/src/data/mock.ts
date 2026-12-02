@@ -25,8 +25,16 @@ export interface Patient {
   /** last 6 days, oldest first; today is held in app state */
   history: Record<string, DoseStatus[]>
   glucose: { fasting: number[]; evening: number[] }
-  /** glucose target set by the treating doctor */
-  target: { low: number; high: number }
+  /**
+   * Glucose targets in mg/dL, all set by the treating clinician for this patient.
+   * low..fastingHigh is the fasting range, high is the after-meal / evening limit,
+   * hypo is the level that alerts family and doctor.
+   */
+  target: { low: number; fastingHigh: number; high: number; hypo: number; setBy: string }
+  /** latest blood pressure, for patients with hypertension as a comorbidity */
+  bp?: { value: string; when: string }
+  /** weekly lifestyle summary; simulated in the demo */
+  lifestyle?: { steps: number; restingHr: number; stressHighDays: number }
   sites: Record<ZoneId, number>
   lastSite: ZoneId
   taper?: { days: string; dose: string; now?: boolean }[]
@@ -53,7 +61,7 @@ export const PATIENTS: Patient[] = [
     name: 'Fatma Ben Salah',
     initials: 'FB',
     age: 68,
-    conditions: 'Type 2 diabetes on insulin, polymyalgia on prednisone taper',
+    conditions: 'Type 2 diabetes on insulin, hypertension, polymyalgia on prednisone taper',
     review: 'review',
     reviewReason: 'Evening glucose high',
     nextVisit: 'Fri 12 Dec',
@@ -73,7 +81,9 @@ export const PATIENTS: Patient[] = [
       fasting: [132, 128, 141, 150, 168, 182, 176, 171, 158, 149, 145, 139, 152, 147],
       evening: [176, 169, 184, 201, 226, 241, 232, 219, 204, 190, 186, 181, 198, 194],
     },
-    target: { low: 80, high: 180 },
+    target: { low: 90, fastingHigh: 150, high: 180, hypo: 70, setBy: 'Dr. Trabelsi' },
+    bp: { value: '146/88', when: 'Mon 08:10, home monitor' },
+    lifestyle: { steps: 2300, restingHr: 78, stressHighDays: 2 },
     sites: { armR: 1, armL: 0, bellyR: 2, bellyL: 8, thighR: 2, thighL: 1 },
     lastSite: 'bellyL',
     taper: [
@@ -107,7 +117,8 @@ export const PATIENTS: Patient[] = [
       fasting: [92, 96, 101, 94, 98, 103, 99, 95, 97, 104, 100, 96, 98, 101],
       evening: [128, 134, 141, 125, 139, 146, 137, 131, 142, 149, 138, 133, 140, 144],
     },
-    target: { low: 63, high: 140 },
+    target: { low: 63, fastingHigh: 95, high: 140, hypo: 63, setBy: 'her obstetrician' },
+    lifestyle: { steps: 6100, restingHr: 84, stressHighDays: 1 },
     sites: { armR: 2, armL: 3, bellyR: 3, bellyL: 3, thighR: 2, thighL: 2 },
     lastSite: 'armL',
   },
@@ -116,7 +127,7 @@ export const PATIENTS: Patient[] = [
     name: 'Mongi Jlassi',
     initials: 'MJ',
     age: 61,
-    conditions: 'Type 2 diabetes, 6 daily medicines',
+    conditions: 'Type 2 diabetes, high cholesterol',
     review: 'review',
     reviewReason: 'Missed doses',
     nextVisit: 'Today',
@@ -134,7 +145,7 @@ export const PATIENTS: Patient[] = [
       fasting: [151, 162, 170, 158, 149, 166, 174, 169, 160, 171, 178, 165, 172, 176],
       evening: [190, 201, 214, 196, 188, 209, 222, 215, 199, 211, 226, 207, 218, 224],
     },
-    target: { low: 80, high: 180 },
+    target: { low: 80, fastingHigh: 130, high: 180, hypo: 70, setBy: 'Dr. Trabelsi' },
     sites: { armR: 0, armL: 0, bellyR: 0, bellyL: 0, thighR: 0, thighL: 0 },
     lastSite: 'bellyR',
   },
@@ -159,7 +170,7 @@ export const PATIENTS: Patient[] = [
       fasting: [118, 121, 115, 119, 124, 117, 120, 116, 122, 118, 114, 119, 121, 117],
       evening: [148, 152, 145, 151, 158, 147, 150, 146, 155, 149, 144, 151, 153, 148],
     },
-    target: { low: 80, high: 180 },
+    target: { low: 80, fastingHigh: 130, high: 180, hypo: 70, setBy: 'Dr. Trabelsi' },
     sites: { armR: 0, armL: 0, bellyR: 0, bellyL: 0, thighR: 0, thighL: 0 },
     lastSite: 'bellyR',
   },

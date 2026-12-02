@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, MeshBasicMaterial } from 'three'
-import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
+import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js'
 import type { ZoneId } from '../data/mock'
 
 /**

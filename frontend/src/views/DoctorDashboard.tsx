@@ -6,7 +6,8 @@ import { useStore } from '../state/store'
 import { AdherenceGrid } from '../components/AdherenceGrid'
 import { BodyMap } from '../components/BodyMap'
 import { GlucoseChart } from '../components/GlucoseChart'
-import { Avatar, Card, Pill } from '../components/ui'
+import { Avatar, Card, Pill, Sim } from '../components/ui'
+import type { Reading } from '../state/store'
 
 // three.js is large, so the 3D body loads only when the doctor view needs it.
 const Body3D = lazy(() => import('../components/Body3D'))
@@ -22,16 +23,42 @@ function adherence(p: Patient, today: Record<string, DoseStatus>) {
   return all.length ? Math.round((all.filter((s) => s === 'ok' || s === 'family').length / all.length) * 100) : 0
 }
 
-function summary(p: Patient, today: Record<string, DoseStatus>, sites: Record<ZoneId, number>, questions: string[]) {
+function summary(
+  p: Patient,
+  today: Record<string, DoseStatus>,
+  sites: Record<ZoneId, number>,
+  questions: string[],
+  reading: Reading | null,
+) {
   const items: { text: string; src: string }[] = []
+  if (reading && reading.value < p.target.hypo)
+    items.push({
+      text: `Low reading today: ${reading.value} mg/dL at ${reading.time}, under the ${p.target.hypo} limit. Family alerted.`,
+      src: 'Glucose log, alert rule',
+    })
   const high = p.glucose.evening.filter((v) => v > p.target.high).length
   if (high)
     items.push({
       text: `Evening glucose above ${p.target.high} on ${high} of 14 days${p.shadedWeek ? ', highest during the 20 mg prednisone days' : ''}.`,
       src: p.shadedWeek ? 'Glucose log, taper plan' : 'Glucose log',
     })
+  const fastHigh = p.glucose.fasting.filter((v) => v > p.target.fastingHigh).length
+  if (fastHigh)
+    items.push({ text: `Fasting glucose above ${p.target.fastingHigh} on ${fastHigh} of 14 days.`, src: 'Glucose log' })
   const missed = [...Object.values(p.history).flat(), ...Object.values(today)].filter((s) => s === 'missed').length
   if (missed) items.push({ text: `${missed} missed doses in 7 days.`, src: 'Dose log' })
+  // How much of the record a sensor saw, versus what people reported.
+  const taken = p.meds.flatMap((m) =>
+    [...p.history[m.id], today[m.id] ?? 'due'].filter((s) => s === 'ok' || s === 'family').map((s) => ({ s, m })),
+  )
+  if (taken.length) {
+    const pen = taken.filter((x) => x.m.injection && x.s === 'ok').length
+    const fam = taken.filter((x) => x.s === 'family').length
+    items.push({
+      text: `${taken.length} doses taken: ${pen} verified by pen cap, ${taken.length - pen - fam} self-reported, ${fam} confirmed by family.`,
+      src: 'Dose log',
+    })
+  }
   const total = Object.values(sites).reduce((a, b) => a + b, 0)
   const top = (Object.keys(sites) as ZoneId[]).sort((a, b) => sites[b] - sites[a])[0]
   if (total && sites[top] / total > 0.4)
@@ -42,7 +69,10 @@ function summary(p: Patient, today: Record<string, DoseStatus>, sites: Record<Zo
   if (p.id === 'fatma' && questions.some((q) => q.startsWith('Tue')))
     items.push({ text: 'She asked whether to raise her insulin. The assistant gave the care plan and no dose.', src: 'Question log' })
   if (p.review === 'watch')
-    items.push({ text: `Pregnancy targets in use: ${p.target.low}–${p.target.high} mg/dL, set by her obstetrician.`, src: 'Care plan' })
+    items.push({
+      text: `Pregnancy targets: fasting under ${p.target.fastingHigh}, 1 hour after meals under ${p.target.high} mg/dL, set by ${p.target.setBy}.`,
+      src: 'Care plan',
+    })
   if (!items.length) items.push({ text: 'No changes since the last visit.', src: 'All logs' })
   return items
 }
@@ -93,7 +123,7 @@ export function DoctorDashboard() {
             <div className="text-sm text-muted">of {PATIENTS.length} patients</div>
           </Card>
           <Card>
-            <div className="text-sm text-muted">Doses confirmed</div>
+            <div className="text-sm text-muted">Doses reported</div>
             <div className="mt-3 text-4xl font-semibold">{avgAdherence}%</div>
             <div className="text-sm text-muted">last 7 days</div>
           </Card>
@@ -168,6 +198,11 @@ export function DoctorDashboard() {
                 {p.name}, {p.age}
               </h2>
               <p className="text-muted">{p.conditions}</p>
+              {p.bp && (
+                <p className="text-sm text-muted">
+                  Blood pressure {p.bp.value} mmHg, {p.bp.when}
+                </p>
+              )}
             </div>
             <Pill tone={reviewTone[p.review]}>{p.reviewReason}</Pill>
           </div>
@@ -180,7 +215,7 @@ export function DoctorDashboard() {
             <Card>
               <h3 className="mb-3 font-semibold">Pre-visit summary</h3>
               <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-sm leading-relaxed">
-                {summary(p, today, sites, st.questions).map((s) => (
+                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null).map((s) => (
                   <li key={s.text}>
                     {s.text} <span className="text-xs text-teal">{s.src}</span>
                   </li>
@@ -212,6 +247,29 @@ export function DoctorDashboard() {
               )}
             </Card>
           </div>
+
+          {p.lifestyle && (
+            <Card>
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-semibold">Activity and stress, last 7 days</h3>
+                <Sim />
+              </div>
+              <dl className="grid grid-cols-3 gap-4 text-sm">
+                <div>
+                  <dt className="text-muted">Steps per day</dt>
+                  <dd className="text-2xl font-semibold">{p.lifestyle.steps.toLocaleString('en')}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Resting heart rate</dt>
+                  <dd className="text-2xl font-semibold">{p.lifestyle.restingHr} bpm</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">High-stress days, estimated from heart rate variability</dt>
+                  <dd className="text-2xl font-semibold">{p.lifestyle.stressHighDays}</dd>
+                </div>
+              </dl>
+            </Card>
+          )}
 
           {(p.taper || p.id === 'fatma') && (
             <div className="grid gap-5 xl:grid-cols-2">

@@ -6,7 +6,7 @@ import { useStore } from '../state/store'
 import { BodyMap } from '../components/BodyMap'
 import { PhoneFrame } from '../components/PhoneFrame'
 import type { Tab } from '../components/PhoneFrame'
-import { Card } from '../components/ui'
+import { Card, Sim } from '../components/ui'
 
 const fatma = PATIENTS[0]
 const TABS: Tab[] = [
@@ -15,6 +15,8 @@ const TABS: Tab[] = [
   { id: 'ask', label: 'Ask', icon: Mic },
 ]
 const zoneLabel = (z: ZoneId) => ZONES.find((x) => x.id === z)!.label
+const taperNow = fatma.taper?.findIndex((t) => t.now) ?? -1
+const taperNext = fatma.taper?.[taperNow + 1]
 const statusText: Record<DoseStatus, [string, string]> = {
   ok: ['Taken', 'text-ok'],
   family: ['Confirmed by family', 'text-forest'],
@@ -30,12 +32,30 @@ export function PatientApp() {
   const [voice, setVoice] = useState<'none' | 'taken' | 'dose'>('none')
   const [snoozed, setSnoozed] = useState(false)
   const [tab, setTab] = useState(st.capOff ? 'insulin' : 'today')
+  const t = fatma.target
+  const sugarNote = st.isLow
+    ? 'mg/dL, too low'
+    : st.reading.value > t.fastingHigh
+      ? 'mg/dL, above your target'
+      : 'mg/dL, in your target'
 
   return (
     <PhoneFrame title="Fatma" initials="FB" tabs={TABS} tab={tab} onTab={setTab}>
       <div className="flex flex-col gap-4">
         {tab === 'today' && (
           <>
+        {st.isLow && (
+          <div role="alert" className="rounded-3xl bg-alert-soft p-5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="text-2xl font-bold text-alert">Your sugar is low: {st.reading.value}</div>
+              <Sim />
+            </div>
+            <p className="mt-2 text-[17px] leading-relaxed">
+              Your doctor's plan: take 3 sugar cubes or half a glass of juice now. Check again in 15 minutes.
+            </p>
+            <p className="mt-2 text-[15px] text-muted">We told your daughter and Dr. Trabelsi.</p>
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Card pad="p-4">
             <div className="text-[15px] text-muted">Today</div>
@@ -45,9 +65,9 @@ export function PatientApp() {
             <div className="text-[15px] text-muted">medicines taken</div>
           </Card>
           <Card pad="p-4">
-            <div className="text-[15px] text-muted">Sugar this morning</div>
-            <div className="mt-1 text-2xl font-bold">147</div>
-            <div className="text-[15px] text-muted">mg/dL, in target</div>
+            <div className="text-[15px] text-muted">Sugar at {st.reading.time}</div>
+            <div className={`mt-1 text-2xl font-bold ${st.isLow ? 'text-alert' : ''}`}>{st.reading.value}</div>
+            <div className="text-[15px] text-muted">{sugarNote}</div>
           </Card>
         </div>
 
@@ -97,13 +117,29 @@ export function PatientApp() {
           )}
         </Card>
 
+        {taperNow >= 0 && fatma.taper && (
+          <Card>
+            <div className="text-lg font-bold">Prednisone this week</div>
+            <div className="mt-1 text-3xl font-bold text-forest">{fatma.taper[taperNow].dose}</div>
+            <div className="text-[17px]">
+              Step {taperNow + 1} of {fatma.taper.length}, {fatma.taper[taperNow].days}
+            </div>
+            {taperNext && (
+              <div className="mt-2 text-[17px] text-muted">
+                From {taperNext.days.split(' to ')[0]}: {taperNext.dose}
+              </div>
+            )}
+          </Card>
+        )}
+
         <Card>
           <div className="mb-1 text-lg font-bold">
             Medicines
           </div>
           <ul>
             {fatma.meds.map((m) => {
-              const [txt, cls] = statusText[st.today[m.id]]
+              const [txt, cls] =
+                m.injection && st.today[m.id] === 'ok' ? ['Logged by pen cap', 'text-ok'] : statusText[st.today[m.id]]
               return (
                 <li key={m.id} className="flex justify-between border-b border-line py-2.5 text-[17px] last:border-0">
                   <span>
@@ -115,6 +151,9 @@ export function PatientApp() {
             })}
           </ul>
         </Card>
+        <button onClick={st.simulateLow} className="w-full rounded-xl border border-line py-2 text-sm text-muted">
+          Simulate: low sugar reading
+        </button>
           </>
         )}
         {tab === 'insulin' && (
@@ -123,8 +162,9 @@ export function PatientApp() {
           <div className="mb-3 text-lg font-bold">
             Insulin, 21:00
           </div>
-          <div className={`rounded-2xl px-4 py-3 text-[15px] ${st.capOff ? 'bg-ok-soft text-ok' : 'bg-page text-muted'}`}>
+          <div className={`flex items-center justify-between gap-2 rounded-2xl px-4 py-3 text-[15px] ${st.capOff ? 'bg-ok-soft text-ok' : 'bg-page text-muted'}`}>
             {st.capOff ? 'Pen cap off. Tap where you inject.' : 'Pen cap on'}
+            <Sim />
           </div>
           <div className="mt-3 grid grid-cols-[180px_1fr] items-center gap-4">
             <BodyMap mode="pick" suggested={st.suggestedZone} last={fatma.lastSite} chosen={st.injectedZone} onPick={st.inject} />
@@ -153,13 +193,23 @@ export function PatientApp() {
           </button>
         </Card>
 
+        <Card>
+          <div className="mb-2 text-lg font-bold">How to inject</div>
+          <ol className="flex list-decimal flex-col gap-2 pl-6 text-[17px] leading-snug">
+            <li>Use the zone shown above.</li>
+            <li>Inject at least a finger width away from the last spot.</li>
+            <li>Do not inject into lumps or hard skin. Show them to your doctor.</li>
+            <li>After pressing the button, count slowly to 10, then take the needle out.</li>
+            <li>Use a new needle each time.</li>
+          </ol>
+        </Card>
           </>
         )}
         {tab === 'ask' && (
           <>
         <Card>
-          <div className="mb-3 text-lg font-bold">
-            Speak
+          <div className="mb-3 flex items-center justify-between text-lg font-bold">
+            Speak <Sim />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => setVoice('taken')} className="rounded-2xl bg-mint px-3 py-3 text-base font-bold text-forest">
