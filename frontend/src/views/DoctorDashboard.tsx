@@ -33,7 +33,7 @@ function summary(
   meal: Portion | null,
 ) {
   const items: { text: string; src: string }[] = []
-  const trend = cgmTrend(p)
+  const trend = cgmTrend(p.cgm, p.target.hypo)
   if (trend?.alert)
     items.push({
       text: `CGM falling ${Math.abs(trend.rate).toFixed(1)} mg/dL per minute, now ${trend.now}. Under ${p.target.hypo} in about ${trend.minsToHypo} min at this rate.`,
@@ -227,7 +227,12 @@ export function DoctorDashboard() {
           <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
             <Card>
               <h3 className="mb-3 font-semibold">Glucose, last 14 days (mg/dL)</h3>
-              <GlucoseChart patient={p} />
+              <GlucoseChart
+                fasting={p.glucose.fasting}
+                evening={p.glucose.evening}
+                targets={p.target}
+                shaded={p.shadedWeek}
+              />
             </Card>
             <Card>
               <h3 className="mb-3 font-semibold">Pre-visit summary</h3>
@@ -265,7 +270,7 @@ export function DoctorDashboard() {
             </Card>
           </div>
 
-          <CgmCard patient={p} />
+          <CgmCard cgm={p.cgm} targets={p.target} />
 
           {p.lifestyle && (
             <Card>

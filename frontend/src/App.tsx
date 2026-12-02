@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { StoreProvider } from './state/store'
 import { PatientApp } from './views/PatientApp'
 import { FamilyApp } from './views/FamilyApp'
-import { DoctorDashboard } from './views/DoctorDashboard'
+import { DoctorView } from './views/DoctorView'
 
 type Role = 'patient' | 'family' | 'doctor'
 const ROLES: { id: Role; label: string }[] = [
@@ -31,7 +31,7 @@ export default function App() {
         </nav>
         {role === 'patient' && <PatientApp />}
         {role === 'family' && <FamilyApp />}
-        {role === 'doctor' && <DoctorDashboard />}
+        {role === 'doctor' && <DoctorView />}
       </div>
     </StoreProvider>
   )
