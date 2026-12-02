@@ -36,7 +36,7 @@ export function DoctorPortal({ today }: { today: string }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-muted">{day(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Good morning, {me?.name ?? 'doctor'}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Hello, {me?.name ?? 'doctor'}</h1>
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">

@@ -43,7 +43,7 @@ export interface Patient {
   shadedWeek?: { from: number; to: number; label: string }
 }
 
-export const DAYS = ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue']
+export const DAYS = ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed']
 
 export const ZONES: { id: ZoneId; label: string; x: number; y: number; w: number; h: number }[] = [
   // Drawn facing the patient: her right side is on the viewer's left.
@@ -66,7 +66,7 @@ export const PATIENTS: Patient[] = [
     conditions: 'Type 2 diabetes on insulin, hypertension, polymyalgia on prednisone taper',
     review: 'review',
     reviewReason: 'Evening glucose high',
-    nextVisit: 'Fri 12 Dec',
+    nextVisit: 'Fri 11 Dec',
     meds: [
       { id: 'met-am', name: 'Metformin', dose: '1000 mg', time: '08:00' },
       { id: 'pred', name: 'Prednisone', dose: '10 mg', time: '08:00' },
@@ -84,7 +84,7 @@ export const PATIENTS: Patient[] = [
       evening: [176, 169, 184, 201, 226, 241, 232, 219, 204, 190, 186, 181, 198, 194],
     },
     target: { low: 90, fastingHigh: 150, high: 180, hypo: 70, setBy: 'Dr. Trabelsi' },
-    bp: { value: '146/88', when: 'Mon 08:10, home monitor' },
+    bp: { value: '146/88', when: 'Tue 08:10, home monitor' },
     lifestyle: { steps: 2300, restingHr: 78, stressHighDays: 2 },
     sites: { armR: 1, armL: 0, bellyR: 2, bellyL: 8, thighR: 2, thighL: 1 },
     lastSite: 'bellyL',
@@ -104,7 +104,7 @@ export const PATIENTS: Patient[] = [
     conditions: 'Type 1 diabetes, pregnant (24 weeks)',
     review: 'watch',
     reviewReason: 'Pregnancy targets',
-    nextVisit: 'Tue 9 Dec',
+    nextVisit: 'Wed 9 Dec',
     meds: [
       { id: 'ins-am', name: 'Insulin aspart', dose: 'per plan', time: '08:00', injection: true },
       { id: 'folic', name: 'Folic acid', dose: '5 mg', time: '08:00' },
@@ -163,7 +163,7 @@ export const PATIENTS: Patient[] = [
     conditions: 'Type 2 diabetes, rheumatoid arthritis',
     review: 'stable',
     reviewReason: 'On track',
-    nextVisit: 'Mon 15 Dec',
+    nextVisit: 'Mon 14 Dec',
     meds: [
       { id: 'met', name: 'Metformin', dose: '500 mg', time: '08:00' },
       { id: 'mtx', name: 'Methotrexate', dose: '15 mg weekly', time: 'Sun' },
@@ -190,12 +190,12 @@ export const APPOINTMENTS = [
 ]
 
 export const WEEK = [
-  { day: 'Mon', date: 8 },
-  { day: 'Tue', date: 9 },
-  { day: 'Wed', date: 10 },
-  { day: 'Thu', date: 11 },
-  { day: 'Fri', date: 12 },
-  { day: 'Sat', date: 13 },
+  { day: 'Mon', date: 7 },
+  { day: 'Tue', date: 8 },
+  { day: 'Wed', date: 9 },
+  { day: 'Thu', date: 10 },
+  { day: 'Fri', date: 11 },
+  { day: 'Sat', date: 12 },
 ]
 
 /**

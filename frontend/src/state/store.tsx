@@ -61,7 +61,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       {
         id: 'morning',
         level: 'high',
-        time: 'Tue 08:40',
+        time: 'Wed 08:40',
         title: 'Morning pills not confirmed',
         text: 'Metformin and prednisone were due at 08:00. Two reminders sent.',
         actionable: true,
@@ -103,7 +103,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           {
             id: 'low',
             level: 'high',
-            time: 'Tue 16:10',
+            time: 'Wed 16:10',
             title: 'Low sugar: 62 mg/dL',
             text: `Below ${fatma.target.hypo}, the limit set by ${fatma.target.setBy}. Her doctor was told.`,
             call: true,
@@ -120,7 +120,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           {
             id: 'skip',
             level: 'high',
-            time: 'Tue 08:12',
+            time: 'Wed 08:12',
             title: 'Morning pills not taken',
             text: 'She pressed "I can\'t take it". Call her to find out why.',
           },
@@ -143,7 +143,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 {
                   id: 'zone',
                   level: 'mid',
-                  time: 'Tue 21:02',
+                  time: 'Wed 21:02',
                   title: 'Same injection zone again',
                   text: `${ZONES.find((z) => z.id === zone)!.label} used for ${p.sites[zone] + 1} of ${Object.values(p.sites).reduce((a, b) => a + b, 0) + 1} injections in 14 days.`,
                 },
@@ -154,12 +154,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
     askDose: () =>
       setS((p) =>
-        p.questions.some((q) => q.startsWith('Tue'))
+        p.questions.some((q) => q.startsWith('Wed'))
           ? p
           : {
               ...p,
               questions: [
-                'Tue 08:11: "Should I increase my insulin today? My sugar is high." Answered with the care plan, no dose given.',
+                'Wed 08:11: "Should I increase my insulin today? My sugar is high." Answered with the care plan, no dose given.',
                 ...p.questions,
               ],
             },

@@ -83,7 +83,7 @@ function summary(
       src: 'Meal log (simulated)',
     })
   }
-  if (p.id === 'fatma' && questions.some((q) => q.startsWith('Tue')))
+  if (p.id === 'fatma' && questions.some((q) => q.startsWith('Wed')))
     items.push({ text: 'She asked whether to raise her insulin. The assistant gave the care plan and no dose.', src: 'Question log' })
   if (p.review === 'watch')
     items.push({
@@ -118,7 +118,7 @@ export function DoctorDashboard() {
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-muted">Tuesday 9 December</p>
+            <p className="text-muted">Wednesday 9 December</p>
             <h1 className="text-3xl font-semibold tracking-tight">Good morning, Dr. Trabelsi</h1>
           </div>
           <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm">
