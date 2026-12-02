@@ -1,6 +1,6 @@
 import { createContext, useContext, useState } from 'react'
 import type { ReactNode } from 'react'
-import { PATIENTS, ROTATION } from '../data/mock'
+import { PATIENTS, ROTATION, ZONES } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 
 export interface Alert {
@@ -108,7 +108,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                   level: 'mid',
                   time: 'Tue 21:02',
                   title: 'Same injection zone again',
-                  text: 'Left belly was used for most recent injections.',
+                  text: `${ZONES.find((z) => z.id === zone)!.label} used for ${p.sites[zone] + 1} of ${Object.values(p.sites).reduce((a, b) => a + b, 0) + 1} injections in 14 days.`,
                 },
                 ...p.alerts.filter((a) => a.id !== 'zone'),
               ]

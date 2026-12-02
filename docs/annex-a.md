@@ -50,7 +50,7 @@ Patients cannot reliably follow and show what they actually did with a complex i
 - **Cause 2:** Steroid tapers change the dose every few days, on top of polymedication, and their effect on glucose is easy to miss.
   *Fact (source):* a morning prednisone dose mainly raises glucose in the afternoon and evening, while fasting values can look normal (Clore and Thurber, Endocr Pract 2009, PubMed 19454391; MSKCC patient guide on steroid-induced hyperglycemia). That patients confuse taper stages is stated in the Track 02 situation; how often it happens in Tunisia is an *assumption to verify*.
 - **Cause 3:** Readings, meals and activity are not linked in time, and nothing is shared with family or other doctors.
-  *Assumption to verify:* the Track 02 specification describes readings "without timestamps or context". We have not measured this in Tunisian patients. To confirm with a clinician and caregivers.
+  *Stated in the Track 02 situation:* the specification describes readings "without timestamps or context". We have not measured this in Tunisian patients. To confirm with a clinician and caregivers.
 
 **PRIORITY CAUSE**
 Cause 1: no record of where and when each insulin injection was given.
@@ -62,7 +62,7 @@ It is the most measurable and best documented cause. It has clear guidance (FITT
 
 ## 03 / Empathy map
 
-**Primary user:** Fatma, 68, fictional demo persona. Lives in Tunisia with her daughter's family. Type 2 diabetes on basal insulin by pen, metformin, and a 3-week prednisone taper prescribed for a flare of another condition. Speaks Darija, reads little French, uses a basic phone. She is a composite, not a real patient.
+**Primary user:** Fatma, 68, fictional demo persona. Lives in Tunisia with her daughter's family. Type 2 diabetes on basal insulin by pen, metformin, and a 3-week prednisone taper prescribed for a flare of another condition. Speaks Darija, reads little French, uses a shared smartphone, with SMS on a basic phone as the fallback. She is a composite, not a real patient.
 
 **SAYS** (illustrative statements, not quotes from real interviews)
 - "I always inject here, it hurts less."

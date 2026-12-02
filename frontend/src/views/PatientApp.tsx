@@ -85,7 +85,7 @@ export function PatientApp() {
               {morning.some((m) => st.today[m.id] === 'missed') ? (
                 <>
                   <div className="text-2xl font-bold text-alert">Morning pills not taken</div>
-                  <div className="mt-1 text-lg">Your daughter will call you.</div>
+                  <div className="mt-1 text-lg">We told your daughter.</div>
                 </>
               ) : (
                 <>
@@ -134,7 +134,7 @@ export function PatientApp() {
                   <div className="font-bold">Saved: {zoneLabel(st.injectedZone)}</div>
                   <div>18 units</div>
                   {st.injectedZone === fatma.lastSite ? (
-                    <div className="mt-2 font-bold text-alert">Used last time too. Next time: {zoneLabel('bellyR').toLowerCase()}.</div>
+                    <div className="mt-2 font-bold text-alert">Same zone as last time. Next time, inject a finger width away from the last spot, or use {zoneLabel(st.suggestedZone).toLowerCase()}.</div>
                   ) : (
                     <div className="mt-2 text-ok">Different zone from last time.</div>
                   )}

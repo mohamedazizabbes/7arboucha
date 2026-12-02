@@ -27,7 +27,7 @@ function summary(p: Patient, today: Record<string, DoseStatus>, sites: Record<Zo
   const high = p.glucose.evening.filter((v) => v > p.target.high).length
   if (high)
     items.push({
-      text: `Evening glucose above ${p.target.high} on ${high} of 14 days${p.shadedWeek ? ', highest during the 20 mg prednisone week' : ''}.`,
+      text: `Evening glucose above ${p.target.high} on ${high} of 14 days${p.shadedWeek ? ', highest during the 20 mg prednisone days' : ''}.`,
       src: p.shadedWeek ? 'Glucose log, taper plan' : 'Glucose log',
     })
   const missed = [...Object.values(p.history).flat(), ...Object.values(today)].filter((s) => s === 'missed').length

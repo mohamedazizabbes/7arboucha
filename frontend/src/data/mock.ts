@@ -59,7 +59,7 @@ export const PATIENTS: Patient[] = [
     nextVisit: 'Fri 12 Dec',
     meds: [
       { id: 'met-am', name: 'Metformin', dose: '1000 mg', time: '08:00' },
-      { id: 'pred', name: 'Prednisone', dose: '15 mg', time: '08:00' },
+      { id: 'pred', name: 'Prednisone', dose: '10 mg', time: '08:00' },
       { id: 'met-pm', name: 'Metformin', dose: '1000 mg', time: '20:00' },
       { id: 'ins', name: 'Insulin glargine', dose: '18 units', time: '21:00', injection: true },
     ],
@@ -77,10 +77,10 @@ export const PATIENTS: Patient[] = [
     sites: { armR: 1, armL: 0, bellyR: 2, bellyL: 8, thighR: 2, thighL: 1 },
     lastSite: 'bellyL',
     taper: [
-      { days: 'Nov 18 to 24', dose: '20 mg' },
-      { days: 'Nov 25 to Dec 8', dose: '15 mg', now: true },
-      { days: 'Dec 9 to 22', dose: '10 mg' },
-      { days: 'Dec 23 to Jan 5', dose: '5 mg' },
+      { days: 'Nov 30 to Dec 4', dose: '20 mg' },
+      { days: 'Dec 5 to 8', dose: '15 mg' },
+      { days: 'Dec 9 to 15', dose: '10 mg', now: true },
+      { days: 'Dec 16 to 22', dose: '5 mg' },
     ],
     shadedWeek: { from: 4, to: 8, label: 'Prednisone 20 mg' },
   },
