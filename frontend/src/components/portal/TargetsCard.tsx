@@ -140,7 +140,7 @@ function TargetsForm({
         ))}
       </div>
       <label className="text-sm">
-        <span className="text-muted">Reason (required, shown to the care team)</span>
+        <span className="text-muted">Reason (required)</span>
         <textarea
           required
           rows={2}

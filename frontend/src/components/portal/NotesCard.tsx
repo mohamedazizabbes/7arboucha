@@ -25,7 +25,6 @@ export function NotesCard({
   return (
     <Card>
       <h3 className="font-semibold">Care team notes</h3>
-      <p className="text-sm text-muted">Shared with everyone on the care team.</p>
       <Composer
         api={api}
         patientId={patientId}

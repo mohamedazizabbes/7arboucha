@@ -74,8 +74,8 @@ export function PatientPanel({
             </p>
           )}
           <p className="text-sm text-muted">
-            You are {p.my_role === 'lead' ? 'the lead' : 'a member'} on this care team
-            {mine ? `: ${mine.responsibility.charAt(0).toLowerCase()}${mine.responsibility.slice(1)}` : ''}.
+            Your role: {p.my_role === 'lead' ? 'lead' : 'member'}
+            {mine ? `, ${mine.responsibility.charAt(0).toLowerCase()}${mine.responsibility.slice(1)}` : ''}
           </p>
         </div>
         <Pill tone={reviewTone[p.review]}>{p.review_reason}</Pill>

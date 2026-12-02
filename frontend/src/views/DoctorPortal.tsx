@@ -37,7 +37,6 @@ export function DoctorPortal({ today }: { today: string }) {
         <div>
           <p className="text-muted">{day(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="text-3xl font-semibold tracking-tight">Good morning, {me?.name ?? 'doctor'}</h1>
-          {me && <p className="text-muted">{me.specialty}</p>}
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">
@@ -90,12 +89,11 @@ export function DoctorPortal({ today }: { today: string }) {
             <Card>
               <div className="text-sm text-muted">Doses taken</div>
               <div className="mt-3 text-4xl font-semibold">{avgAdherence}%</div>
-              <div className="text-sm text-muted">last 7 days, average</div>
+              <div className="text-sm text-muted">last 7 days</div>
             </Card>
             <Card>
               <div className="text-sm text-muted">Open alerts</div>
               <div className="mt-3 text-4xl font-semibold">{openAlerts}</div>
-              <div className="text-sm text-muted">across your patients</div>
             </Card>
           </div>
 
