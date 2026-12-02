@@ -107,6 +107,7 @@ class PatientDetail(PatientListItem):
     care_team: list[CareTeamMember]
     meds: list[Med]
     taper: list[TaperStep]
+    taper_med: Med | None  # the steroid being tapered, with its prescriber
     bp: BP | None
 
 
@@ -160,6 +161,10 @@ class Alert(ORM):
     audience: list[Audience]
     for_clinicians: list[str]
     acknowledged_by: Clinician | None = Field(validation_alias="ack_clinician")
+    # Per caller: true when the alert names this clinician or the whole care team.
+    addressed_to_me: bool = False
+    # Names of the clinicians it is addressed to; empty = the whole care team.
+    sent_to: list[str] = []
 
 
 class EventResult(BaseModel):

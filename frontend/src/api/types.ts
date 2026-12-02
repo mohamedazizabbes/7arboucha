@@ -61,6 +61,8 @@ export type PatientDetail = PatientListItem & {
   care_team: CareTeamMember[]
   meds: Med[]
   taper: TaperStep[]
+  /** the steroid being tapered, with its prescriber */
+  taper_med: Med | null
   bp: { value: string; when: string } | null
 }
 
@@ -95,6 +97,9 @@ export type Alert = {
   /** clinician ids this alert is addressed to; empty means the whole care team */
   for_clinicians: string[]
   acknowledged_by: Clinician | null
+  addressed_to_me: boolean
+  /** clinician names; empty means the whole care team */
+  sent_to: string[]
 }
 
 export type NoteKind = 'note' | 'handoff'

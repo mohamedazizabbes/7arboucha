@@ -2,11 +2,11 @@
 
 FastAPI service in `backend/`, default `http://localhost:8000`. The frontend calls it through the Vite proxy at `/api` (so `/api/patients` → `http://localhost:8000/patients`).
 
-All data is fictional. The demo clock is fixed at **2026-12-09** (Wednesday), set in `backend/app/config.py`.
+All data is fictional. The demo clock is fixed at **2026-12-09 21:30** (Wednesday), set in `backend/app/config.py`. Datetimes are Tunisia local time (UTC+1) with no offset in the string.
 
 ## Who is calling
 
-Demo only, no passwords: the doctor portal sends the acting clinician in a header.
+Demo only, no passwords: the doctor portal sends the acting clinician in a header. `/health` and `/clinicians` need no header.
 
 ```
 X-Clinician-Id: trabelsi
@@ -62,6 +62,7 @@ type PatientDetail = PatientListItem & {
   care_team: CareTeamMember[]
   meds: Med[]
   taper: TaperStep[]                // empty if none
+  taper_med: Med | null             // the steroid being tapered (name, prescriber); null without a taper
   bp: { value: string; when: string } | null
 }
 
@@ -87,6 +88,8 @@ type Alert = {
   audience: Audience[]
   for_clinicians: string[]          // clinician ids this alert is addressed to (empty = whole care team)
   acknowledged_by: Clinician | null
+  addressed_to_me: boolean          // for the caller: named in for_clinicians, or for_clinicians is empty
+  sent_to: string[]                 // clinician names; empty = whole care team
 }
 
 type Note = { id: number; at: string; author: Clinician; kind: 'note' | 'handoff'; to: Clinician | null; text: string }
@@ -110,12 +113,12 @@ type DoseGrid = { days: string[]; rows: { med: Med; cells: ('pen' | 'self' | 'fa
 | GET | `/patients/{id}/sites` | | `SiteCounts` |
 | GET | `/patients/{id}/events?kind=&days=14` | | `Event[]` newest first |
 | POST | `/patients/{id}/events` | `{ kind, source, at?, data }` | `{ event: Event, alerts: Alert[] }` (alerts the rules raised) |
-| GET | `/patients/{id}/alerts` | | `Alert[]` newest first |
-| POST | `/alerts/{id}/ack` | | `Alert` |
+| GET | `/patients/{id}/alerts` | | `Alert[]` newest first: every alert with `clinician` in its audience, for the whole team. Family-only alerts never appear |
+| POST | `/alerts/{id}/ack` | | `Alert`. Any care-team member may acknowledge; a second ack keeps the first name |
 | GET | `/patients/{id}/summary` | | `SummaryItem[]` (rules-based, each line names its source) |
 | GET | `/patients/{id}/notes` | | `Note[]` newest first, shared by the whole care team |
 | POST | `/patients/{id}/notes` | `{ kind, text, to? }` | `Note` |
-| PUT | `/patients/{id}/targets` | `{ fasting_low, fasting_high, after_meal_high, hypo, reason }` | `Targets`; `403` unless `can_edit_targets` |
+| PUT | `/patients/{id}/targets` | `{ fasting_low, fasting_high, after_meal_high, hypo, reason }` with hypo ≤ fasting_low < fasting_high ≤ after_meal_high | `Targets`; `403` unless `can_edit_targets`; one history row per changed field |
 | GET | `/patients/{id}/targets/history` | | `TargetChange[]` newest first |
 | GET | `/emergency-card/{token}` | | patient-approved card; the patient issues the link, no header needed. Demo token: `demo-fatma-7f3k9q` |
 

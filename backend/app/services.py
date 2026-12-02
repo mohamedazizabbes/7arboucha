@@ -117,6 +117,13 @@ def clinician_alerts(db: Session, patient_id: str) -> list[m.Alert]:
     return [a for a in db.scalars(q) if "clinician" in a.audience]
 
 
+def alert_out(db: Session, a: m.Alert, clinician_id: str) -> s.Alert:
+    names = [c.name for cid in a.for_clinicians if (c := db.get(m.Clinician, cid))]
+    return s.Alert.model_validate(a).model_copy(
+        update={"addressed_to_me": not a.for_clinicians or clinician_id in a.for_clinicians, "sent_to": names}
+    )
+
+
 def open_alerts_for(alerts: list[m.Alert], clinician_id: str) -> int:
     return sum(
         1 for a in alerts if a.acknowledged_by is None and (not a.for_clinicians or clinician_id in a.for_clinicians)
@@ -157,6 +164,7 @@ def detail(db: Session, p: m.Patient, link: m.CareTeam) -> s.PatientDetail:
         ],
         meds=[med_out(x) for x in p.meds],
         taper=taper_out(p),
+        taper_med=next((med_out(x) for x in p.meds if x.steroid), None) if p.taper else None,
         bp=s.BP(value=p.bp_value, when=p.bp_when) if p.bp_value else None,
     )
 

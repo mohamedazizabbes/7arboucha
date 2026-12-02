@@ -95,6 +95,25 @@ Full search with sources: [docs/originality.md](docs/originality.md). Closest pr
 
 Ideas from the originality review: verified share in the summary is built. Not started: doctor records a palpation result (lipohypertrophy yes/no) on an overused zone.
 
+## Gaps against the original idea (checked 2026-12-03)
+
+Still missing from the idea as submitted:
+1. **Symptom logging.** Named in the original dashboard; not built anywhere.
+2. **High-glucose alert.** The idea says hypo- and hyperglycemia warnings; only lows raise an alert. Evening highs appear in the summary only.
+3. **Lifestyle in the portal.** Steps, heart rate and HRV stress show only in the offline mock dashboard; "calories burned" is not shown at all.
+4. **Blood pressure swings.** One reading is shown; no trend, no link to sodium.
+5. **AI companion.** Scripted answers; no speech recognition or language model is connected.
+6. **Meal vision.** Fixed demo result; no vision model.
+7. **Other high-risk groups.** Pregnancy is covered; kidney disease and smokers are not represented.
+
+Added beyond the idea (kept because each serves an original pain): pen cap site capture, verified vs self-reported labels, steroid taper review rule, Darija voice, keypad call for basic phones, patient-approved emergency card, 3D injection heatmap (the most decorative of these; keep it secondary in the pitch).
+
+Darija plan (use what exists, train nothing):
+- Speech to text: LinTO `linto-asr-ar-tn-0.1` (CC BY 4.0; 37.5% WER on its YouTube test set) or FarukSTT (Whisper large v3 fine-tune; ~32% WER, self-reported).
+- Test data: SLURP-TN (LREC 2026, 55 speakers, intent labels) and LinTO datasets (CC BY 4.0).
+- Meaning: a fixed list of 6 intents matched on Darija phrases in Arabic script and Arabizi, then "Did you mean…?". No language model decides anything.
+- Answers: written in Darija from the care plan. Derja chat models (ESPRIT-Derja-Qwen3-8B-v2, Labess-7B, Apache-2.0) are tuned for fluency, not facts, so they never answer medical questions.
+
 ## Simulated in the demo
 
 All patient data is fictional. Simulated: CGM stream (Simglucose), voice transcripts, SMS, pen-cap events, meal vision, HRV stress.

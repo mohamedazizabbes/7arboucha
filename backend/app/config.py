@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./carecircle.db"
     # The demo runs on a fixed clock so every screen and test sees the same day.
     today: date = date(2026, 12, 9)
-    now_time: time = time(20, 30)
+    now_time: time = time(21, 30)
     # Recreate and reseed the fictional demo data on every start.
     reseed_on_start: bool = True
     allowed_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]

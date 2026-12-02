@@ -9,9 +9,11 @@ import { dateTime } from './format'
 const levelTone = { high: 'alert', mid: 'warn', info: 'neutral' } as const
 const levelName = { high: 'High', mid: 'Medium', info: 'Info' } as const
 
-/** Alerts for clinicians addressed to me or to the whole care team (empty for_clinicians). */
-const forMe = (a: Alert, me: string) =>
-  a.audience.includes('clinician') && (a.for_clinicians.length === 0 || a.for_clinicians.includes(me))
+/** Who an alert went to, from the caller's point of view. */
+const sentTo = (a: Alert) =>
+  a.sent_to.length === 0
+    ? 'Sent to the whole care team'
+    : `Sent to ${a.sent_to.join(' and ')}${a.addressed_to_me ? '' : ', shown to you for information'}`
 
 export function AlertsCard({
   api,
@@ -42,7 +44,8 @@ export function AlertsCard({
     }
   }
 
-  const list = alerts.data?.filter((a) => forMe(a, me))
+  // The whole team sees the same list; the backend marks which alerts are addressed to me.
+  const list = alerts.data
 
   return (
     <Card>
@@ -66,7 +69,7 @@ export function AlertsCard({
                 </div>
                 <p className="mt-1">{a.text}</p>
                 <p className="mt-1 text-xs text-muted">
-                  {dateTime(a.at)}. {a.for_clinicians.length ? 'Sent to you' : 'Sent to the whole care team'}. Rule:{' '}
+                  {dateTime(a.at)}. {sentTo(a)}. Rule:{' '}
                   {a.rule.replace(/_/g, ' ')}
                 </p>
               </div>

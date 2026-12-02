@@ -29,12 +29,17 @@ def test_detail_has_team_targets_taper(client):
     assert d["care_team"][0]["clinician"]["id"] == "trabelsi"
     assert [t for t in d["taper"] if t["current"]][0]["dose_mg"] == 10
     assert d["bp"]["value"] == "146/88"
+    assert d["taper_med"]["name"] == "Prednisone" and d["taper_med"]["prescribed_by"] == "gharsalli"
 
 
 def test_seeded_alerts(client):
     by_rule = {a["rule"]: a for a in client.get("/patients/fatma/alerts", headers=as_("trabelsi")).json()}
     assert set(by_rule) == {"zone_overuse", "taper_insulin_review"}
     assert by_rule["taper_insulin_review"]["for_clinicians"] == ["trabelsi", "gharsalli"]
+    assert by_rule["taper_insulin_review"]["sent_to"] == ["Dr. Trabelsi", "Dr. Gharsalli"]
+    karray = {a["rule"]: a for a in client.get("/patients/fatma/alerts", headers=as_("karray")).json()}
+    assert karray["taper_insulin_review"]["addressed_to_me"] is False  # visible, for information
+    assert karray["zone_overuse"]["addressed_to_me"] is True
     salma = client.get("/patients/salma/alerts", headers=as_("haddad")).json()
     assert [a["rule"] for a in salma] == ["cgm_falling"]
 

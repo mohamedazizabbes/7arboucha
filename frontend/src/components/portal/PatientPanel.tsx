@@ -54,7 +54,7 @@ export function PatientPanel({
 
   const t = p.targets
   const mine = p.care_team.find((m) => m.clinician.id === me)
-  const drug = taperDrug(p.meds)
+  const drug = p.taper_med?.name ?? taperDrug(p.meds)
   const taperMed = p.meds.find((m) => m.name === drug)
   const prescriber = p.care_team.find((m) => m.clinician.id === taperMed?.prescribed_by)?.clinician.name
   const siteCounts = sites.data

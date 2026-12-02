@@ -73,7 +73,10 @@ def add_event(body: s.EventIn, db: DB, member: Member):
 
 @router.get("/patients/{patient_id}/alerts", response_model=list[s.Alert])
 def alerts(db: DB, member: Member):
-    return services.clinician_alerts(db, member[0].id)
+    """Every clinician-facing alert for this patient, so the whole team sees the same list.
+    `addressed_to_me` marks the ones sent to the caller; open_alerts counts only those."""
+    p, link = member
+    return [services.alert_out(db, a, link.clinician_id) for a in services.clinician_alerts(db, p.id)]
 
 
 @router.post("/alerts/{alert_id}/ack", response_model=s.Alert)
@@ -87,7 +90,7 @@ def ack(alert_id: int, db: DB, me: Me):
         a.acknowledged_by = me.id
         db.commit()
         db.refresh(a)
-    return a
+    return services.alert_out(db, a, me.id)
 
 
 @router.get("/patients/{patient_id}/summary", response_model=list[s.SummaryItem])
