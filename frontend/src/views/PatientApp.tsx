@@ -1,0 +1,203 @@
+import { useState } from 'react'
+import { Check, Mic, Phone, Pill as PillIcon, Syringe } from 'lucide-react'
+import { PATIENTS, ZONES } from '../data/mock'
+import type { DoseStatus, ZoneId } from '../data/mock'
+import { useStore } from '../state/store'
+import { BodyMap } from '../components/BodyMap'
+import { PhoneFrame } from '../components/PhoneFrame'
+import { Card } from '../components/ui'
+
+const fatma = PATIENTS[0]
+const zoneLabel = (z: ZoneId) => ZONES.find((x) => x.id === z)!.label
+const statusText: Record<DoseStatus, [string, string]> = {
+  ok: ['Taken', 'text-ok'],
+  family: ['Confirmed by family', 'text-forest'],
+  missed: ['Not taken', 'text-alert'],
+  due: ['Due', 'text-muted'],
+}
+
+export function PatientApp() {
+  const st = useStore()
+  const morning = fatma.meds.filter((m) => !m.injection && m.time === '08:00')
+  const waiting = morning.filter((m) => st.today[m.id] === 'due')
+  const taken = Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length
+  const [voice, setVoice] = useState<'none' | 'taken' | 'dose'>('none')
+  const [snoozed, setSnoozed] = useState(false)
+
+  return (
+    <PhoneFrame title="Fatma" initials="FB">
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-3">
+          <Card pad="p-4">
+            <div className="text-[15px] text-muted">Today</div>
+            <div className="mt-1 text-2xl font-bold">
+              {taken} of {fatma.meds.length}
+            </div>
+            <div className="text-[15px] text-muted">medicines taken</div>
+          </Card>
+          <Card pad="p-4">
+            <div className="text-[15px] text-muted">Sugar this morning</div>
+            <div className="mt-1 text-2xl font-bold">147</div>
+            <div className="text-[15px] text-muted">mg/dL, in target</div>
+          </Card>
+        </div>
+
+        <Card className="text-center">
+          {waiting.length ? (
+            <>
+              <div className="text-lg text-muted">08:00, morning</div>
+              <div className="mt-1 text-3xl font-bold">{waiting.map((m) => m.name).join(' + ')}</div>
+              <div className="mb-5 text-lg">{waiting.map((m) => m.dose).join(' and ')}</div>
+              <button
+                onClick={() => st.takeMorning('ok')}
+                className="flex min-h-32 w-full items-center justify-center gap-3 rounded-[28px] bg-forest text-4xl font-bold text-white shadow-[0_6px_0_var(--color-forest-deep)] active:translate-y-1 active:shadow-[0_2px_0_var(--color-forest-deep)]"
+              >
+                <Check size={40} strokeWidth={3} aria-hidden />
+                I took it
+              </button>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <button
+                  disabled={snoozed}
+                  onClick={() => setSnoozed(true)}
+                  className="rounded-2xl border-2 border-forest px-3 py-3.5 text-lg font-bold text-forest disabled:border-line disabled:text-muted"
+                >
+                  {snoozed ? 'Reminder at 08:25' : 'Remind me in 15 min'}
+                </button>
+                <button
+                  onClick={st.skipMorning}
+                  className="rounded-2xl border-2 border-forest px-3 py-3.5 text-lg font-bold text-forest"
+                >
+                  I can't take it
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="rounded-[28px] bg-ok-soft px-4 py-8">
+              {morning.some((m) => st.today[m.id] === 'missed') ? (
+                <>
+                  <div className="text-2xl font-bold text-alert">Morning pills not taken</div>
+                  <div className="mt-1 text-lg">Your daughter will call you.</div>
+                </>
+              ) : (
+                <>
+                  <div className="text-2xl font-bold text-ok">Morning pills taken</div>
+                  <div className="mt-1 text-lg">Next: Metformin at 20:00</div>
+                </>
+              )}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="mb-3 flex items-center gap-2 text-lg font-bold">
+            <Mic size={20} aria-hidden /> Speak
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <button onClick={() => setVoice('taken')} className="rounded-2xl bg-mint px-3 py-3 text-base font-bold text-forest">
+              Say "I took it"
+            </button>
+            <button
+              onClick={() => {
+                setVoice('dose')
+                st.askDose()
+              }}
+              className="rounded-2xl bg-mint px-3 py-3 text-base font-bold text-forest"
+            >
+              Ask about my dose
+            </button>
+          </div>
+          {voice === 'taken' && (
+            <div className="mt-3 flex flex-col gap-3">
+              <div className="rounded-2xl bg-page p-4 text-lg">
+                "Chrebt dwa mta3 sbe7"
+                <span className="mt-1 block text-[15px] text-muted">Did you mean: I took my morning medicines?</span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => {
+                    st.takeMorning('ok')
+                    setVoice('none')
+                  }}
+                  className="rounded-2xl bg-forest py-3 text-lg font-bold text-white"
+                >
+                  Yes
+                </button>
+                <button onClick={() => setVoice('none')} className="rounded-2xl border-2 border-forest py-3 text-lg font-bold text-forest">
+                  No, try again
+                </button>
+              </div>
+            </div>
+          )}
+          {voice === 'dose' && (
+            <div className="mt-3 flex flex-col gap-3">
+              <div className="rounded-2xl bg-page p-4 text-lg">
+                "Nzid fel insuline lyoum? Sokkor tla3"
+                <span className="mt-1 block text-[15px] text-muted">Should I increase my insulin today? My sugar is high.</span>
+              </div>
+              <div className="rounded-2xl bg-warn-soft p-4 text-[17px] leading-relaxed">
+                I can't change your dose. Your doctor's plan says 18 units of insulin glargine at 21:00. Your sugar is often
+                higher while you take prednisone. Your doctor sees your readings before Friday.
+              </div>
+              <button className="flex items-center justify-center gap-2 rounded-2xl bg-forest py-3 text-lg font-bold text-white">
+                <Phone size={20} aria-hidden /> Call Dr. Trabelsi
+              </button>
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="mb-3 flex items-center gap-2 text-lg font-bold">
+            <Syringe size={20} aria-hidden /> Insulin, 21:00
+          </div>
+          <div className={`rounded-2xl px-4 py-3 text-[15px] ${st.capOff ? 'bg-ok-soft text-ok' : 'bg-page text-muted'}`}>
+            {st.capOff ? 'Pen cap off. Tap where you inject.' : 'Pen cap on'}
+          </div>
+          <div className="mt-3 grid grid-cols-[150px_1fr] items-center gap-4">
+            <BodyMap mode="pick" suggested={st.suggestedZone} last={fatma.lastSite} chosen={st.injectedZone} onPick={st.inject} />
+            <div className="text-[17px]">
+              {st.injectedZone ? (
+                <>
+                  <div className="font-bold">Saved: {zoneLabel(st.injectedZone)}</div>
+                  <div>18 units</div>
+                  {st.injectedZone === fatma.lastSite ? (
+                    <div className="mt-2 font-bold text-alert">Used last time too. Next time: {zoneLabel('bellyR').toLowerCase()}.</div>
+                  ) : (
+                    <div className="mt-2 text-ok">Different zone from last time.</div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="text-muted">Next zone</div>
+                  <div className="text-xl font-bold text-forest">{zoneLabel(st.suggestedZone)}</div>
+                  <div className="mt-2 text-muted">Last time: {zoneLabel(fatma.lastSite)}</div>
+                </>
+              )}
+            </div>
+          </div>
+          <button onClick={st.toggleCap} className="mt-3 w-full rounded-xl border border-line py-2 text-sm text-muted">
+            {st.capOff ? 'Simulate: put pen cap back' : 'Simulate: take pen cap off'}
+          </button>
+        </Card>
+
+        <Card>
+          <div className="mb-1 flex items-center gap-2 text-lg font-bold">
+            <PillIcon size={20} aria-hidden /> Today
+          </div>
+          <ul>
+            {fatma.meds.map((m) => {
+              const [txt, cls] = statusText[st.today[m.id]]
+              return (
+                <li key={m.id} className="flex justify-between border-b border-line py-2.5 text-[17px] last:border-0">
+                  <span>
+                    {m.time} {m.name}
+                  </span>
+                  <span className={`font-bold ${cls}`}>{txt}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+      </div>
+    </PhoneFrame>
+  )
+}

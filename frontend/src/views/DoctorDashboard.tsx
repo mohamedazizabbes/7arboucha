@@ -1,0 +1,294 @@
+import { useState } from 'react'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { APPOINTMENTS, PATIENTS, WEEK, ZONES } from '../data/mock'
+import type { DoseStatus, Patient, Review, ZoneId } from '../data/mock'
+import { useStore } from '../state/store'
+import { AdherenceGrid } from '../components/AdherenceGrid'
+import { BodyMap } from '../components/BodyMap'
+import { GlucoseChart } from '../components/GlucoseChart'
+import { Avatar, Card, Pill } from '../components/ui'
+
+const reviewTone: Record<Review, 'alert' | 'warn' | 'ok'> = { review: 'alert', watch: 'warn', stable: 'ok' }
+
+function todayFor(p: Patient, storeToday: Record<string, DoseStatus>) {
+  return p.id === 'fatma' ? storeToday : Object.fromEntries(p.meds.map((m) => [m.id, 'due' as DoseStatus]))
+}
+
+function adherence(p: Patient, today: Record<string, DoseStatus>) {
+  const all = [...Object.values(p.history).flat(), ...Object.values(today)].filter((s) => s !== 'due')
+  return all.length ? Math.round((all.filter((s) => s === 'ok' || s === 'family').length / all.length) * 100) : 0
+}
+
+function summary(p: Patient, today: Record<string, DoseStatus>, sites: Record<ZoneId, number>, questions: string[]) {
+  const items: { text: string; src: string }[] = []
+  const high = p.glucose.evening.filter((v) => v > p.target.high).length
+  if (high)
+    items.push({
+      text: `Evening glucose above ${p.target.high} on ${high} of 14 days${p.shadedWeek ? ', highest during the 20 mg prednisone week' : ''}.`,
+      src: p.shadedWeek ? 'Glucose log, taper plan' : 'Glucose log',
+    })
+  const missed = [...Object.values(p.history).flat(), ...Object.values(today)].filter((s) => s === 'missed').length
+  if (missed) items.push({ text: `${missed} missed doses in 7 days.`, src: 'Dose log' })
+  const total = Object.values(sites).reduce((a, b) => a + b, 0)
+  const top = (Object.keys(sites) as ZoneId[]).sort((a, b) => sites[b] - sites[a])[0]
+  if (total && sites[top] / total > 0.4)
+    items.push({
+      text: `${ZONES.find((z) => z.id === top)!.label} used for ${sites[top]} of ${total} injections. Consider examining that zone.`,
+      src: 'Pen cap and site log',
+    })
+  if (p.id === 'fatma' && questions.some((q) => q.startsWith('Tue')))
+    items.push({ text: 'She asked whether to raise her insulin. The assistant gave the care plan and no dose.', src: 'Question log' })
+  if (p.review === 'watch')
+    items.push({ text: `Pregnancy targets in use: ${p.target.low}–${p.target.high} mg/dL, set by her obstetrician.`, src: 'Care plan' })
+  if (!items.length) items.push({ text: 'No changes since the last visit.', src: 'All logs' })
+  return items
+}
+
+export function DoctorDashboard() {
+  const st = useStore()
+  const [selectedId, setSelectedId] = useState('fatma')
+  const [query, setQuery] = useState('')
+  const p = PATIENTS.find((x) => x.id === selectedId)!
+  const today = todayFor(p, st.today)
+  const sites = p.id === 'fatma' ? st.sites : p.sites
+  const hasInjections = Object.values(sites).some((v) => v > 0)
+
+  const rows = PATIENTS.filter((x) => x.name.toLowerCase().includes(query.toLowerCase()))
+  const needReview = PATIENTS.filter((x) => x.review === 'review').length
+  const avgAdherence = Math.round(
+    PATIENTS.reduce((a, x) => a + adherence(x, todayFor(x, st.today)), 0) / PATIENTS.length,
+  )
+  const highReadings = PATIENTS.reduce(
+    (a, x) => a + x.glucose.evening.slice(-7).filter((v) => v > x.target.high).length,
+    0,
+  )
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-muted">Tuesday 9 December</p>
+            <h1 className="text-3xl font-semibold tracking-tight">Good morning, Dr. Trabelsi</h1>
+          </div>
+          <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm">
+            <Search size={16} className="text-muted" aria-hidden />
+            <span className="sr-only">Search patients</span>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search patients"
+              className="w-44 bg-transparent outline-none placeholder:text-muted"
+            />
+          </label>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Card>
+            <div className="text-sm text-muted">Need review</div>
+            <div className="mt-3 text-4xl font-semibold">{needReview}</div>
+            <div className="text-sm text-muted">of {PATIENTS.length} patients</div>
+          </Card>
+          <Card>
+            <div className="text-sm text-muted">Doses confirmed</div>
+            <div className="mt-3 text-4xl font-semibold">{avgAdherence}%</div>
+            <div className="text-sm text-muted">last 7 days</div>
+          </Card>
+          <Card>
+            <div className="text-sm text-muted">Evening readings above target</div>
+            <div className="mt-3 text-4xl font-semibold">{highReadings}</div>
+            <div className="text-sm text-muted">last 7 days</div>
+          </Card>
+        </div>
+
+        <Card pad="p-0">
+          <div className="flex items-center justify-between px-5 pt-5">
+            <h2 className="text-lg font-semibold">Patients</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="mt-3 w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted">
+                  <th className="px-5 py-2 font-medium">Patient</th>
+                  <th className="px-3 py-2 font-medium">Status</th>
+                  <th className="px-3 py-2 font-medium">Next visit</th>
+                  <th className="px-3 py-2 font-medium">Doses (7 d)</th>
+                  <th className="px-5 py-2 text-right font-medium">Evening glucose</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((x) => {
+                  const sel = x.id === selectedId
+                  const last = x.glucose.evening[x.glucose.evening.length - 1]
+                  return (
+                    <tr key={x.id} className={`border-t border-line ${sel ? 'bg-mint/50' : ''}`}>
+                      <td className="px-5 py-3">
+                        <button
+                          onClick={() => setSelectedId(x.id)}
+                          aria-pressed={sel}
+                          className="flex items-center gap-3 text-left"
+                        >
+                          <Avatar initials={x.initials} />
+                          <span>
+                            <span className="block font-semibold">{x.name}</span>
+                            <span className="block text-xs text-muted">{x.age} years</span>
+                          </span>
+                        </button>
+                      </td>
+                      <td className="px-3 py-3">
+                        <Pill tone={reviewTone[x.review]}>{x.reviewReason}</Pill>
+                      </td>
+                      <td className="px-3 py-3">{x.nextVisit}</td>
+                      <td className="px-3 py-3">{adherence(x, todayFor(x, st.today))}%</td>
+                      <td className={`px-5 py-3 text-right font-semibold ${last > x.target.high ? 'text-alert' : ''}`}>
+                        {last} mg/dL
+                      </td>
+                    </tr>
+                  )
+                })}
+                {!rows.length && (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-6 text-center text-muted">
+                      No patient matches "{query}".
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <section aria-label={`${p.name} details`} className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-semibold">
+                {p.name}, {p.age}
+              </h2>
+              <p className="text-muted">{p.conditions}</p>
+            </div>
+            <Pill tone={reviewTone[p.review]}>{p.reviewReason}</Pill>
+          </div>
+
+          <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+            <Card>
+              <h3 className="mb-3 font-semibold">Glucose, last 14 days (mg/dL)</h3>
+              <GlucoseChart patient={p} />
+            </Card>
+            <Card>
+              <h3 className="mb-3 font-semibold">Pre-visit summary</h3>
+              <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-sm leading-relaxed">
+                {summary(p, today, sites, st.questions).map((s) => (
+                  <li key={s.text}>
+                    {s.text} <span className="text-xs text-teal">{s.src}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 text-xs text-muted">Drafted by AI from the logs. Check before use.</p>
+            </Card>
+          </div>
+
+          <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+            <Card>
+              <h3 className="mb-3 font-semibold">Doses, last 7 days</h3>
+              <AdherenceGrid patient={p} today={today} />
+            </Card>
+            <Card>
+              <h3 className="mb-3 font-semibold">Injection sites, last 14 days</h3>
+              {hasInjections ? (
+                <div className="mx-auto max-w-[180px]">
+                  <BodyMap mode="heat" counts={sites} />
+                </div>
+              ) : (
+                <p className="text-sm text-muted">No insulin in this care plan.</p>
+              )}
+            </Card>
+          </div>
+
+          {(p.taper || p.id === 'fatma') && (
+            <div className="grid gap-5 xl:grid-cols-2">
+              {p.taper && (
+                <Card>
+                  <h3 className="mb-2 font-semibold">Prednisone taper</h3>
+                  <table className="w-full text-sm">
+                    <tbody>
+                      {p.taper.map((r) => (
+                        <tr key={r.days} className={`border-b border-line last:border-0 ${r.now ? 'font-semibold text-forest' : ''}`}>
+                          <td className="py-2">{r.days}</td>
+                          <td className="py-2 text-right">
+                            {r.dose}
+                            {r.now ? ' (now)' : ''}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Card>
+              )}
+              {p.id === 'fatma' && (
+                <Card>
+                  <h3 className="mb-2 font-semibold">Her questions</h3>
+                  <ul className="flex flex-col gap-2 text-sm">
+                    {st.questions.map((q) => (
+                      <li key={q}>{q}</li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <aside className="h-fit rounded-3xl bg-gradient-to-b from-forest to-teal p-5 text-white lg:sticky lg:top-5">
+        <h2 className="text-lg font-semibold">Appointments</h2>
+        <div className="mt-4 flex items-center justify-between">
+          <button aria-label="Previous week" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+            <ChevronLeft size={16} aria-hidden />
+          </button>
+          <span className="font-medium">December 2026</span>
+          <button aria-label="Next week" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+            <ChevronRight size={16} aria-hidden />
+          </button>
+        </div>
+        <div className="mt-4 grid grid-cols-6 gap-1.5">
+          {WEEK.map((d) => {
+            const on = d.date === 9
+            return (
+              <div
+                key={d.date}
+                aria-current={on ? 'date' : undefined}
+                className={`rounded-xl py-2 text-center text-xs ${on ? 'bg-white text-forest' : 'bg-white/10'}`}
+              >
+                <div>{d.day}</div>
+                <div className="text-base font-semibold">{d.date}</div>
+              </div>
+            )
+          })}
+        </div>
+        <ul className="mt-5 flex flex-col gap-3">
+          {APPOINTMENTS.map((a) => {
+            const x = PATIENTS.find((y) => y.id === a.patientId)!
+            const sel = x.id === selectedId
+            return (
+              <li key={a.time} className="grid grid-cols-[44px_1fr] gap-2">
+                <span className="pt-3 text-xs text-white/75">{a.time}</span>
+                <button
+                  onClick={() => setSelectedId(x.id)}
+                  className={`flex items-center gap-3 rounded-2xl p-3 text-left ${sel ? 'bg-white text-ink' : 'bg-white/12 hover:bg-white/20'}`}
+                >
+                  <Avatar initials={x.initials} size={34} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{x.name}</span>
+                    <span className={`block text-xs ${sel ? 'text-muted' : 'text-white/75'}`}>
+                      {a.kind}, until {a.end}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </aside>
+    </div>
+  )
+}

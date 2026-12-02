@@ -1,0 +1,182 @@
+// All data below is fictional. No real patient records are used.
+
+export type DoseStatus = 'ok' | 'family' | 'missed' | 'due'
+export type ZoneId = 'armR' | 'armL' | 'bellyR' | 'bellyL' | 'thighR' | 'thighL'
+export type Review = 'review' | 'watch' | 'stable'
+
+export interface Med {
+  id: string
+  name: string
+  dose: string
+  time: string
+  injection?: boolean
+}
+
+export interface Patient {
+  id: string
+  name: string
+  initials: string
+  age: number
+  conditions: string
+  review: Review
+  reviewReason: string
+  nextVisit: string
+  meds: Med[]
+  /** last 6 days, oldest first; today is held in app state */
+  history: Record<string, DoseStatus[]>
+  glucose: { fasting: number[]; evening: number[] }
+  /** glucose target set by the treating doctor */
+  target: { low: number; high: number }
+  sites: Record<ZoneId, number>
+  lastSite: ZoneId
+  taper?: { days: string; dose: string; now?: boolean }[]
+  shadedWeek?: { from: number; to: number; label: string }
+}
+
+export const DAYS = ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue']
+
+export const ZONES: { id: ZoneId; label: string; x: number; y: number; w: number; h: number }[] = [
+  // Drawn facing the patient: her right side is on the viewer's left.
+  { id: 'armR', label: 'Right arm', x: 22, y: 70, w: 30, h: 60 },
+  { id: 'armL', label: 'Left arm', x: 148, y: 70, w: 30, h: 60 },
+  { id: 'bellyR', label: 'Right belly', x: 62, y: 118, w: 36, h: 46 },
+  { id: 'bellyL', label: 'Left belly', x: 102, y: 118, w: 36, h: 46 },
+  { id: 'thighR', label: 'Right thigh', x: 62, y: 200, w: 34, h: 66 },
+  { id: 'thighL', label: 'Left thigh', x: 104, y: 200, w: 34, h: 66 },
+]
+
+export const ROTATION: ZoneId[] = ['bellyR', 'thighL', 'thighR', 'armR', 'armL', 'bellyL']
+
+export const PATIENTS: Patient[] = [
+  {
+    id: 'fatma',
+    name: 'Fatma Ben Salah',
+    initials: 'FB',
+    age: 68,
+    conditions: 'Type 2 diabetes on insulin, polymyalgia on prednisone taper',
+    review: 'review',
+    reviewReason: 'Evening glucose high',
+    nextVisit: 'Fri 12 Dec',
+    meds: [
+      { id: 'met-am', name: 'Metformin', dose: '1000 mg', time: '08:00' },
+      { id: 'pred', name: 'Prednisone', dose: '15 mg', time: '08:00' },
+      { id: 'met-pm', name: 'Metformin', dose: '1000 mg', time: '20:00' },
+      { id: 'ins', name: 'Insulin glargine', dose: '18 units', time: '21:00', injection: true },
+    ],
+    history: {
+      'met-am': ['ok', 'ok', 'family', 'ok', 'ok', 'ok'],
+      pred: ['ok', 'ok', 'family', 'ok', 'missed', 'ok'],
+      'met-pm': ['ok', 'missed', 'ok', 'ok', 'missed', 'ok'],
+      ins: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok'],
+    },
+    glucose: {
+      fasting: [132, 128, 141, 150, 168, 182, 176, 171, 158, 149, 145, 139, 152, 147],
+      evening: [176, 169, 184, 201, 226, 241, 232, 219, 204, 190, 186, 181, 198, 194],
+    },
+    target: { low: 80, high: 180 },
+    sites: { armR: 1, armL: 0, bellyR: 2, bellyL: 8, thighR: 2, thighL: 1 },
+    lastSite: 'bellyL',
+    taper: [
+      { days: 'Nov 18 to 24', dose: '20 mg' },
+      { days: 'Nov 25 to Dec 8', dose: '15 mg', now: true },
+      { days: 'Dec 9 to 22', dose: '10 mg' },
+      { days: 'Dec 23 to Jan 5', dose: '5 mg' },
+    ],
+    shadedWeek: { from: 4, to: 8, label: 'Prednisone 20 mg' },
+  },
+  {
+    id: 'salma',
+    name: 'Salma Gharbi',
+    initials: 'SG',
+    age: 34,
+    conditions: 'Type 1 diabetes, pregnant (24 weeks)',
+    review: 'watch',
+    reviewReason: 'Pregnancy targets',
+    nextVisit: 'Tue 9 Dec',
+    meds: [
+      { id: 'ins-am', name: 'Insulin aspart', dose: 'per plan', time: '08:00', injection: true },
+      { id: 'folic', name: 'Folic acid', dose: '5 mg', time: '08:00' },
+      { id: 'ins-pm', name: 'Insulin detemir', dose: '12 units', time: '22:00', injection: true },
+    ],
+    history: {
+      'ins-am': ['ok', 'ok', 'ok', 'ok', 'ok', 'ok'],
+      folic: ['ok', 'ok', 'ok', 'missed', 'ok', 'ok'],
+      'ins-pm': ['ok', 'ok', 'ok', 'ok', 'ok', 'ok'],
+    },
+    glucose: {
+      fasting: [92, 96, 101, 94, 98, 103, 99, 95, 97, 104, 100, 96, 98, 101],
+      evening: [128, 134, 141, 125, 139, 146, 137, 131, 142, 149, 138, 133, 140, 144],
+    },
+    target: { low: 63, high: 140 },
+    sites: { armR: 2, armL: 3, bellyR: 3, bellyL: 3, thighR: 2, thighL: 2 },
+    lastSite: 'armL',
+  },
+  {
+    id: 'mongi',
+    name: 'Mongi Jlassi',
+    initials: 'MJ',
+    age: 61,
+    conditions: 'Type 2 diabetes, 6 daily medicines',
+    review: 'review',
+    reviewReason: 'Missed doses',
+    nextVisit: 'Today',
+    meds: [
+      { id: 'met', name: 'Metformin', dose: '850 mg', time: '08:00' },
+      { id: 'gli', name: 'Gliclazide', dose: '60 mg', time: '08:00' },
+      { id: 'ator', name: 'Atorvastatin', dose: '20 mg', time: '21:00' },
+    ],
+    history: {
+      met: ['ok', 'missed', 'missed', 'ok', 'ok', 'missed'],
+      gli: ['ok', 'missed', 'ok', 'ok', 'missed', 'missed'],
+      ator: ['missed', 'ok', 'missed', 'ok', 'missed', 'ok'],
+    },
+    glucose: {
+      fasting: [151, 162, 170, 158, 149, 166, 174, 169, 160, 171, 178, 165, 172, 176],
+      evening: [190, 201, 214, 196, 188, 209, 222, 215, 199, 211, 226, 207, 218, 224],
+    },
+    target: { low: 80, high: 180 },
+    sites: { armR: 0, armL: 0, bellyR: 0, bellyL: 0, thighR: 0, thighL: 0 },
+    lastSite: 'bellyR',
+  },
+  {
+    id: 'hedi',
+    name: 'Hédi Mansour',
+    initials: 'HM',
+    age: 72,
+    conditions: 'Type 2 diabetes, rheumatoid arthritis',
+    review: 'stable',
+    reviewReason: 'On track',
+    nextVisit: 'Mon 15 Dec',
+    meds: [
+      { id: 'met', name: 'Metformin', dose: '500 mg', time: '08:00' },
+      { id: 'mtx', name: 'Methotrexate', dose: '15 mg weekly', time: 'Sun' },
+    ],
+    history: {
+      met: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok'],
+      mtx: ['due', 'due', 'due', 'due', 'ok', 'due'],
+    },
+    glucose: {
+      fasting: [118, 121, 115, 119, 124, 117, 120, 116, 122, 118, 114, 119, 121, 117],
+      evening: [148, 152, 145, 151, 158, 147, 150, 146, 155, 149, 144, 151, 153, 148],
+    },
+    target: { low: 80, high: 180 },
+    sites: { armR: 0, armL: 0, bellyR: 0, bellyL: 0, thighR: 0, thighL: 0 },
+    lastSite: 'bellyR',
+  },
+]
+
+export const APPOINTMENTS = [
+  { time: '09:30', end: '10:00', patientId: 'mongi', kind: 'Clinic' },
+  { time: '10:30', end: '10:45', patientId: 'salma', kind: 'Video call' },
+  { time: '11:00', end: '11:30', patientId: 'hedi', kind: 'Clinic' },
+  { time: '14:00', end: '14:20', patientId: 'fatma', kind: 'Phone call' },
+]
+
+export const WEEK = [
+  { day: 'Mon', date: 8 },
+  { day: 'Tue', date: 9 },
+  { day: 'Wed', date: 10 },
+  { day: 'Thu', date: 11 },
+  { day: 'Fri', date: 12 },
+  { day: 'Sat', date: 13 },
+]
