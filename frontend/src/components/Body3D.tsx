@@ -1,103 +1,35 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
+import type { ThreeEvent } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { Color } from 'three'
 import { ZONES } from '../data/mock'
 import type { ZoneId } from '../data/mock'
+import { buildBody, ZONE_IDS } from './bodyMesh'
 
 /**
- * Stylised 3D mannequin built from primitives (no external model, no licence issue).
- * It faces the viewer (+z): the patient's right side is on the viewer's left (x < 0).
- * Subcutaneous insulin sites: front of belly, front of thighs, back of upper arms.
+ * Doctor-side 3D injection heatmap. The body is generated in code (see bodyMesh.ts);
+ * each zone is painted on the skin by how often the pen cap logged it there.
  */
-const PATCHES: Record<ZoneId, { pos: [number, number, number]; rot: [number, number, number]; size: [number, number] }> = {
-  bellyR: { pos: [-0.075, 1.0, 0.128], rot: [0, -0.25, 0], size: [0.11, 0.13] },
-  bellyL: { pos: [0.075, 1.0, 0.128], rot: [0, 0.25, 0], size: [0.11, 0.13] },
-  thighR: { pos: [-0.1, 0.66, 0.082], rot: [0, 0, 0], size: [0.075, 0.16] },
-  thighL: { pos: [0.1, 0.66, 0.082], rot: [0, 0, 0], size: [0.075, 0.16] },
-  armR: { pos: [-0.29, 1.22, -0.035], rot: [0, Math.PI, 0.28], size: [0.07, 0.15] },
-  armL: { pos: [0.29, 1.22, -0.035], rot: [0, Math.PI, -0.28], size: [0.07, 0.15] },
-}
-
-const SKIN = '#eef2ef'
-const EMPTY = new Color('#d7e0da')
+const SKIN = new Color('#e4e9e5')
+const EMPTY = new Color('#c9d6cd')
 const LOW = new Color('#f3c9c1')
 const HIGH = new Color('#c2412d')
+const RING = new Color('#2f5d46')
 
 function heat(count: number, max: number) {
   if (count === 0) return EMPTY
   return LOW.clone().lerp(HIGH, max <= 1 ? 1 : (count - 1) / (max - 1))
 }
 
-function Limb({ pos, rot = [0, 0, 0], r, len }: { pos: [number, number, number]; rot?: [number, number, number]; r: number; len: number }) {
-  return (
-    <mesh position={pos} rotation={rot}>
-      <capsuleGeometry args={[r, len, 8, 16]} />
-      <meshStandardMaterial color={SKIN} roughness={0.75} />
-    </mesh>
-  )
-}
-
-function Mannequin() {
-  return (
-    <group>
-      <mesh position={[0, 1.6, 0]}>
-        <sphereGeometry args={[0.1, 32, 32]} />
-        <meshStandardMaterial color={SKIN} roughness={0.75} />
-      </mesh>
-      <Limb pos={[0, 1.47, 0]} r={0.04} len={0.06} />
-      {/* torso */}
-      <mesh position={[0, 1.16, 0]} scale={[1.2, 1, 0.75]}>
-        <capsuleGeometry args={[0.16, 0.3, 8, 24]} />
-        <meshStandardMaterial color={SKIN} roughness={0.75} />
-      </mesh>
-      {/* pelvis */}
-      <mesh position={[0, 0.88, 0]} scale={[1.15, 0.8, 0.8]}>
-        <sphereGeometry args={[0.15, 32, 32]} />
-        <meshStandardMaterial color={SKIN} roughness={0.75} />
-      </mesh>
-      {/* arms, slight A-pose */}
-      <Limb pos={[-0.27, 1.22, 0]} rot={[0, 0, -0.28]} r={0.045} len={0.24} />
-      <Limb pos={[0.27, 1.22, 0]} rot={[0, 0, 0.28]} r={0.045} len={0.24} />
-      <Limb pos={[-0.34, 0.95, 0.01]} rot={[0, 0, -0.18]} r={0.038} len={0.24} />
-      <Limb pos={[0.34, 0.95, 0.01]} rot={[0, 0, 0.18]} r={0.038} len={0.24} />
-      {/* legs */}
-      <Limb pos={[-0.1, 0.62, 0]} r={0.075} len={0.32} />
-      <Limb pos={[0.1, 0.62, 0]} r={0.075} len={0.32} />
-      <Limb pos={[-0.1, 0.22, 0]} r={0.055} len={0.34} />
-      <Limb pos={[0.1, 0.22, 0]} r={0.055} len={0.34} />
-    </group>
-  )
-}
-
-function Patch({ id, color, selected, onSelect }: { id: ZoneId; color: Color; selected: boolean; onSelect: (z: ZoneId) => void }) {
-  const p = PATCHES[id]
-  return (
-    <mesh
-      position={p.pos}
-      rotation={p.rot}
-      onClick={(e) => {
-        e.stopPropagation()
-        onSelect(id)
-      }}
-      onPointerOver={() => (document.body.style.cursor = 'pointer')}
-      onPointerOut={() => (document.body.style.cursor = '')}
-    >
-      <planeGeometry args={p.size} />
-      <meshStandardMaterial
-        color={color}
-        emissive={selected ? '#2f5d46' : '#000000'}
-        emissiveIntensity={selected ? 0.35 : 0}
-        roughness={0.6}
-        polygonOffset
-        polygonOffsetFactor={-2}
-      />
-    </mesh>
-  )
-}
+// Built once per page load, shared by every patient.
+let cached: ReturnType<typeof buildBody> | null = null
+const getBody = () => (cached ??= buildBody())
 
 export default function Body3D({ counts }: { counts: Record<ZoneId, number> }) {
   const [selected, setSelected] = useState<ZoneId | null>(null)
+  const [mode, setMode] = useState<'surface' | 'points'>('surface')
+  const body = getBody()
   const max = Math.max(1, ...Object.values(counts))
   const colors = useMemo(
     () => Object.fromEntries(ZONES.map((z) => [z.id, heat(counts[z.id], max)])) as Record<ZoneId, Color>,
@@ -105,21 +37,67 @@ export default function Body3D({ counts }: { counts: Record<ZoneId, number> }) {
   )
   const total = Object.values(counts).reduce((a, b) => a + b, 0)
 
+  // Paint vertex colours: skin, blended toward each zone's heat colour, with a green rim on the selected zone.
+  useEffect(() => {
+    const attr = body.geometry.getAttribute('color')
+    const arr = attr.array as Float32Array
+    const c = new Color()
+    for (let i = 0; i < attr.count; i++) {
+      c.copy(SKIN)
+      for (const id of ZONE_IDS) {
+        const w = body.weights[id][i]
+        if (!w) continue
+        c.lerp(colors[id], w)
+        if (id === selected && w > 0.05 && w < 0.7) c.lerp(RING, 0.85)
+      }
+      arr[i * 3] = c.r
+      arr[i * 3 + 1] = c.g
+      arr[i * 3 + 2] = c.b
+    }
+    attr.needsUpdate = true
+  }, [body, colors, selected])
+
+  const pick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation()
+    const i = e.face?.a
+    if (i === undefined) return
+    const hit = ZONE_IDS.find((id) => body.weights[id][i] > 0.3)
+    setSelected(hit ?? null)
+  }
+
   return (
     <div className="grid gap-4 sm:grid-cols-[1fr_150px]">
-      <div className="h-[340px] overflow-hidden rounded-2xl bg-page" aria-hidden>
-        <Canvas camera={{ position: [0, 0.9, 3.1], fov: 32 }} dpr={[1, 2]}>
-          <ambientLight intensity={0.7} />
-          <directionalLight position={[2, 3, 3]} intensity={1.4} />
-          <directionalLight position={[-2, 2, -3]} intensity={0.5} />
-          <Mannequin />
-          {ZONES.map((z) => (
-            <Patch key={z.id} id={z.id} color={colors[z.id]} selected={selected === z.id} onSelect={setSelected} />
+      <div className={`relative h-[360px] overflow-hidden rounded-2xl ${mode === 'points' ? 'bg-forest-deep' : 'bg-page'}`}>
+        <div className="absolute right-2 top-2 z-10 flex rounded-full bg-white p-0.5 text-xs" role="group" aria-label="Body style">
+          {(['surface', 'points'] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => setMode(m)}
+              aria-pressed={mode === m}
+              className={`rounded-full px-2.5 py-1 capitalize ${mode === m ? 'bg-forest text-white' : 'text-muted'}`}
+            >
+              {m}
+            </button>
           ))}
+        </div>
+        <Canvas camera={{ position: [0, 0.9, 3.1], fov: 32 }} dpr={[1, 2]} aria-hidden>
+          <ambientLight intensity={0.55} />
+          <directionalLight position={[2, 3, 3]} intensity={1.5} />
+          <directionalLight position={[-2, 2, -3]} intensity={0.6} />
+          <hemisphereLight args={['#ffffff', '#b9c8bd', 0.4]} />
+          {mode === 'surface' ? (
+            <mesh geometry={body.geometry} onClick={pick}>
+              <meshStandardMaterial vertexColors roughness={0.65} metalness={0} />
+            </mesh>
+          ) : (
+            <points geometry={body.geometry}>
+              <pointsMaterial vertexColors size={0.007} sizeAttenuation />
+            </points>
+          )}
           <OrbitControls
             target={[0, 0.88, 0]}
             enablePan={false}
-            minDistance={1.4}
+            minDistance={1.2}
             maxDistance={3.8}
             minPolarAngle={Math.PI / 4}
             maxPolarAngle={(3 * Math.PI) / 4}
@@ -144,7 +122,7 @@ export default function Body3D({ counts }: { counts: Record<ZoneId, number> }) {
             </button>
           </li>
         ))}
-        <li className="mt-1 px-2.5 text-xs text-muted">{total} injections. Drag to turn the body.</li>
+        <li className="mt-1 px-2.5 text-xs text-muted">{total} injections logged by the pen cap. Drag to turn the body.</li>
       </ul>
     </div>
   )
