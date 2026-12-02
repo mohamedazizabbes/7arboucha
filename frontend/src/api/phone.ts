@@ -36,3 +36,28 @@ export async function familyAlerts(): Promise<Alert[] | null> {
     return null
   }
 }
+
+/** Patient-approved emergency card, read with the link she shared (demo link for Fatma). */
+export type EmergencyCard = {
+  name: string
+  age: number
+  conditions: string
+  blood_group: string
+  allergies: string
+  warnings: string[]
+  meds: string[]
+  doctor: { name: string; phone: string }
+  contact_name: string
+  contact_phone: string
+  emergency_number: string
+  approved_on: string
+}
+
+export async function emergencyCard(): Promise<EmergencyCard | null> {
+  try {
+    const r = await fetch('/api/emergency-card/demo-fatma-7f3k9q')
+    return r.ok ? ((await r.json()) as EmergencyCard) : null
+  } catch {
+    return null
+  }
+}

@@ -209,9 +209,6 @@ def seed(db: Session) -> None:
         db.add(m.TargetChange(patient_id="salma", at=datetime(2026, 11, 20, 10, 0), by_id="haddad",
                               field=field, old=old, new=new, reason="Pregnancy, 24 weeks"))
 
-    db.add(ev("fatma", at(0, "12:10"), "question", "voice",
-              {"text": "Should I raise my insulin?", "answered_with": "her care plan and no dose"}))
-
     db.add_all([
         m.Note(patient_id="fatma", at=at(0, "09:15"), author_id="gharsalli", kind="handoff", to_id="trabelsi",
                text="Prednisone down to 10 mg from today (Dec 9). Next step 5 mg on Dec 16."),
