@@ -1,13 +1,19 @@
 import { useState } from 'react'
-import { Check, Mic, Phone, Pill as PillIcon, Syringe } from 'lucide-react'
+import { Check, Home, Mic, Phone, Pill as PillIcon, Syringe } from 'lucide-react'
 import { PATIENTS, ZONES } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { BodyMap } from '../components/BodyMap'
 import { PhoneFrame } from '../components/PhoneFrame'
+import type { Tab } from '../components/PhoneFrame'
 import { Card } from '../components/ui'
 
 const fatma = PATIENTS[0]
+const TABS: Tab[] = [
+  { id: 'today', label: 'Today', icon: Home },
+  { id: 'insulin', label: 'Insulin', icon: Syringe },
+  { id: 'ask', label: 'Ask', icon: Mic },
+]
 const zoneLabel = (z: ZoneId) => ZONES.find((x) => x.id === z)!.label
 const statusText: Record<DoseStatus, [string, string]> = {
   ok: ['Taken', 'text-ok'],
@@ -23,10 +29,13 @@ export function PatientApp() {
   const taken = Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length
   const [voice, setVoice] = useState<'none' | 'taken' | 'dose'>('none')
   const [snoozed, setSnoozed] = useState(false)
+  const [tab, setTab] = useState(st.capOff ? 'insulin' : 'today')
 
   return (
-    <PhoneFrame title="Fatma" initials="FB">
+    <PhoneFrame title="Fatma" initials="FB" tabs={TABS} tab={tab} onTab={setTab}>
       <div className="flex flex-col gap-4">
+        {tab === 'today' && (
+          <>
         <div className="grid grid-cols-2 gap-3">
           <Card pad="p-4">
             <div className="text-[15px] text-muted">Today</div>
@@ -89,6 +98,66 @@ export function PatientApp() {
         </Card>
 
         <Card>
+          <div className="mb-1 flex items-center gap-2 text-lg font-bold">
+            <PillIcon size={20} aria-hidden /> Today
+          </div>
+          <ul>
+            {fatma.meds.map((m) => {
+              const [txt, cls] = statusText[st.today[m.id]]
+              return (
+                <li key={m.id} className="flex justify-between border-b border-line py-2.5 text-[17px] last:border-0">
+                  <span>
+                    {m.time} {m.name}
+                  </span>
+                  <span className={`font-bold ${cls}`}>{txt}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+          </>
+        )}
+        {tab === 'insulin' && (
+          <>
+        <Card>
+          <div className="mb-3 flex items-center gap-2 text-lg font-bold">
+            <Syringe size={20} aria-hidden /> Insulin, 21:00
+          </div>
+          <div className={`rounded-2xl px-4 py-3 text-[15px] ${st.capOff ? 'bg-ok-soft text-ok' : 'bg-page text-muted'}`}>
+            {st.capOff ? 'Pen cap off. Tap where you inject.' : 'Pen cap on'}
+          </div>
+          <div className="mt-3 grid grid-cols-[180px_1fr] items-center gap-4">
+            <BodyMap mode="pick" suggested={st.suggestedZone} last={fatma.lastSite} chosen={st.injectedZone} onPick={st.inject} />
+            <div className="text-[17px]">
+              {st.injectedZone ? (
+                <>
+                  <div className="font-bold">Saved: {zoneLabel(st.injectedZone)}</div>
+                  <div>18 units</div>
+                  {st.injectedZone === fatma.lastSite ? (
+                    <div className="mt-2 font-bold text-alert">Used last time too. Next time: {zoneLabel('bellyR').toLowerCase()}.</div>
+                  ) : (
+                    <div className="mt-2 text-ok">Different zone from last time.</div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="text-muted">Next zone</div>
+                  <div className="text-xl font-bold text-forest">{zoneLabel(st.suggestedZone)}</div>
+                  <div className="mt-2 text-muted">Last time: {zoneLabel(fatma.lastSite)}</div>
+                </>
+              )}
+            </div>
+          </div>
+          <button onClick={st.toggleCap} className="mt-3 w-full rounded-xl border border-line py-2 text-sm text-muted">
+            {st.capOff ? 'Simulate: put pen cap back' : 'Simulate: take pen cap off'}
+          </button>
+        </Card>
+
+          </>
+        )}
+        {tab === 'ask' && (
+          <>
+        <Card>
           <div className="mb-3 flex items-center gap-2 text-lg font-bold">
             <Mic size={20} aria-hidden /> Speak
           </div>
@@ -145,58 +214,8 @@ export function PatientApp() {
           )}
         </Card>
 
-        <Card>
-          <div className="mb-3 flex items-center gap-2 text-lg font-bold">
-            <Syringe size={20} aria-hidden /> Insulin, 21:00
-          </div>
-          <div className={`rounded-2xl px-4 py-3 text-[15px] ${st.capOff ? 'bg-ok-soft text-ok' : 'bg-page text-muted'}`}>
-            {st.capOff ? 'Pen cap off. Tap where you inject.' : 'Pen cap on'}
-          </div>
-          <div className="mt-3 grid grid-cols-[150px_1fr] items-center gap-4">
-            <BodyMap mode="pick" suggested={st.suggestedZone} last={fatma.lastSite} chosen={st.injectedZone} onPick={st.inject} />
-            <div className="text-[17px]">
-              {st.injectedZone ? (
-                <>
-                  <div className="font-bold">Saved: {zoneLabel(st.injectedZone)}</div>
-                  <div>18 units</div>
-                  {st.injectedZone === fatma.lastSite ? (
-                    <div className="mt-2 font-bold text-alert">Used last time too. Next time: {zoneLabel('bellyR').toLowerCase()}.</div>
-                  ) : (
-                    <div className="mt-2 text-ok">Different zone from last time.</div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <div className="text-muted">Next zone</div>
-                  <div className="text-xl font-bold text-forest">{zoneLabel(st.suggestedZone)}</div>
-                  <div className="mt-2 text-muted">Last time: {zoneLabel(fatma.lastSite)}</div>
-                </>
-              )}
-            </div>
-          </div>
-          <button onClick={st.toggleCap} className="mt-3 w-full rounded-xl border border-line py-2 text-sm text-muted">
-            {st.capOff ? 'Simulate: put pen cap back' : 'Simulate: take pen cap off'}
-          </button>
-        </Card>
-
-        <Card>
-          <div className="mb-1 flex items-center gap-2 text-lg font-bold">
-            <PillIcon size={20} aria-hidden /> Today
-          </div>
-          <ul>
-            {fatma.meds.map((m) => {
-              const [txt, cls] = statusText[st.today[m.id]]
-              return (
-                <li key={m.id} className="flex justify-between border-b border-line py-2.5 text-[17px] last:border-0">
-                  <span>
-                    {m.time} {m.name}
-                  </span>
-                  <span className={`font-bold ${cls}`}>{txt}</span>
-                </li>
-              )
-            })}
-          </ul>
-        </Card>
+          </>
+        )}
       </div>
     </PhoneFrame>
   )
