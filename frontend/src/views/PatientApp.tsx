@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Home, Mic, Phone, Pill as PillIcon, Syringe } from 'lucide-react'
+import { Check, Home, Mic, Phone, Syringe } from 'lucide-react'
 import { PATIENTS, ZONES } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
@@ -98,8 +98,8 @@ export function PatientApp() {
         </Card>
 
         <Card>
-          <div className="mb-1 flex items-center gap-2 text-lg font-bold">
-            <PillIcon size={20} aria-hidden /> Today
+          <div className="mb-1 text-lg font-bold">
+            Medicines
           </div>
           <ul>
             {fatma.meds.map((m) => {
@@ -120,8 +120,8 @@ export function PatientApp() {
         {tab === 'insulin' && (
           <>
         <Card>
-          <div className="mb-3 flex items-center gap-2 text-lg font-bold">
-            <Syringe size={20} aria-hidden /> Insulin, 21:00
+          <div className="mb-3 text-lg font-bold">
+            Insulin, 21:00
           </div>
           <div className={`rounded-2xl px-4 py-3 text-[15px] ${st.capOff ? 'bg-ok-soft text-ok' : 'bg-page text-muted'}`}>
             {st.capOff ? 'Pen cap off. Tap where you inject.' : 'Pen cap on'}
@@ -158,8 +158,8 @@ export function PatientApp() {
         {tab === 'ask' && (
           <>
         <Card>
-          <div className="mb-3 flex items-center gap-2 text-lg font-bold">
-            <Mic size={20} aria-hidden /> Speak
+          <div className="mb-3 text-lg font-bold">
+            Speak
           </div>
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => setVoice('taken')} className="rounded-2xl bg-mint px-3 py-3 text-base font-bold text-forest">
