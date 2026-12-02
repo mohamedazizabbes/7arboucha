@@ -5,7 +5,7 @@ import { BodyMap } from '../BodyMap'
 import { CgmCard } from '../CgmCard'
 import { DoseGridTable } from '../AdherenceGrid'
 import { GlucoseChart } from '../GlucoseChart'
-import { Card, Pill } from '../ui'
+import { Card, Pill, Sim } from '../ui'
 import { AlertsCard } from './AlertsCard'
 import { CareTeamCard } from './CareTeamCard'
 import { NotesCard } from './NotesCard'
@@ -104,7 +104,7 @@ export function PatientPanel({
 
       <div className="grid gap-5 xl:grid-cols-2">
         <Card>
-          <h3 className="mb-3 font-semibold">Doses, last 7 days</h3>
+          <div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Doses, last 7 days</h3><Sim /></div>
           {doses.error ? (
             <Failed what="doses" error={doses.error} />
           ) : !doses.data ? (
@@ -114,7 +114,7 @@ export function PatientPanel({
           )}
         </Card>
         <Card>
-          <h3 className="mb-3 font-semibold">Injection sites, last 14 days</h3>
+          <div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Injection sites, last 14 days</h3><Sim /></div>
           {sites.error ? (
             <Failed what="injection sites" error={sites.error} />
           ) : !siteCounts ? (

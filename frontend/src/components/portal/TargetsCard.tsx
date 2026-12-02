@@ -104,7 +104,7 @@ function TargetsForm({
     e.preventDefault()
     const n = Object.fromEntries(TARGET_FIELDS.map((f) => [f, Number(values[f])])) as Record<TargetField, number>
     if (TARGET_FIELDS.some((f) => values[f].trim() === '' || !Number.isFinite(n[f]))) return setError('Fill in all four numbers.')
-    if (!(n.hypo < n.fasting_low && n.fasting_low < n.fasting_high && n.fasting_high <= n.after_meal_high))
+    if (!(n.hypo <= n.fasting_low && n.fasting_low < n.fasting_high && n.fasting_high <= n.after_meal_high))
       return setError('Check the order: low-sugar alert, then fasting low, then fasting high, then after-meal limit.')
     if (!reason.trim()) return setError('Give a reason for the change.')
     setSaving(true)

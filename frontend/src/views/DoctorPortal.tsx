@@ -40,7 +40,7 @@ export function DoctorPortal({ today }: { today: string }) {
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">
-            <span className="block pb-1 text-muted">Signed in as</span>
+            <span className="block pb-1 text-muted">Acting as (demo, no login)</span>
             <select
               value={clinicianId}
               onChange={(e) => setClinicianId(e.target.value)}

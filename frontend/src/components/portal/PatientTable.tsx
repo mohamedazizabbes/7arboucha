@@ -59,7 +59,7 @@ export function PatientTable({
                   </td>
                   <td className="px-3 py-3">{x.next_visit}</td>
                   <td className="px-3 py-3">{x.adherence_pct}%</td>
-                  <td className="px-5 py-3 text-right font-semibold">{x.last_evening_glucose} mg/dL</td>
+                  <td className="px-5 py-3 text-right font-semibold">{x.last_evening_glucose == null ? 'No reading' : `${x.last_evening_glucose} mg/dL`}</td>
                 </tr>
               )
             })}

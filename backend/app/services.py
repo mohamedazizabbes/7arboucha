@@ -241,12 +241,13 @@ def record_event(db: Session, p: m.Patient, body: s.EventIn) -> tuple[m.Event, l
     raised: list[m.Alert | None] = []
 
     if body.kind == "reading":
-        if body.data["context"] != "cgm":
+        is_cgm = body.data["context"] == "cgm"
+        if not (is_cgm and _has_open(db, p.id, "low_reading")):
             raised.append(_store(db, p, rules.low_reading(body.data["mg_dl"], p.hypo, p.set_by.name), at))
     elif body.kind == "dose" and body.data["status"] == "missed":
         med = next((x for x in p.meds if x.code == body.data["med_id"]), None)
         if med:
-            raised.append(_store(db, p, rules.dose_missed(med.name, med.time), at))
+            raised.append(_store(db, p, rules.dose_missed(med.name, med.time, med.injection), at))
     elif body.kind == "injection" and body.source == "pen_cap":
         # The pen cap saw the injection, so the insulin dose is logged as taken and verified.
         med_id = body.data.get("med_id") or next((x.code for x in p.meds if x.injection), None)
@@ -287,12 +288,12 @@ def summary(db: Session, p: m.Patient) -> list[s.SummaryItem]:
             )
 
     today_low = [
-        e for e in events(db, p.id, "reading", days=1) if e.data["context"] != "cgm" and e.data["mg_dl"] < p.hypo
+        e for e in events(db, p.id, "reading", days=1) if e.data["mg_dl"] < p.hypo
     ]
     if today_low:
         e = today_low[0]
         add(
-            f"Low reading today: {e.data['mg_dl']} mg/dL at {e.at:%H:%M}, under the {p.hypo} limit. Family alerted.",
+            f"Low reading today: {e.data['mg_dl']} mg/dL at {e.at:%H:%M}, under the {p.hypo} limit. Alert raised for patient and family.",
             "Glucose log, alert rule",
         )
 
@@ -328,7 +329,7 @@ def summary(db: Session, p: m.Patient) -> list[s.SummaryItem]:
 
     zone = rules.zone_overuse(sites(db, p))
     if zone:
-        add(f"{zone.title}. Consider examining that zone.", "Pen cap and site log")
+        add(f"{zone.title}. Consider examining that zone.", "Pen cap and site log (simulated)")
 
     if taper := taper_draft(p):
         add(taper.text, "Taper plan, dose log")
@@ -342,9 +343,9 @@ def summary(db: Session, p: m.Patient) -> list[s.SummaryItem]:
         )
 
     for q in events(db, p.id, "question", days=7)[:1]:
-        add(f'Asked on {q.at:%a}: "{q.data["text"]}" Answered with {q.data["answered_with"]}.', "Question log")
+        add(f'Asked on {q.at:%a}: "{q.data["text"]}" Answered with {q.data["answered_with"]}.', "Question log (voice simulated)")
 
-    if p.review == "watch":
+    if "pregnan" in p.conditions.lower():
         add(
             f"Pregnancy targets: fasting under {p.fasting_high}, 1 hour after meals under {p.after_meal_high} mg/dL, "
             f"set by {p.set_by.name}.",

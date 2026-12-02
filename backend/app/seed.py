@@ -125,7 +125,7 @@ PATIENTS = [
         ],
         history={
             "met": ["ok"] * 6,
-            "mtx": ["due", "due", "due", "due", "ok", "due"],
+            "mtx": ["due", "due", "due", "ok", "due", "due"],
         },
         fasting=[118, 121, 115, 119, 124, 117, 120, 116, 122, 118, 114, 119, 121, 117],
         evening=[148, 152, 145, 151, 158, 147, 150, 146, 155, 149, 144, 151, 153, 148],
@@ -191,7 +191,7 @@ def seed(db: Session) -> None:
             seq.remove(p["last_site"])
             seq.append(p["last_site"])
             for zone, (d, t) in zip(seq, p["injection_slots"], strict=True):
-                db.add(ev(pt.id, at(d, t), "injection", "pen_cap", {"zone": zone, "units": 18 if pt.id == "fatma" else 6}))
+                db.add(ev(pt.id, at(d, t), "injection", "pen_cap", {"zone": zone}))
 
         if p.get("cgm"):
             start = demo_now() - timedelta(minutes=5 * 36)
@@ -223,6 +223,7 @@ def seed(db: Session) -> None:
         warnings=["Takes insulin: check blood sugar if confused or drowsy.",
                   "Takes prednisone daily: do not stop it suddenly."],
         contact_name="Nour, daughter", contact_phone="+216 20 000 000", approved_on=TODAY,
+        share_token="demo-fatma-7f3k9q",
     ))
     db.commit()
     db.expire_all()  # reload relationships (care teams were added by id)

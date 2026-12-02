@@ -47,8 +47,8 @@ Summary: clinician-set per-patient targets and alerts already exist (myDiabby, G
 - Telemedicine: Presidential Decree 2022-318 requires INPDP authorization plus prior Health Ministry authorization, and data hosted in Tunisia by a local cloud provider ([Kapitalis](https://kapitalis.com/tunisie/2022/04/13/la-tunisie-se-dote-dun-texte-reglementant-lexercice-de-la-telemedecine/), [L'Economiste Maghrébin](https://www.leconomistemaghrebin.com/2022/04/13/parution-jort-decret-presidentiel-fixant-conditions-generales-exercic-telemedecine/)). Whether a care-team portal counts as telemedicine under the decree: unverified, ask a lawyer.
 
 What it means for us:
-- Care-team scoping (a clinician sees only their patients) matches the Article 62 professional secrecy logic. Say so.
-- The audit trail supports accountability expected by INPDP. Extend it to reads, not only target edits, for a real deployment.
+- Care-team scoping (a clinician sees only their patients) fits the Article 62 professional secrecy logic as secondary sources describe it; the exact wording is unverified.
+- Today only target edits and alert acknowledgements are logged. A real deployment needs an audit log of reads too.
 - Family and emergency views must stay patient-approved and minimal. That is already a decision.
 - A real deployment needs INPDP authorization, probably Ministry authorization, and Tunisian hosting. The demo uses fictional data only.
 - Plan an export towards Sahetna.tn later. Do not claim integration.

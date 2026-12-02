@@ -130,7 +130,7 @@ class EventIn(BaseModel):
         d = self.data
         need = {
             "dose": {"med_id", "status"},
-            "injection": {"zone", "units"},
+            "injection": {"zone"},
             "reading": {"mg_dl", "context"},
             "meal": {"carbs_g", "sodium_mg", "kcal", "portion"},
             "question": {"text", "answered_with"},

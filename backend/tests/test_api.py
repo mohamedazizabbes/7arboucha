@@ -68,7 +68,7 @@ def test_injection_logs_verified_dose(client):
     r = client.post(
         "/patients/fatma/events",
         headers=as_("trabelsi"),
-        json={"kind": "injection", "source": "pen_cap", "data": {"zone": "thighL", "units": 18}},
+        json={"kind": "injection", "source": "pen_cap", "data": {"zone": "thighL"}},
     )
     assert r.status_code == 201
     grid = client.get("/patients/fatma/doses", headers=as_("trabelsi")).json()
@@ -142,9 +142,10 @@ def test_summary_names_sources(client):
 
 
 def test_emergency_card_without_header(client):
-    r = client.get("/patients/fatma/emergency-card")
+    assert client.get("/patients/fatma/emergency-card").status_code == 404  # no guessable route
+    r = client.get("/emergency-card/demo-fatma-7f3k9q")
     assert r.status_code == 200
     card = r.json()
     assert card["blood_group"] == "A+" and card["emergency_number"] == "190"
     assert card["doctor"]["id"] == "trabelsi"
-    assert client.get("/patients/mongi/emergency-card").status_code == 404
+    assert client.get("/emergency-card/guess").status_code == 404

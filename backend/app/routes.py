@@ -143,13 +143,14 @@ def target_history(db: DB, member: Member):
     return db.scalars(q).all()
 
 
-@router.get("/patients/{patient_id}/emergency-card", response_model=s.EmergencyCard)
-def emergency_card(patient_id: str, db: DB):
-    """No header: this holds only what the patient approved for family and emergency services."""
-    p = get_patient(db, patient_id)
-    card = db.get(m.EmergencyCard, patient_id)
+@router.get("/emergency-card/{token}", response_model=s.EmergencyCard)
+def emergency_card(token: str, db: DB):
+    """No clinician header: the patient shares this link with family and emergency services.
+    It holds only the fields she approved (Law 2004-63: share the minimum)."""
+    card = db.scalar(select(m.EmergencyCard).where(m.EmergencyCard.share_token == token))
     if card is None:
-        raise HTTPException(404, "This patient has not approved an emergency card")
+        raise HTTPException(404, "No emergency card for this link")
+    p = get_patient(db, card.patient_id)
     lead = next((t.clinician for t in p.team if t.role == "lead"), p.set_by)
     return s.EmergencyCard(
         name=p.name,

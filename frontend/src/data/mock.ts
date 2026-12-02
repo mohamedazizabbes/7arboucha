@@ -86,7 +86,7 @@ export const PATIENTS: Patient[] = [
     target: { low: 90, fastingHigh: 150, high: 180, hypo: 70, setBy: 'Dr. Trabelsi' },
     bp: { value: '146/88', when: 'Tue 08:10, home monitor' },
     lifestyle: { steps: 2300, restingHr: 78, stressHighDays: 2 },
-    sites: { armR: 1, armL: 0, bellyR: 2, bellyL: 8, thighR: 2, thighL: 1 },
+    sites: { armR: 1, armL: 0, bellyR: 2, bellyL: 7, thighR: 2, thighL: 1 },
     lastSite: 'bellyL',
     taper: [
       { days: 'Nov 30 to Dec 4', dose: '20 mg' },
@@ -170,7 +170,7 @@ export const PATIENTS: Patient[] = [
     ],
     history: {
       met: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok'],
-      mtx: ['due', 'due', 'due', 'due', 'ok', 'due'],
+      mtx: ['due', 'due', 'due', 'ok', 'due', 'due'],
     },
     glucose: {
       fasting: [118, 121, 115, 119, 124, 117, 120, 116, 122, 118, 114, 119, 121, 117],

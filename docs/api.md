@@ -12,7 +12,7 @@ Demo only, no passwords: the doctor portal sends the acting clinician in a heade
 X-Clinician-Id: trabelsi
 ```
 
-A clinician sees only the patients whose care team they belong to (`403` otherwise). Missing header → `401`. The emergency card needs no header: it holds only what the patient approved.
+A clinician sees only the patients whose care team they belong to (`403` otherwise). Missing header → `401`. The emergency card needs no header, only the link the patient shared: it holds only what she approved.
 
 Seeded clinicians:
 
@@ -54,7 +54,7 @@ type Review = 'review' | 'watch' | 'stable'
 type PatientListItem = {
   id: string; name: string; initials: string; age: number; conditions: string
   review: Review; review_reason: string; next_visit: string
-  last_evening_glucose: number; adherence_pct: number   // doses taken / doses due, last 7 days
+  last_evening_glucose: number | null; adherence_pct: number   // taken / (taken + missed), last 7 days; doses not yet due are left out
   my_role: Role; open_alerts: number
 }
 type PatientDetail = PatientListItem & {
@@ -67,12 +67,12 @@ type PatientDetail = PatientListItem & {
 
 type EventKind = 'dose' | 'injection' | 'reading' | 'meal' | 'question'
 type Source = 'pen_cap' | 'meter' | 'cgm' | 'button' | 'sms' | 'family' | 'photo' | 'voice'
-// verified = true only for sensor sources: pen_cap, meter, cgm
+// verified = true only for sensor sources: pen_cap, meter, cgm. Demo: devices post through the same endpoint; a real deployment needs signed device ingestion so a person cannot type a verified value
 type Event = {
   id: number; at: string; kind: EventKind; source: Source; verified: boolean
   data:
     | { med_id: string; status: 'taken' | 'missed' }                     // dose
-    | { zone: ZoneId; units: number }                                     // injection
+    | { zone: ZoneId; med_id?: string }                                  // injection (the cap sees site and time, not units)
     | { mg_dl: number; context: 'fasting' | 'evening' | 'cgm' }           // reading
     | { carbs_g: number; sodium_mg: number; kcal: number; portion: 'small' | 'normal' | 'large' }  // meal
     | { text: string; answered_with: string }                             // question
@@ -117,7 +117,7 @@ type DoseGrid = { days: string[]; rows: { med: Med; cells: ('pen' | 'self' | 'fa
 | POST | `/patients/{id}/notes` | `{ kind, text, to? }` | `Note` |
 | PUT | `/patients/{id}/targets` | `{ fasting_low, fasting_high, after_meal_high, hypo, reason }` | `Targets`; `403` unless `can_edit_targets` |
 | GET | `/patients/{id}/targets/history` | | `TargetChange[]` newest first |
-| GET | `/patients/{id}/emergency-card` | | patient-approved card (no header needed) |
+| GET | `/emergency-card/{token}` | | patient-approved card; the patient issues the link, no header needed. Demo token: `demo-fatma-7f3k9q` |
 
 Errors: `{ "detail": string }` with `401` (no clinician), `403` (not in care team or cannot edit), `404`, `422` (validation).
 
@@ -127,8 +127,8 @@ The rules raise alerts. The AI never does: it only explains, summarises and pars
 
 | Rule | Fires when | Level | Audience |
 |---|---|---|---|
-| `low_reading` | a reading is under the patient's `hypo` | high | patient, family, clinician |
+| `low_reading` | a reading (meter or CGM) is under the patient's `hypo`; for CGM, once while one is open | high | patient, family, clinician |
 | `cgm_falling` | CGM slope over 15 min ≤ −1 mg/dL/min and projected under `hypo` within 30 min | high | patient, family, clinician |
-| `dose_missed` | a dose event with status `missed` | mid | family |
+| `dose_missed` | a dose event with status `missed` | mid | family; also clinician for injected medicines |
 | `zone_overuse` | one zone has more than 40 % of the last 14 days' injections (at least 5) | mid | clinician |
 | `taper_insulin_review` | the steroid dose stepped down in the last 7 days and the insulin dose did not change | mid | the lead clinician and the taper's prescriber |

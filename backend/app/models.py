@@ -145,3 +145,5 @@ class EmergencyCard(Base):
     contact_name: Mapped[str] = mapped_column(String(80))
     contact_phone: Mapped[str] = mapped_column(String(40))
     approved_on: Mapped[date] = mapped_column(Date)
+    # The patient shares this link; without it the card cannot be read.
+    share_token: Mapped[str] = mapped_column(String(64), unique=True)

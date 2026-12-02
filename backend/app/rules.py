@@ -70,13 +70,14 @@ def cgm_falling(values: list[int], hypo: int) -> AlertDraft | None:
     )
 
 
-def dose_missed(med_name: str, time: str) -> AlertDraft:
+def dose_missed(med_name: str, time: str, injection: bool = False) -> AlertDraft:
+    # A missed insulin dose changes glucose within hours, so the care team hears about it too.
     return AlertDraft(
         level="mid",
         rule="dose_missed",
         title=f"{med_name} not taken",
         text=f"The {time} dose was marked as not taken.",
-        audience=["family"],
+        audience=["family", "clinician"] if injection else ["family"],
     )
 
 
