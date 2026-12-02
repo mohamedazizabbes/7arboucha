@@ -48,6 +48,10 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-02 | Patient injection map shows a front and a back view; arm sites are on the back of the upper arm | The old front-only map put arm sites in the wrong place and looked like a placeholder |
 | 2026-12-02 | Meal photo result is an estimate the patient confirms (portion Less/Normal/More) before it is saved | A photo cannot measure; the patient stays in control |
 | 2026-12-02 | CGM trend rule: slope over 15 min, straight-line projection to the hypo limit, alert if under it within 30 min | Rules engine, not AI; trend alerts only with CGM |
+| 2026-12-02 | Backend: FastAPI + SQLite, append-only event log, rules in pure functions (`backend/app/rules.py`), fixed demo clock Wed 9 Dec 2026 20:30 | One source of truth for all three views; rules testable without a database |
+| 2026-12-02 | Multi-doctor care teams: each patient has a lead and members; only the clinician who owns the targets can change them, with a reason, and every change is logged | Several specialists treat Fatma (endocrinologist, rheumatologist, family doctor); targets need one owner |
+| 2026-12-02 | New rule `taper_insulin_review`: steroid stepped down in the last 7 days and insulin unchanged, sent to the lead and the steroid prescriber. It asks for a review and names no dose | Glucose falls as prednisone falls; unchanged insulin can cause lows (JBDS guidance). The originality search found no taper-linked alert |
+| 2026-12-02 | Demo date is Wednesday 9 Dec 2026 (earlier copy said Tuesday) | Calendar fact |
 | 2026-12-02 | Pitch leads with "the pen cap records the injection site", not with the 3D map | Originality check: Drop (iOS) already has a 3D body map; NovoPen 6, InPen and Insulclock log dose and time but not site |
 
 ## Features vs the original idea
@@ -67,19 +71,22 @@ Updated with every change. Status: **Built** (works in the demo), **Simulated** 
 | Symptom logging | Not yet | Planned |
 | AI health companion, Darija voice | "Ask" tab: Darija transcript, "Did you mean…?" confirmation, refuses dose changes and points to the care plan | Simulated (scripted transcripts) |
 | Glycemic trend alerts (CGM only) | Doctor CGM card for Salma: 3-hour trace, trend arrow, "falling fast" alert with minutes to her hypo limit. Rules engine: a reading under the clinician's hypo limit alerts patient (with her doctor's low-sugar plan), family and doctor. Chart shows fasting band and evening limit | Built (CGM data and readings simulated) |
-| Clinician-set thresholds, incl. pregnancy | Per patient: fasting range, evening limit, hypo limit, set-by name. Salma uses pregnancy targets set by her obstetrician | Built (data), editor planned |
-| Clinician-ready summary | Doctor "Pre-visit summary", each line cites its source log, marked "Drafted by AI. Check before use." | Built (rules-based draft) |
+| Clinician-set thresholds, incl. pregnancy | Per patient: fasting range, evening limit, hypo limit, set-by name. Salma uses pregnancy targets set by her obstetrician. Portal: the target owner edits with a reason, change history shown | Built |
+| Clinician-ready summary | Doctor "Pre-visit summary", each line cites its source log; the portal version comes from the backend rules | Built (rules-based) |
 | Family portal | "Mum's care": alerts, "I saw her take them", call | Built |
 | Emergency card | Family app: patient-approved card (conditions, allergies, insulin and steroid warnings, medicines, contacts), Call SAMU 190 | Built (fictional data) |
-| Multi-doctor portal | Doctor view for one clinician | Planned |
+| Multi-doctor portal | "Signed in as" switcher for 4 clinicians, patients filtered by care team, role per patient, alerts addressed to a clinician with acknowledge, shared notes and handoffs, care team card, taper card with prescriber. Falls back to the mock dashboard when the backend is off | Built |
 | Hypertension (comorbidity) | Listed in Fatma's conditions with her latest blood pressure | Built (data) |
-| Steroid taper awareness | Patient "Prednisone this week" card (dose, step N of 4, next change); doctor taper table and shaded 20 mg days | Built |
+| Steroid taper awareness | Patient "Prednisone this week" card (dose, step N of 4, next change); doctor taper table and shaded 20 mg days; backend rule asks the lead and the prescriber to review insulin after a step-down | Built |
 
 Originality claims we can defend (from the 2026-12-02 check; say "we found no commercial device that…", never "first ever"):
 1. The pen cap links each injection to a body site. Existing smart pens log dose and time only.
 2. Every event is labelled verified or self-reported, and the doctor sees the label.
 3. Tunisian Darija voice with a confirmation step, for elderly users.
-4. Glucose explained against the steroid taper schedule.
+4. Glucose explained against the steroid taper schedule, and a review alert after each step-down.
+5. Target edit rights tied to the specialist who owns them, with a visible change log.
+
+Full search with sources: [docs/originality.md](docs/originality.md). Closest product: myDiabby (France). Avoid "first", "only", "compliant".
 
 Ideas from the originality review: verified share in the summary is built. Not started: doctor records a palpation result (lipohypertrophy yes/no) on an overused zone.
 
@@ -93,12 +100,19 @@ All patient data is fictional. Simulated: CGM stream (Simglucose), voice transcr
 - [x] Frontend (`frontend/`): React + Vite + TypeScript + Tailwind. Patient, family and doctor views share one in-memory store
 - [x] 3D injection body map (three.js): doctor view, generated smooth body, Surface and Points views, click a zone
 - [x] Annex A draft (`docs/annex-a.md`): fill team name, verify flagged sources before submitting
-- [ ] Backend: FastAPI, event store, rules engine
+- [x] Backend (`backend/`): FastAPI, event store, rules engine, care teams, 22 tests. Contract: [docs/api.md](docs/api.md)
+- [x] Multi-doctor portal on the backend API
 - [ ] Darija ASR (LinTO via Vosk) + intent parser
 - [ ] Pen cap firmware (ESP32, BLE)
 - [ ] Meal analyzer, HRV stress (planned as simulated)
 
 ## Run
+
+```
+cd backend
+uv sync
+uv run uvicorn app.main:app --reload
+```
 
 ```
 cd frontend
