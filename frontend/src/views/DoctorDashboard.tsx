@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { APPOINTMENTS, PATIENTS, WEEK, ZONES } from '../data/mock'
 import type { DoseStatus, Patient, Review, ZoneId } from '../data/mock'
@@ -7,6 +7,9 @@ import { AdherenceGrid } from '../components/AdherenceGrid'
 import { BodyMap } from '../components/BodyMap'
 import { GlucoseChart } from '../components/GlucoseChart'
 import { Avatar, Card, Pill } from '../components/ui'
+
+// three.js is large, so the 3D body loads only when the doctor view needs it.
+const Body3D = lazy(() => import('../components/Body3D'))
 
 const reviewTone: Record<Review, 'alert' | 'warn' | 'ok'> = { review: 'alert', watch: 'warn', stable: 'ok' }
 
@@ -187,7 +190,7 @@ export function DoctorDashboard() {
             </Card>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+          <div className="grid gap-5 xl:grid-cols-2">
             <Card>
               <h3 className="mb-3 font-semibold">Doses, last 7 days</h3>
               <AdherenceGrid patient={p} today={today} />
@@ -195,9 +198,15 @@ export function DoctorDashboard() {
             <Card>
               <h3 className="mb-3 font-semibold">Injection sites, last 14 days</h3>
               {hasInjections ? (
-                <div className="mx-auto max-w-[180px]">
-                  <BodyMap mode="heat" counts={sites} />
-                </div>
+                <Suspense
+                  fallback={
+                    <div className="mx-auto max-w-[180px]">
+                      <BodyMap mode="heat" counts={sites} />
+                    </div>
+                  }
+                >
+                  <Body3D counts={sites} />
+                </Suspense>
               ) : (
                 <p className="text-sm text-muted">No insulin in this care plan.</p>
               )}

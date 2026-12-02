@@ -40,6 +40,7 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-02 | Emergency services get a patient-approved emergency card, not full record access | Confidentiality, Law 2004-63 |
 | 2026-12-02 | Diabetes is the main condition; hypertension shown as a comorbidity | Track 02 does not name hypertension |
 | 2026-12-02 | Demo patient: Fatma, 68, type 2 diabetes on insulin + metformin + prednisone taper | Covers polymedication, rotation and taper in one story |
+| 2026-12-02 | 3D rotatable injection heatmap in the doctor view; patient phone keeps the simple 2D map. Body built from primitives, no external 3D model | Doctors can check back-of-arm sites; elderly patients need one tap, not a 3D control. No model licence to clear |
 
 ## Simulated in the demo
 
@@ -49,7 +50,7 @@ All patient data is fictional. Simulated: CGM stream (Simglucose), voice transcr
 
 - [x] System design map
 - [x] Frontend (`frontend/`): React + Vite + TypeScript + Tailwind. Patient, family and doctor views share one in-memory store
-- [ ] 3D injection body map (three.js)
+- [x] 3D injection body map (three.js): doctor view, drag to rotate, click a zone
 - [ ] Backend: FastAPI, event store, rules engine
 - [ ] Darija ASR (LinTO via Vosk) + intent parser
 - [ ] Pen cap firmware (ESP32, BLE)
