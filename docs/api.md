@@ -2,7 +2,7 @@
 
 FastAPI service in `backend/`, default `http://localhost:8000`. The frontend calls it through the Vite proxy at `/api` (so `/api/patients` → `http://localhost:8000/patients`).
 
-All data is fictional. The demo clock is fixed at **2026-12-09** (Tuesday), set in `backend/app/config.py`.
+All data is fictional. The demo clock is fixed at **2026-12-09** (Wednesday), set in `backend/app/config.py`.
 
 ## Who is calling
 
