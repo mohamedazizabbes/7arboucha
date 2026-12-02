@@ -1,8 +1,21 @@
-import type { Patient } from '../data/mock'
+export type ChartTargets = { low: number; fastingHigh: number; high: number }
+/** Day indexes (0 = 14 days ago) to shade, for example the highest steroid dose. */
+export type ShadedRange = { from: number; to: number; label: string }
 
-export function GlucoseChart({ patient }: { patient: Patient }) {
-  const { fasting, evening } = patient.glucose
-  const { low, fastingHigh, high } = patient.target
+export function GlucoseChart({
+  fasting,
+  evening,
+  targets,
+  shaded,
+}: {
+  fasting: number[]
+  evening: number[]
+  targets: ChartTargets
+  shaded?: ShadedRange
+}) {
+  const { low, fastingHigh, high } = targets
+  if (fasting.length < 2 || evening.length !== fasting.length)
+    return <p className="text-sm text-muted">Not enough readings to draw the chart.</p>
   const W = 640, H = 220, L = 36, R = 96, T = 10, B = 26
   const ymin = 50, ymax = 260
   const n = fasting.length - 1
@@ -30,18 +43,18 @@ export function GlucoseChart({ patient }: { patient: Patient }) {
         Evening limit {high}
       </text>
 
-      {patient.shadedWeek && (
+      {shaded && (
         <>
           <rect
-            x={x(patient.shadedWeek.from)}
+            x={x(shaded.from)}
             y={T}
-            width={x(patient.shadedWeek.to) - x(patient.shadedWeek.from)}
+            width={x(shaded.to) - x(shaded.from)}
             height={H - T - B}
             fill="#fbf0db"
             opacity={0.8}
           />
-          <text x={x(patient.shadedWeek.from) + 6} y={T + 14} fontSize={12} fill="#9a6410">
-            {patient.shadedWeek.label}
+          <text x={x(shaded.from) + 6} y={T + 14} fontSize={12} fill="#9a6410">
+            {shaded.label}
           </text>
         </>
       )}
