@@ -166,28 +166,37 @@ export function PatientApp() {
             {st.capOff ? 'Pen cap off. Tap where you inject.' : 'Pen cap on'}
             <Sim />
           </div>
-          <div className="mt-3 grid grid-cols-[180px_1fr] items-center gap-4">
+          <div className="mx-auto mt-3 w-full max-w-[300px]">
             <BodyMap mode="pick" suggested={st.suggestedZone} last={fatma.lastSite} chosen={st.injectedZone} onPick={st.inject} />
-            <div className="text-[17px]">
-              {st.injectedZone ? (
-                <>
-                  <div className="font-bold">Saved: {zoneLabel(st.injectedZone)}</div>
-                  <div>18 units</div>
-                  {st.injectedZone === fatma.lastSite ? (
-                    <div className="mt-2 font-bold text-alert">Same zone as last time. Next time, inject a finger width away from the last spot, or use {zoneLabel(st.suggestedZone).toLowerCase()}.</div>
-                  ) : (
-                    <div className="mt-2 text-ok">Different zone from last time.</div>
-                  )}
-                </>
+          </div>
+          {st.injectedZone ? (
+            <div className={`mt-3 rounded-2xl p-4 text-[17px] ${st.injectedZone === fatma.lastSite ? 'bg-alert-soft' : 'bg-ok-soft'}`}>
+              <div className="text-xl font-bold">
+                {zoneLabel(st.injectedZone)}, 18 units
+              </div>
+              {st.injectedZone === fatma.lastSite ? (
+                <div className="mt-1">
+                  Same zone as last time. Next time, inject a finger width away from the last spot, or use the{' '}
+                  {zoneLabel(st.suggestedZone).toLowerCase()}.
+                </div>
               ) : (
-                <>
-                  <div className="text-muted">Next zone</div>
-                  <div className="text-xl font-bold text-forest">{zoneLabel(st.suggestedZone)}</div>
-                  <div className="mt-2 text-muted">Last time: {zoneLabel(fatma.lastSite)}</div>
-                </>
+                <div className="mt-1 text-ok">Saved. A different zone from last time.</div>
               )}
             </div>
-          </div>
+          ) : (
+            <div className="mt-3 flex items-center justify-between gap-3 text-[17px]">
+              <div>
+                <div className="flex items-center gap-2">
+                  <i className="inline-block h-3.5 w-3.5 rounded bg-forest" />
+                  Next: <b className="text-forest">{zoneLabel(st.suggestedZone)}</b>
+                </div>
+                <div className="mt-1 flex items-center gap-2 text-muted">
+                  <i className="inline-block h-3.5 w-3.5 rounded bg-[#f0c4bb]" />
+                  Last time: {zoneLabel(fatma.lastSite)}
+                </div>
+              </div>
+            </div>
+          )}
           <button onClick={st.toggleCap} className="mt-3 w-full rounded-xl border border-line py-2 text-sm text-muted">
             {st.capOff ? 'Simulate: put pen cap back' : 'Simulate: take pen cap off'}
           </button>

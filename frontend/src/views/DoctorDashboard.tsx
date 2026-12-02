@@ -221,7 +221,7 @@ export function DoctorDashboard() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-4 text-xs text-muted">Drafted by AI from the logs. Check before use.</p>
+              <p className="mt-4 text-xs text-muted">Drafted automatically from the logs. Check before use.</p>
             </Card>
           </div>
 
@@ -235,7 +235,7 @@ export function DoctorDashboard() {
               {hasInjections ? (
                 <Suspense
                   fallback={
-                    <div className="mx-auto max-w-[180px]">
+                    <div className="mx-auto max-w-[280px]">
                       <BodyMap mode="heat" counts={sites} />
                     </div>
                   }
