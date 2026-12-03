@@ -58,6 +58,11 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-02 | Known demo limits: devices post through the same endpoint as people (real deployment needs signed device ingestion); alerts are raised, not yet delivered by SMS or push; only target edits and acknowledgements are logged, not reads; lifestyle and HRV card shows only in the offline mock dashboard; the patient phone uses the targets from mock.ts, so a target edit in the portal does not reach it yet | Said plainly so the pitch does not overclaim |
 | 2026-12-02 | Demo date is Wednesday 9 Dec 2026 (earlier copy said Tuesday) | Calendar fact |
 | 2026-12-02 | Pitch leads with "the pen cap records the injection site", not with the 3D map | Originality check: Drop (iOS) already has a 3D body map; NovoPen 6, InPen and Insulclock log dose and time but not site |
+| 2026-12-03 | Voice "Ask" is voice in, voice out: the app asks first, speech to text, 6 intents plus "unknown", read-back for anything that changes the record, replies are pre-recorded female Darija clips with an icon. No language model writes replies | NADI 2026: ASR + TF-IDF intent won the blind test (76%); zero-shot audio LLMs 29–53%; open Tunisian TTS loses 34–45% of words. Report: reports/Tunisian voice care app research.md |
+| 2026-12-03 | Doctor summary stays rules-first. A later "Patient's own words" panel holds only verbatim, source-linked quotes the patient previewed; anything without a quote is dropped, plus a "could not confirm" list | LLM summaries omit (~3.5%) more than they invent (~1.5%), and omissions are hard to spot (Asgari 2025); Darija ASR errors add to it |
+| 2026-12-03 | Meal: an open vision model (Qwen2.5-VL-7B, Apache-2.0) only names the dish from ~12 Tunisian dishes; patient confirms dish and portion; nutrients come from the Tunisian food composition table; one salt question. Not for insulin dosing | No open model knows Tunisian dishes; salt is not visible in a photo; best app (SNAQ) is off ~13 g carbs |
+| 2026-12-03 | 3D body: the red points are mesh vertices, they detect nothing. Site precision is zone level from the patient's tap; the cap gives time only. No ML model needed. Replace the generated body with a CC0 MakeHuman/MPFB2 older-woman glTF (not SMPL, Mixamo or Z-Anatomy) | Licences; FIT guidance is about 1 cm (one finger width) from the last site |
+| 2026-12-03 | Care team: a clinic or the patient invites a doctor, only the patient accepts. The daughter gets a caregiver role the patient grants (view, alerts, log; no plan edits). Doctors checked by hand against their CNOM number. Sell first to private clinics (admin console, roles, audit log, FHIR export, hosting in Tunisia). Surgery: pre-op checklist, clinician-typed holds, time-limited surgeon/anaesthetist slot, handback; the app never doses | Tidepool and MyChart patterns; Law 2004-63 Art. 52 needs INPDP approval for data abroad |
 
 ## Features vs the original idea
 
@@ -109,8 +114,9 @@ Still missing from the idea as submitted:
 Added beyond the idea (kept because each serves an original pain): pen cap site capture, verified vs self-reported labels, steroid taper review rule, Darija voice, keypad call for basic phones, patient-approved emergency card, 3D injection heatmap (the most decorative of these; keep it secondary in the pitch).
 
 Darija plan (use what exists, train nothing):
-- Speech to text: LinTO `linto-asr-ar-tn-0.1` (CC BY 4.0; 37.5% WER on its YouTube test set) or FarukSTT (Whisper large v3 fine-tune; ~32% WER, self-reported).
-- Test data: SLURP-TN (LREC 2026, 55 speakers, intent labels) and LinTO datasets (CC BY 4.0).
+- Speech to text: LinTO `linto-asr-ar-tn-0.1` (Apache-2.0; 37.5% WER on its YouTube test set, 16–23% on TARIC and TunSwitch; runs offline via Vosk) or `whisper-small-tunisian-derja-ct2` (Apache-2.0, 250 MB, CPU, ~30% WER self-reported). FarukSTT has no licence, so it is not used. Best independent result: ~14.4% WER (NADI 2026), GPU systems only.
+- Test data: LinTO datasets (CC BY 4.0). SLURP-TN is CC BY-NC-ND, research only, with no health intents.
+- Speech out: pre-recorded Darija clips. Meta MMS has no Tunisian voice; open Tunisian TTS is not good enough yet.
 - Meaning: a fixed list of 6 intents matched on Darija phrases in Arabic script and Arabizi, then "Did you mean…?". No language model decides anything.
 - Answers: written in Darija from the care plan. Derja chat models (ESPRIT-Derja-Qwen3-8B-v2, Labess-7B, Apache-2.0) are tuned for fluency, not facts, so they never answer medical questions.
 
@@ -126,7 +132,9 @@ All patient data is fictional. Simulated: CGM stream (Simglucose), voice transcr
 - [x] Annex A draft (`docs/annex-a.md`): fill team name, verify flagged sources before submitting
 - [x] Backend (`backend/`): FastAPI, event store, rules engine, care teams, 22 tests. Contract: [docs/api.md](docs/api.md)
 - [x] Multi-doctor portal on the backend API
-- [ ] Darija ASR (LinTO via Vosk) + intent parser
+- [x] Research report: Darija voice, doctor summary, meal vision, 3D body, care team and B2B (`reports/`)
+- [ ] Darija ASR (LinTO via Vosk) + intent parser + recorded replies
+- [ ] CC0 older-woman body model for the 3D map
 - [ ] Pen cap firmware (ESP32, BLE)
 - [ ] Meal analyzer, HRV stress (planned as simulated)
 
