@@ -4,6 +4,8 @@ import { PATIENTS, ROTATION, ZONES } from '../data/mock'
 import type { DoseStatus, Portion, ZoneId } from '../data/mock'
 import { checks, dayRisks, readingRisk } from '../rules/glucose'
 import type { Check, Risk } from '../rules/glucose'
+import { MOOD_HISTORY } from '../rules/mood'
+import type { Mood, MoodEntry, Worry } from '../rules/mood'
 
 export interface Alert {
   id: string
@@ -38,6 +40,10 @@ interface State {
   meal: Portion | null
   /** her answer to "Did you eat dinner?" after evening insulin; null until answered */
   ateDinner: boolean | null
+  /** daily mood check-ins, oldest first; the last one is today's once answered */
+  moods: MoodEntry[]
+  /** the check-in was answered or put off today */
+  checkInDone: boolean
 }
 
 interface Store extends State {
@@ -51,6 +57,11 @@ interface Store extends State {
   /** the patient types a meter reading; it fills the next planned check */
   enterReading: (value: number) => void
   answerDinner: (ate: boolean) => void
+  /** today's check-in answer; a worry can be added after the mood */
+  setMood: (mood: Mood, worry?: Worry) => void
+  finishCheckIn: () => void
+  /** she asked in the check-in for her daughter to call */
+  askCall: () => void
   /** latest reading */
   reading: Reading
   /** true when the latest reading is under the clinician's hypo limit */
@@ -99,6 +110,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     doneChecks: ['fasting@07:30'],
     meal: null,
     ateDinner: null,
+    moods: MOOD_HISTORY,
+    checkInDone: false,
   })
 
   const setMorning = (how: DoseStatus) =>
@@ -156,6 +169,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     enterReading: (value) =>
       addReading(value, nextCheck?.time ?? DEMO_NOW, nextCheck ? `${nextCheck.id}@${nextCheck.time}` : undefined),
     simulateLow: () => addReading(62, '16:10'),
+    setMood: (mood, worry) =>
+      setS((p) => ({ ...p, moods: [...p.moods.filter((m) => m.day !== 'Wed'), { day: 'Wed', mood, worry }] })),
+    finishCheckIn: () => setS((p) => ({ ...p, checkInDone: true })),
+    askCall: () =>
+      setS((p) => ({
+        ...p,
+        alerts: [
+          { id: 'call-request', level: 'mid', time: 'Wed 21:30', title: 'Fatma asked for a call', text: 'She asked you to call her tonight.', call: true },
+          ...p.alerts.filter((a) => a.id !== 'call-request'),
+        ],
+      })),
     answerDinner: (ate) => setS((p) => ({ ...p, ateDinner: ate, meal: ate ? (p.meal ?? 'normal') : p.meal })),
     takeMorning: (how) => setMorning(how),
     skipMorning: () => {

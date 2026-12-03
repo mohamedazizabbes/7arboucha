@@ -5,6 +5,7 @@ import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { BodyMap } from '../components/BodyMap'
 import { MealTab } from '../components/MealTab'
+import { MoodCheckIn } from '../components/MoodCheckIn'
 import { PhoneFrame } from '../components/PhoneFrame'
 import { Card, Sim } from '../components/ui'
 import { useLang } from '../i18n'
@@ -125,8 +126,16 @@ export function PatientApp() {
       ? t('note.high')
       : t('note.ok')
 
+  const name = lang === 'ar' ? 'فاطمة' : 'Fatma'
+  if (!st.checkInDone)
+    return (
+      <PhoneFrame title={name} initials="FB">
+        <MoodCheckIn />
+      </PhoneFrame>
+    )
+
   return (
-    <PhoneFrame title={lang === 'ar' ? 'فاطمة' : 'Fatma'} initials="FB" tabs={TABS.map((x) => ({ ...x, label: t(`tab.${x.id}`) }))} tab={tab} onTab={setTab}>
+    <PhoneFrame title={name} initials="FB" tabs={TABS.map((x) => ({ ...x, label: t(`tab.${x.id}`) }))} tab={tab} onTab={setTab}>
       <div className="flex flex-col gap-4">
         {tab === 'today' && (
           <>

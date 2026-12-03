@@ -10,6 +10,7 @@ import { GlucoseChart } from '../components/GlucoseChart'
 import { Avatar, Card, Pill, Sim } from '../components/ui'
 import type { Reading } from '../state/store'
 import type { Risk } from '../rules/glucose'
+import { moodInsight } from '../rules/mood'
 
 // three.js is large, so the 3D body loads only when the doctor view needs it.
 const Body3D = lazy(() => import('../components/Body3D'))
@@ -34,6 +35,7 @@ function summary(
   meal: Portion | null,
   risks: Risk[],
   checks: { done: number; planned: number } | null,
+  mood: string | null = null,
 ) {
   const items: { text: string; src: string }[] = []
   const trend = cgmTrend(p)
@@ -52,6 +54,7 @@ function summary(
       text: `Sugar checks today: ${checks.done} of ${checks.planned} done${reading ? `, latest ${reading.value} mg/dL at ${reading.time}` : ''}.`,
       src: 'Glucose log, check plan',
     })
+  if (mood) items.push({ text: mood, src: 'Daily check-in, mood rule' })
   const high = p.glucose.evening.filter((v) => v > p.target.high).length
   if (high)
     items.push({
@@ -240,7 +243,7 @@ export function DoctorDashboard() {
             <Card>
               <h3 className="mb-3 font-semibold">Pre-visit summary</h3>
               <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-sm leading-relaxed">
-                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null).map((s) => (
+                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null, p.id === 'fatma' ? moodInsight(st.moods) : null).map((s) => (
                   <li key={s.text}>
                     {s.text} <span className="text-xs text-teal">{s.src}</span>
                   </li>

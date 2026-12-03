@@ -251,6 +251,52 @@ const STR = {
   },
   savedDiary: { en: 'Saved to your diary', fr: 'Enregistré dans votre journal', ar: 'تم الحفظ في مذكرتك' },
   retake: { en: 'Retake', fr: 'Reprendre', ar: 'أعد التصوير' },
+  'mood.greet': {
+    en: 'Good evening, Fatma. How are you feeling today?',
+    fr: 'Bonsoir Fatma. Comment vous sentez-vous aujourd’hui ?',
+    ar: 'مساء الخير يا فاطمة. كيف حالك اليوم؟',
+  },
+  'mood.good': { en: 'Good', fr: 'Bien', ar: 'بخير' },
+  'mood.okay': { en: 'Okay', fr: 'Ça va', ar: 'عادي' },
+  'mood.tired': { en: 'Tired', fr: 'Fatigue', ar: 'تعب' },
+  'mood.down': { en: 'Down', fr: 'Moral bas', ar: 'حزن' },
+  'mood.worryQ': {
+    en: 'Thank you for telling me. What weighs on you most?',
+    fr: 'Merci de me le dire. Qu’est-ce qui vous pèse le plus ?',
+    ar: 'شكرا لأنك أخبرتني. ما الذي يثقل عليك أكثر؟',
+  },
+  'worry.sugar': { en: 'My sugar', fr: 'Mon sucre', ar: 'السكر' },
+  'worry.injections': { en: 'The injections', fr: 'Les piqûres', ar: 'الحقن' },
+  'worry.alone': { en: 'Feeling alone', fr: 'La solitude', ar: 'الوحدة' },
+  'worry.other': { en: 'Something else', fr: 'Autre chose', ar: 'شيء آخر' },
+  'mood.callQ': {
+    en: 'Do you want your daughter to call you tonight?',
+    fr: 'Voulez-vous que votre fille vous appelle ce soir ?',
+    ar: 'هل تريد أن تتصل بك ابنتك الليلة؟',
+  },
+  'mood.thanksGood': {
+    en: 'I am glad. Your medicines and sugar checks for today are ready.',
+    fr: 'Tant mieux. Vos médicaments et vos contrôles du jour sont prêts.',
+    ar: 'يسعدني ذلك. أدويتك وقياسات السكر لليوم جاهزة.',
+  },
+  'mood.thanksLow': {
+    en: 'Thank you. Dr. Trabelsi can see your answer before your visit on Friday.',
+    fr: 'Merci. Le Dr Trabelsi peut voir votre réponse avant votre rendez-vous de vendredi.',
+    ar: 'شكرا. الدكتور الطرابلسي يمكنه رؤية إجابتك قبل موعدك يوم الجمعة.',
+  },
+  'mood.thanksCall': {
+    en: 'Your daughter can see that you want a call. Dr. Trabelsi can see your answer too.',
+    fr: 'Votre fille voit que vous souhaitez un appel. Le Dr Trabelsi voit aussi votre réponse.',
+    ar: 'ابنتك ترى أنك تريد مكالمة. والدكتور الطرابلسي يرى إجابتك أيضا.',
+  },
+  'mood.privacy': {
+    en: 'Your answers go to Dr. Trabelsi, not to your family.',
+    fr: 'Vos réponses vont au Dr Trabelsi, pas à votre famille.',
+    ar: 'إجاباتك تصل إلى الدكتور الطرابلسي، وليس إلى عائلتك.',
+  },
+  notNow: { en: 'Not now', fr: 'Pas maintenant', ar: 'ليس الآن' },
+  seeDay: { en: 'See my day', fr: 'Voir ma journée', ar: 'عرض يومي' },
+  readAloud: { en: 'Read aloud', fr: 'Lecture à voix haute', ar: 'القراءة بصوت' },
 } satisfies Record<string, Entry>
 
 export type Key = keyof typeof STR
