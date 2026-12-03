@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StoreProvider } from './state/store'
 import { WelcomePage } from './views/WelcomePage'
+import { Mascot } from './components/Mascot'
 import { PatientApp } from './views/PatientApp'
 import { FamilyApp } from './views/FamilyApp'
 import { DoctorDashboard } from './views/DoctorDashboard'
@@ -31,8 +32,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowWelcome(true)}
-              className="rounded-full px-5 py-2 text-sm font-semibold text-muted hover:bg-mint hover:text-forest"
+              className="inline-flex items-center gap-1.5 rounded-full py-1 pr-5 pl-2 text-sm font-semibold text-muted hover:bg-mint hover:text-forest"
             >
+              <Mascot size={28} animated={false} />
               Welcome
             </button>
             <div className="mx-1 h-5 w-px bg-line" />

@@ -35,6 +35,38 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Mascot: floats and sways; blinks every 4 s. Off under prefers-reduced-motion (below). */
+@keyframes mascot-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(3deg);
+  }
+}
+
+@keyframes mascot-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+.mascot-float {
+  animation: mascot-float 3.6s ease-in-out infinite;
+}
+
+.mascot-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-blink 4s infinite;
+}
+
 :focus-visible {
   outline: 3px solid var(--color-teal);
   outline-offset: 2px;

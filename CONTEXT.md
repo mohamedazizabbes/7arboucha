@@ -50,6 +50,7 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-02 | CGM trend rule: slope over 15 min, straight-line projection to the hypo limit, alert if under it within 30 min | Rules engine, not AI; trend alerts only with CGM |
 | 2026-12-02 | Pitch leads with "the pen cap records the injection site", not with the 3D map | Originality check: Drop (iOS) already has a 3D body map; NovoPen 6, InPen and Insulclock log dose and time but not site |
 | 2026-12-03 | Welcome page from the ui-alternative branch added in the green theme, opening the patient phone; a "Welcome" button in the view switcher returns to it. Unslop removed the "Care AI is ready" badge and dot, emoji, the "Calm & Gentle Guidance" slogan, gradient text, coloured glows and the floating animation | The badge always showed "ready" and the Ask answers are scripted, so it overclaimed; the pastel blue failed text contrast (4.3:1) where the green passes |
+| 2026-12-03 | Mascot and logo mark: an original two-tone capsule (forest and mint halves) with a face. On the welcome page it floats, blinks and its pupils follow the pointer; a still 28 px version is the logo in the view switcher. Still under prefers-reduced-motion. The two feature pills were removed | A pill fits polymedication; the motion is a deliberate exception to the no-decorative-motion rule, on the welcome page only. The pills only listed features and did nothing |
 
 ## Features vs the original idea
 
