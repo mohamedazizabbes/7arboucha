@@ -1,31 +1,26 @@
 import { useState } from 'react'
 import { StoreProvider } from './state/store'
+import { ROLES, type Role } from './roles'
 import { WelcomePage } from './views/WelcomePage'
 import { Mascot } from './components/Mascot'
 import { PatientApp } from './views/PatientApp'
 import { FamilyApp } from './views/FamilyApp'
 import { DoctorDashboard } from './views/DoctorDashboard'
 
-type Role = 'patient' | 'family' | 'doctor'
-const ROLES: { id: Role; label: string }[] = [
-  { id: 'patient', label: 'Patient' },
-  { id: 'family', label: 'Family' },
-  { id: 'doctor', label: 'Doctor' },
-]
 
 export default function App() {
   const [showWelcome, setShowWelcome] = useState(true)
   const [role, setRole] = useState<Role>('patient')
 
-  const start = () => {
-    setRole('patient')
+  const choose = (r: Role) => {
+    setRole(r)
     setShowWelcome(false)
   }
 
   return (
     <StoreProvider>
       {showWelcome ? (
-        <WelcomePage onStart={start} />
+        <WelcomePage roles={ROLES} onChoose={choose} />
       ) : (
         <div className="mx-auto max-w-[1400px] px-5 py-5">
           <nav aria-label="View as" className="mb-6 flex w-fit items-center gap-1 rounded-full bg-white p-1">

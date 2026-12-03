@@ -1,11 +1,13 @@
 import { Mascot } from '../components/Mascot'
+import type { Role } from '../roles'
 
 interface WelcomePageProps {
-  onStart: () => void
+  roles: { id: Role; label: string }[]
+  onChoose: (role: Role) => void
 }
 
-/** Opening screen for the demo; "Let's start" opens the patient phone. */
-export function WelcomePage({ onStart }: WelcomePageProps) {
+/** Opening screen: the visitor says who they are, which opens that view. */
+export function WelcomePage({ roles, onChoose }: WelcomePageProps) {
   return (
     <div className="flex min-h-screen w-full flex-col items-center justify-center px-4 py-10 select-none">
       <div className="flex w-full max-w-2xl flex-col items-center rounded-[32px] border border-line bg-white px-8 py-12 shadow-sm sm:px-14">
@@ -18,13 +20,21 @@ export function WelcomePage({ onStart }: WelcomePageProps) {
           <span className="mt-1 self-end text-3xl text-forest sm:text-4xl">to Harboucha</span>
         </h1>
 
-        <button
-          type="button"
-          onClick={onStart}
-          className="rounded-full bg-forest px-10 py-3.5 text-lg font-semibold text-white transition-colors duration-150 ease-out hover:bg-forest-deep active:scale-[0.98] sm:text-xl"
-        >
-          Let&apos;s start
-        </button>
+        <h2 id="who" className="mb-4 text-xl font-semibold text-ink">
+          Who are you?
+        </h2>
+        <div role="group" aria-labelledby="who" className="grid w-full gap-3 sm:grid-cols-3">
+          {roles.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => onChoose(r.id)}
+              className="rounded-2xl border-2 border-forest px-6 py-5 text-xl font-semibold text-forest transition-colors duration-150 ease-out hover:bg-forest hover:text-white active:scale-[0.98]"
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )
