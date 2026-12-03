@@ -15,7 +15,7 @@ export function WelcomePage({ onStart }: WelcomePageProps) {
 
         <h1 className="mb-8 flex w-full max-w-md flex-col font-bold tracking-tight">
           <span className="text-5xl text-ink sm:text-6xl">Welcome</span>
-          <span className="mt-1 self-end text-3xl text-forest sm:text-4xl">to Care Circle</span>
+          <span className="mt-1 self-end text-3xl text-forest sm:text-4xl">to Harboucha</span>
         </h1>
 
         <button

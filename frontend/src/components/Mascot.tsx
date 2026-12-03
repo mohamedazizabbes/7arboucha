@@ -32,7 +32,7 @@ export function Mascot({ size = 112, animated = true }: { size?: number; animate
       height={size}
       viewBox="0 0 120 120"
       role="img"
-      aria-label="Care Circle mascot"
+      aria-label="Harboucha"
       className={animated ? 'mascot-float' : undefined}
     >
       <defs>

@@ -1,4 +1,6 @@
-# Hack-N-Heal: care circle for polymedicated diabetes patients
+# Harboucha: a care circle for polymedicated diabetes patients
+
+Hack-N-Heal 2026 project. Harboucha (حربوشة) is Tunisian Darija for a pill.
 
 Hack'N'Heal 2026, Track 02 (Systemic Diseases & Diabetes), area B.
 

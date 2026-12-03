@@ -35,7 +35,7 @@ export default function App() {
               className="inline-flex items-center gap-1.5 rounded-full py-1 pr-5 pl-2 text-sm font-semibold text-muted hover:bg-mint hover:text-forest"
             >
               <Mascot size={28} animated={false} />
-              Welcome
+              Harboucha
             </button>
             <div className="mx-1 h-5 w-px bg-line" />
             {ROLES.map((r) => (
