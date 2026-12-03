@@ -187,6 +187,26 @@ const T = {
   and: { en: ', ', fr: ', ', ar: '، ' },
 } satisfies Record<string, Record<Lang, string>>
 
+/** What happened today, so each answer speaks to her day, not only to the record. */
+export interface AskContext {
+  name: string
+  injected: { time: string; zone: string } | null
+  nextZone: string
+  taken: number
+  total: number
+  reading: { value: number; time: string; low: boolean }
+  daysToVisit: number
+}
+
+const C = {
+  injected: { en: 'Tonight you injected at {t}, {zone}.', fr: 'Ce soir, vous avez piqué à {t}, {zone}.', ar: 'الليلة حقنت على الساعة {t}، {zone}.' },
+  due: { en: 'Tonight’s injection is at 21:00: {zone}.', fr: 'L’injection de ce soir est à 21:00 : {zone}.', ar: 'حقنة الليلة على الساعة 21:00: {zone}.' },
+  lowNow: { en: 'Your last reading, {v} at {t}, is low.', fr: 'Votre dernière mesure, {v} à {t}, est basse.', ar: 'آخر قياس لك، {v} على الساعة {t}، منخفض.' },
+  last: { en: 'Your last reading was {v} at {t}.', fr: 'Votre dernière mesure : {v} à {t}.', ar: 'آخر قياس لك كان {v} على الساعة {t}.' },
+  taken: { en: 'Today you have taken {a} of {b}.', fr: 'Aujourd’hui, vous en avez pris {a} sur {b}.', ar: 'اليوم أخذت {a} من {b}.' },
+  inDays: { en: 'That is in {n} days.', fr: 'C’est dans {n} jours.', ar: 'بعد {n} أيام.' },
+} satisfies Record<string, Record<Lang, string>>
+
 export interface Answer {
   intent: Intent
   text: string
@@ -196,7 +216,33 @@ export interface Answer {
   toDoctor: boolean
 }
 
-export function answer(question: string, r: RecordState, lang: Lang): Answer {
+export function answer(question: string, r: RecordState, lang: Lang, ctx?: AskContext): Answer {
+  const base = baseAnswer(question, r, lang)
+  return ctx ? personalise(base, lang, ctx) : base
+}
+
+/** Her name first, then one line about her day that fits the question. Never changes the facts. */
+function personalise(a: Answer, lang: Lang, c: AskContext): Answer {
+  const f = (k: keyof typeof C, v: Record<string, string | number>) =>
+    Object.entries(v).reduce((s, [x, y]) => s.replaceAll(`{${x}}`, String(y)), C[k][lang] as string)
+  const answered = a.from.length > 0
+  let before = ''
+  let after = ''
+  if (answered && (a.intent === 'insulin' || a.intent === 'dose-change'))
+    after = c.injected ? f('injected', { t: c.injected.time, zone: c.injected.zone }) : f('due', { zone: c.nextZone })
+  if (answered && a.intent === 'hypo') {
+    if (c.reading.low) before = f('lowNow', { v: c.reading.value, t: c.reading.time })
+    else after = f('last', { v: c.reading.value, t: c.reading.time })
+  }
+  if (answered && a.intent === 'target') after = f('last', { v: c.reading.value, t: c.reading.time })
+  if (answered && a.intent === 'medicines') after = f('taken', { a: c.taken, b: c.total })
+  if (answered && a.intent === 'visit' && c.daysToVisit > 0) after = f('inDays', { n: c.daysToVisit })
+  const lower = lang === 'ar' ? (x: string) => x : (x: string) => x.charAt(0).toLowerCase() + x.slice(1)
+  const body = [before, a.text, after].filter(Boolean).join(' ')
+  return { ...a, text: `${c.name}${lang === 'ar' ? '، ' : ', '}${lower(body)}` }
+}
+
+function baseAnswer(question: string, r: RecordState, lang: Lang): Answer {
   const intent = intentOf(question)
   const fill = (k: keyof typeof T, vars: Record<string, string> = {}) =>
     Object.entries(vars).reduce((s, [a, b]) => s.replaceAll(`{${a}}`, b), T[k][lang] as string)

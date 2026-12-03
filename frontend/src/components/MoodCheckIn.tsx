@@ -28,7 +28,18 @@ export function MoodCheckIn() {
   const [step, setStep] = useState<Step>('mood')
   const [mood, setMood] = useState<Mood | null>(null)
   const [voiceOn, setVoiceOn] = useState(true)
-  const line = t(LINE[step])
+  const [worry, setWorry] = useState<Worry | null>(null)
+  // Personal: yesterday's check-in shapes today's greeting and the thanks.
+  const yesterday = st.moods.filter((m) => m.day !== 'Wed').at(-1)
+  const wasLow = yesterday ? isLowMood(yesterday.mood) : false
+  const line =
+    step === 'mood' && wasLow && yesterday?.worry && yesterday.worry !== 'other'
+      ? t('mood.greetAfterLow', { worry: t(`worryOf.${yesterday.worry}`) })
+      : step === 'thanksGood' && wasLow
+        ? `${t('mood.better')} ${t(LINE[step])}`
+        : step === 'thanksLow' && (worry === 'sugar' || worry === 'injections')
+          ? `${t(LINE[step])} ${t(`tip.${worry}`)}`
+          : t(LINE[step])
   const speaking = useSpeech(line, lang, voiceOn)
   const answer = 'rounded-2xl border-2 border-forest bg-white py-4 text-xl font-bold text-forest active:bg-mint'
   const primary = 'rounded-2xl bg-forest py-4 text-xl font-bold text-white'
@@ -64,6 +75,7 @@ export function MoodCheckIn() {
               key={w}
               className={answer}
               onClick={() => {
+                setWorry(w)
                 if (mood) st.setMood(mood, w)
                 setStep(w === 'alone' ? 'call' : 'thanksLow')
               }}

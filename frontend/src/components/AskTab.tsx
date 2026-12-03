@@ -3,6 +3,7 @@ import { Mic, Phone, Square } from 'lucide-react'
 import { useStore } from '../state/store'
 import { useLang } from '../i18n'
 import { answer } from '../rules/record'
+import { PATIENTS } from '../data/mock'
 import type { Answer } from '../rules/record'
 import { startRecording, toWav16k, transcribe, useSpeech } from '../speech'
 import { Card } from './ui'
@@ -28,7 +29,16 @@ export function AskTab() {
   const ask = (q: string) => {
     const question = q.trim()
     if (!question) return
-    const a = answer(question, st.record, lang)
+    const zone = (z: Parameters<typeof t>[0]) => t(z).toLowerCase()
+    const a = answer(question, st.record, lang, {
+      name: lang === 'ar' ? 'فاطمة' : 'Fatma',
+      injected: st.injectedZone ? { time: '21:02', zone: zone(`zone.${st.injectedZone}`) } : null,
+      nextZone: zone(`zone.${st.suggestedZone}`),
+      taken: Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length,
+      total: PATIENTS[0].meds.length,
+      reading: { value: st.reading.value, time: st.reading.time, low: st.isLow },
+      daysToVisit: 2, // demo clock is Wed 9 Dec; the record says Fri 11 Dec
+    })
     if (a.toDoctor)
       st.addQuestion(
         question,
