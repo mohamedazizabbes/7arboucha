@@ -1,24 +1,38 @@
+/* ==========================================================================
+   FIRST CARE AI VERSION — "CALM & SOFT" PASTEL THEME (src/index.css)
+   Restores the sky-blue & warm-cream pastel palette, periwinkle-blue buttons,
+   and soft lavender accents while keeping 100% of the 7arboucha layout.
+   ========================================================================== */
+
 @import "tailwindcss";
 
 @theme {
+  /* 1. Fonts */
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-legible: "Atkinson Hyperlegible", system-ui, sans-serif;
 
-  --color-forest: #2f5d46;
-  --color-forest-deep: #1f3f30;
-  --color-teal: #3f8f7a;
-  --color-mint: #dcefe3;
-  --color-mint-strong: #b9dcc7;
-  --color-page: #eef2ef;
-  --color-ink: #17211b;
-  --color-muted: #66746b;
-  --color-line: #e2e8e4;
+  /* 2. Primary Care AI Brand Colors (Periwinkle Blue & Soft Lavender) */
+  --color-forest: #4f6df5;       /* Main periwinkle blue for active buttons & tabs */
+  --color-forest-deep: #364fc7;  /* Deeper blue for high-contrast pill text */
+  --color-teal: #7c5cfa;         /* Soft lavender accent from the Care AI orb */
+
+  /* 3. Soft Pastel Surfaces (Sky Blue replacing Forest Mint) */
+  --color-mint: #dcebff;         /* Soft sky-blue pills & subtle highlights */
+  --color-mint-strong: #bfd6ff;  /* Slightly richer sky blue for borders/hover */
+
+  /* 4. Page Background, Typography & Dividers */
+  --color-page: #edf3fc;         /* Fallback icy-blue background */
+  --color-ink: #0f172a;          /* Crisp dark navy text for easy reading */
+  --color-muted: #475569;        /* Calm slate gray for subtitles & captions */
+  --color-line: #dbe4f3;         /* Soft blue-tinted border lines */
+
+  /* 5. Status & Alert Colors (Soft Pastel Tones) */
   --color-alert: #c2412d;
   --color-alert-soft: #fbe7e3;
   --color-warn: #9a6410;
-  --color-warn-soft: #fbf0db;
-  --color-ok: #2e8a57;
-  --color-ok-soft: #e1f2e8;
+  --color-warn-soft: #fef0db;
+  --color-ok: #1f7a4c;
+  --color-ok-soft: #dcf5e7;
 }
 
 html,
@@ -29,17 +43,38 @@ body,
 
 body {
   margin: 0;
-  background: var(--color-page);
+  /* Signature First Care AI Pastel Gradient (Sky Blue -> Icy Blue -> Warm Cream) */
+  background: linear-gradient(135deg, #dce8fc 0%, #edf3fc 48%, #fdf5ee 100%);
+  background-attachment: fixed;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
+/* Gentle breathing glow for the Care AI Orb */
+@keyframes careOrbFloat {
+  0%, 100% {
+    transform: translateY(0px);
+    box-shadow: 0 14px 32px rgba(91, 110, 245, 0.34), inset 0 4px 10px rgba(255, 255, 255, 0.65);
+  }
+  50% {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 38px rgba(124, 92, 250, 0.42), inset 0 4px 12px rgba(255, 255, 255, 0.75);
+  }
+}
+
+.care-ai-orb {
+  background: radial-gradient(circle at 35% 30%, #9bb8ff 0%, #5b6ef5 55%, #7c5cfa 100%);
+  animation: careOrbFloat 4s ease-in-out infinite;
+}
+
+/* Keyboard accessibility focus ring */
 :focus-visible {
   outline: 3px solid var(--color-teal);
   outline-offset: 2px;
 }
 
+/* Respect reduced motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
