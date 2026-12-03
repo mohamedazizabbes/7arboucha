@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Home } from 'lucide-react'
 import { StoreProvider } from './state/store'
 import { WelcomePage } from './views/WelcomePage'
 import { PatientApp } from './views/PatientApp'
@@ -32,10 +31,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setShowWelcome(true)}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-muted hover:bg-mint hover:text-forest"
+              className="rounded-full px-5 py-2 text-sm font-semibold text-muted hover:bg-mint hover:text-forest"
             >
-              <Home className="h-4 w-4" aria-hidden />
-              <span>Welcome</span>
+              Welcome
             </button>
             <div className="mx-1 h-5 w-px bg-line" />
             {ROLES.map((r) => (

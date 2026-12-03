@@ -35,23 +35,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-@keyframes careOrbFloat {
-  0%,
-  100% {
-    transform: translateY(0);
-    box-shadow: 0 14px 32px rgba(47, 93, 70, 0.3), inset 0 4px 10px rgba(255, 255, 255, 0.6);
-  }
-  50% {
-    transform: translateY(-4px);
-    box-shadow: 0 20px 38px rgba(63, 143, 122, 0.38), inset 0 4px 12px rgba(255, 255, 255, 0.7);
-  }
-}
-
-.care-ai-orb {
-  background: radial-gradient(circle at 35% 30%, #a8d8bd 0%, #3f8f7a 55%, #2f5d46 100%);
-  animation: careOrbFloat 4s ease-in-out infinite;
-}
-
 :focus-visible {
   outline: 3px solid var(--color-teal);
   outline-offset: 2px;
