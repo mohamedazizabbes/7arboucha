@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useStore } from '../state/store'
 import { useLang } from '../i18n'
-import type { Key, Lang } from '../i18n'
+import type { Key } from '../i18n'
+import { useSpeech } from '../speech'
 import { isLowMood } from '../rules/mood'
 import type { Mood, Worry } from '../rules/mood'
 import { Mascot } from './Mascot'
@@ -10,42 +11,6 @@ const TalkingPill = lazy(() => import('./TalkingPill'))
 
 const MOODS: Mood[] = ['good', 'okay', 'tired', 'down']
 const WORRIES: Worry[] = ['sugar', 'injections', 'alone', 'other']
-const VOICE_LANG: Record<Lang, string> = { en: 'en', fr: 'fr', ar: 'ar' }
-
-/**
- * Reads the line aloud with the browser's own voice when one exists for the language;
- * otherwise the pill still moves its mouth for about as long as the line takes to read.
- */
-function useSpeech(text: string, lang: Lang, on: boolean) {
-  const [speaking, setSpeaking] = useState(false)
-  useEffect(() => {
-    const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
-    synth?.cancel()
-    const voices = synth?.getVoices() ?? []
-    const voice = voices.find((v) => v.lang.toLowerCase().startsWith(VOICE_LANG[lang]))
-    const timers: number[] = []
-    if (on && synth && (voice || voices.length === 0)) {
-      const u = new SpeechSynthesisUtterance(text)
-      u.lang = voice?.lang ?? { en: 'en-GB', fr: 'fr-FR', ar: 'ar-SA' }[lang]
-      if (voice) u.voice = voice
-      u.rate = 0.9
-      u.onstart = () => setSpeaking(true)
-      u.onend = () => setSpeaking(false)
-      u.onerror = () => setSpeaking(false)
-      synth.speak(u)
-    } else {
-      timers.push(window.setTimeout(() => setSpeaking(true), 0))
-      timers.push(window.setTimeout(() => setSpeaking(false), Math.min(6000, 600 + text.length * 55)))
-    }
-    return () => {
-      synth?.cancel()
-      timers.forEach((id) => window.clearTimeout(id))
-      setSpeaking(false)
-    }
-  }, [text, lang, on])
-  return speaking
-}
-
 type Step = 'mood' | 'worry' | 'call' | 'thanksGood' | 'thanksLow' | 'thanksCall'
 const LINE: Record<Step, Key> = {
   mood: 'mood.greet',

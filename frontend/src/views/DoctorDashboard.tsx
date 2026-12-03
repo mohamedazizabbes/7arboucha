@@ -11,6 +11,7 @@ import { Avatar, Card, Pill, Sim } from '../components/ui'
 import type { Reading } from '../state/store'
 import type { Risk } from '../rules/glucose'
 import { moodInsight } from '../rules/mood'
+import { RecordScan } from '../components/RecordScan'
 
 // three.js is large, so the 3D body loads only when the doctor view needs it.
 const Body3D = lazy(() => import('../components/Body3D'))
@@ -94,7 +95,7 @@ function summary(
       src: 'Meal log (simulated)',
     })
   }
-  if (p.id === 'fatma' && questions.some((q) => q.startsWith('Wed')))
+  if (p.id === 'fatma' && questions.some((q) => q.startsWith('Wed') && q.includes('no dose given')))
     items.push({ text: 'She asked whether to raise her insulin. The assistant gave the care plan and no dose.', src: 'Question log' })
   if (p.review === 'watch')
     items.push({
@@ -252,6 +253,8 @@ export function DoctorDashboard() {
               <p className="mt-4 text-xs text-muted">Drafted automatically from the logs. Check before use.</p>
             </Card>
           </div>
+
+          {p.id === 'fatma' && <RecordScan />}
 
           <div className="grid gap-5 xl:grid-cols-2">
             <Card>

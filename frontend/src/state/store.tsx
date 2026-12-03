@@ -6,6 +6,8 @@ import { checks, dayRisks, readingRisk } from '../rules/glucose'
 import type { Check, Risk } from '../rules/glucose'
 import { MOOD_HISTORY } from '../rules/mood'
 import type { Mood, MoodEntry, Worry } from '../rules/mood'
+import { EMPTY_RECORD, scanned } from '../rules/record'
+import type { FieldState, RecordState } from '../rules/record'
 
 export interface Alert {
   id: string
@@ -44,6 +46,8 @@ interface State {
   moods: MoodEntry[]
   /** the check-in was answered or put off today */
   checkInDone: boolean
+  /** her paper record: scanned by OCR, checked by the doctor */
+  record: RecordState
 }
 
 interface Store extends State {
@@ -62,6 +66,14 @@ interface Store extends State {
   finishCheckIn: () => void
   /** she asked in the check-in for her daughter to call */
   askCall: () => void
+  /** the doctor scans the paper record (OCR simulated) */
+  scanRecord: () => void
+  /** the doctor accepts, rejects or corrects one field read by the OCR */
+  setField: (id: string, state: FieldState, read?: string) => void
+  /** all fields checked: the record becomes the graph the patient's questions are answered from */
+  confirmRecord: () => void
+  /** a patient question the record could not answer goes to the doctor */
+  addQuestion: (text: string, note: string) => void
   /** latest reading */
   reading: Reading
   /** true when the latest reading is under the clinician's hypo limit */
@@ -112,6 +124,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ateDinner: null,
     moods: MOOD_HISTORY,
     checkInDone: false,
+    record: EMPTY_RECORD,
   })
 
   const setMorning = (how: DoseStatus) =>
@@ -180,6 +193,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...p.alerts.filter((a) => a.id !== 'call-request'),
         ],
       })),
+    scanRecord: () => setS((p) => ({ ...p, record: { status: 'review', fields: scanned(), confirmedOn: null } })),
+    setField: (id, state, read) =>
+      setS((p) => ({
+        ...p,
+        record: {
+          ...p.record,
+          fields: { ...p.record.fields, [id]: { state, read: read ?? p.record.fields[id].read } },
+        },
+      })),
+    confirmRecord: () =>
+      setS((p) =>
+        Object.values(p.record.fields).some((f) => f.state === 'pending')
+          ? p
+          : { ...p, record: { ...p.record, status: 'confirmed', confirmedOn: 'Wed 9 Dec 2026' } },
+      ),
+    addQuestion: (text, note) => setS((p) => ({ ...p, questions: [`Wed 21:30: "${text}" ${note}`, ...p.questions] })),
     answerDinner: (ate) => setS((p) => ({ ...p, ateDinner: ate, meal: ate ? (p.meal ?? 'normal') : p.meal })),
     takeMorning: (how) => setMorning(how),
     skipMorning: () => {

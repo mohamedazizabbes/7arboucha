@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Check, Home, Mic, Phone, Syringe, UtensilsCrossed } from 'lucide-react'
+import { Check, Home, Mic, Syringe, UtensilsCrossed } from 'lucide-react'
 import { PATIENTS } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { BodyMap } from '../components/BodyMap'
 import { MealTab } from '../components/MealTab'
 import { MoodCheckIn } from '../components/MoodCheckIn'
+import { AskTab } from '../components/AskTab'
 import { PhoneFrame } from '../components/PhoneFrame'
 import { Card, Sim } from '../components/ui'
 import { useLang } from '../i18n'
@@ -117,7 +118,6 @@ export function PatientApp() {
   const morning = fatma.meds.filter((m) => !m.injection && m.time === '08:00')
   const waiting = morning.filter((m) => st.today[m.id] === 'due')
   const taken = Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length
-  const [voice, setVoice] = useState<'none' | 'taken' | 'dose'>('none')
   const [snoozed, setSnoozed] = useState(false)
   const [tab, setTab] = useState(st.capOff ? 'insulin' : 'today')
   const sugarNote = st.isLow
@@ -303,66 +303,7 @@ export function PatientApp() {
           </>
         )}
         {tab === 'meal' && <MealTab />}
-        {tab === 'ask' && (
-          <>
-        <Card>
-          <div className="mb-3 flex items-center justify-between text-lg font-bold">
-            {t('speak')} <Sim />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <button onClick={() => setVoice('taken')} className="rounded-2xl bg-mint px-3 py-3 text-base font-bold text-forest">
-              {t('sayTook')}
-            </button>
-            <button
-              onClick={() => {
-                setVoice('dose')
-                st.askDose()
-              }}
-              className="rounded-2xl bg-mint px-3 py-3 text-base font-bold text-forest"
-            >
-              {t('askDose')}
-            </button>
-          </div>
-          {voice === 'taken' && (
-            <div className="mt-3 flex flex-col gap-3">
-              <div className="rounded-2xl bg-page p-4 text-lg">
-                "Chrebt dwa mta3 sbe7"
-                <span className="mt-1 block text-[15px] text-muted">{t('meantTook')}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  onClick={() => {
-                    st.takeMorning('ok')
-                    setVoice('none')
-                  }}
-                  className="rounded-2xl bg-forest py-3 text-lg font-bold text-white"
-                >
-                  {t('yes')}
-                </button>
-                <button onClick={() => setVoice('none')} className="rounded-2xl border-2 border-forest py-3 text-lg font-bold text-forest">
-                  {t('tryAgain')}
-                </button>
-              </div>
-            </div>
-          )}
-          {voice === 'dose' && (
-            <div className="mt-3 flex flex-col gap-3">
-              <div className="rounded-2xl bg-page p-4 text-lg">
-                "Nzid fel insuline lyoum? Sokkor tla3"
-                <span className="mt-1 block text-[15px] text-muted">{t('meantDose')}</span>
-              </div>
-              <div className="rounded-2xl bg-warn-soft p-4 text-[17px] leading-relaxed">
-                {t('doseReply')}
-              </div>
-              <button className="flex items-center justify-center gap-2 rounded-2xl bg-forest py-3 text-lg font-bold text-white">
-                <Phone size={20} aria-hidden /> {t('callDoc')}
-              </button>
-            </div>
-          )}
-        </Card>
-
-          </>
-        )}
+        {tab === 'ask' && <AskTab />}
       </div>
     </PhoneFrame>
   )
