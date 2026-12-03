@@ -1,5 +1,6 @@
 import { ZONES } from '../data/mock'
 import type { ZoneId } from '../data/mock'
+import { useLang } from '../i18n'
 
 interface PickProps {
   mode: 'pick'
@@ -65,6 +66,7 @@ function Silhouette({ x }: { x: number }) {
 }
 
 export function BodyMap(props: PickProps | HeatProps) {
+  const { t } = useLang()
   const max = props.mode === 'heat' ? Math.max(1, ...Object.values(props.counts)) : 1
 
   const fillFor = (id: ZoneId) => {
@@ -83,7 +85,7 @@ export function BodyMap(props: PickProps | HeatProps) {
       viewBox={`0 -4 ${BACK_X + FIG_W} 306`}
       className="h-auto w-full"
       role={props.mode === 'pick' ? 'group' : 'img'}
-      aria-label={props.mode === 'pick' ? 'Injection zones, front and back' : 'Injection sites in the last 14 days'}
+      aria-label={props.mode === 'pick' ? t('body.pick') : 'Injection sites in the last 14 days'}
     >
       <defs>
         <filter id="goo" x="-20%" y="-10%" width="140%" height="120%">
@@ -101,10 +103,10 @@ export function BodyMap(props: PickProps | HeatProps) {
       <line x1={BACK_X + 65} y1={52} x2={BACK_X + 65} y2={140} stroke="#cdd8d1" strokeWidth={1.5} />
 
       <text x={65} y={300} textAnchor="middle" fontSize={13} fill="#66746b">
-        Front
+        {t('body.front')}
       </text>
       <text x={BACK_X + 65} y={300} textAnchor="middle" fontSize={13} fill="#66746b">
-        Back
+        {t('body.back')}
       </text>
 
       {ZONES.map((z) => {
@@ -133,7 +135,7 @@ export function BodyMap(props: PickProps | HeatProps) {
             transform={rot}
             tabIndex={0}
             role="button"
-            aria-label={z.label}
+            aria-label={t(`zone.${z.id}`)}
             aria-pressed={chosen}
             className="cursor-pointer outline-none [&:focus-visible>rect:nth-child(2)]:stroke-ink"
             onClick={() => props.onPick(z.id)}

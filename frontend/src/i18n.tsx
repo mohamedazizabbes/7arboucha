@@ -1,0 +1,328 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+
+/**
+ * English, French and Arabic for the patient side (welcome page, view switcher, patient phone).
+ * The family and doctor views stay in English for now. Arabic is written right to left.
+ */
+export type Lang = 'en' | 'fr' | 'ar'
+
+export const LANGS: { id: Lang; label: string }[] = [
+  { id: 'en', label: 'EN' },
+  { id: 'fr', label: 'FR' },
+  { id: 'ar', label: 'عربي' },
+]
+
+type Entry = Record<Lang, string>
+
+const STR = {
+  language: { en: 'Language', fr: 'Langue', ar: 'اللغة' },
+  brand: { en: 'Harboucha', fr: 'Harboucha', ar: 'حربوشة' },
+  welcome1: { en: 'Welcome', fr: 'Bienvenue', ar: 'مرحبا بك' },
+  welcome2: { en: 'to Harboucha', fr: 'sur Harboucha', ar: 'في حربوشة' },
+  who: { en: 'Who are you?', fr: 'Qui êtes-vous ?', ar: 'من أنت؟' },
+  'role.patient': { en: 'Patient', fr: 'Patient', ar: 'المريض' },
+  'role.family': { en: 'Family', fr: 'Famille', ar: 'العائلة' },
+  'role.doctor': { en: 'Doctor', fr: 'Médecin', ar: 'الطبيب' },
+  viewAs: { en: 'View as', fr: 'Voir comme', ar: 'العرض حسب' },
+
+  and: { en: ' and ', fr: ' et ', ar: ' و' },
+  to: { en: 'to', fr: 'au', ar: 'إلى' },
+  ofN: { en: '{a} of {b}', fr: '{a} sur {b}', ar: '{a} من {b}' },
+  units: { en: '{n} units', fr: '{n} unités', ar: '{n} وحدة' },
+  simulated: { en: 'Simulated', fr: 'Simulé', ar: 'محاكاة' },
+  yes: { en: 'Yes', fr: 'Oui', ar: 'نعم' },
+  no: { en: 'No', fr: 'Non', ar: 'لا' },
+  save: { en: 'Save', fr: 'Enregistrer', ar: 'حفظ' },
+  alerts: { en: 'Alerts', fr: 'Alertes', ar: 'التنبيهات' },
+  alertsN: { en: '{n} alerts', fr: '{n} alertes', ar: '{n} تنبيهات' },
+  doctorName: { en: 'Dr. Trabelsi', fr: 'Dr Trabelsi', ar: 'الدكتور الطرابلسي' },
+
+  'tab.today': { en: 'Today', fr: "Aujourd'hui", ar: 'اليوم' },
+  'tab.insulin': { en: 'Insulin', fr: 'Insuline', ar: 'الأنسولين' },
+  'tab.meal': { en: 'Meal', fr: 'Repas', ar: 'الوجبة' },
+  'tab.ask': { en: 'Ask', fr: 'Demander', ar: 'اسأل' },
+
+  'status.ok': { en: 'Taken', fr: 'Pris', ar: 'تم أخذه' },
+  'status.family': { en: 'Confirmed by family', fr: 'Confirmé par la famille', ar: 'أكدته العائلة' },
+  'status.missed': { en: 'Not taken', fr: 'Non pris', ar: 'لم يؤخذ' },
+  'status.due': { en: 'Due', fr: 'À prendre', ar: 'في الانتظار' },
+  'status.pen': { en: 'Logged by pen cap', fr: 'Enregistré par le stylo', ar: 'سجّله القلم' },
+
+  'med.Metformin': { en: 'Metformin', fr: 'Metformine', ar: 'ميتفورمين' },
+  'med.Prednisone': { en: 'Prednisone', fr: 'Prednisone', ar: 'بريدنيزون' },
+  'med.Insulin glargine': { en: 'Insulin glargine', fr: 'Insuline glargine', ar: 'أنسولين غلارجين' },
+
+  'zone.armR': { en: 'Right arm', fr: 'Bras droit', ar: 'الذراع اليمنى' },
+  'zone.armL': { en: 'Left arm', fr: 'Bras gauche', ar: 'الذراع اليسرى' },
+  'zone.bellyR': { en: 'Right belly', fr: 'Ventre droit', ar: 'يمين البطن' },
+  'zone.bellyL': { en: 'Left belly', fr: 'Ventre gauche', ar: 'يسار البطن' },
+  'zone.thighR': { en: 'Right thigh', fr: 'Cuisse droite', ar: 'الفخذ الأيمن' },
+  'zone.thighL': { en: 'Left thigh', fr: 'Cuisse gauche', ar: 'الفخذ الأيسر' },
+  'body.front': { en: 'Front', fr: 'Devant', ar: 'الأمام' },
+  'body.back': { en: 'Back', fr: 'Dos', ar: 'الخلف' },
+  'body.pick': { en: 'Injection zones, front and back', fr: 'Zones d’injection, devant et dos', ar: 'مناطق الحقن، من الأمام والخلف' },
+
+  dinnerQ: { en: 'Did you eat dinner?', fr: 'Avez-vous dîné ?', ar: 'هل تناولت العشاء؟' },
+  dinnerSub: { en: 'You took your insulin at 21:02.', fr: 'Vous avez pris votre insuline à 21:02.', ar: 'أخذت الأنسولين على الساعة 21:02.' },
+
+  checksTitle: { en: 'Sugar checks today', fr: 'Glycémies du jour', ar: 'قياسات السكر اليوم' },
+  done: { en: 'Done', fr: 'Fait', ar: 'تم' },
+  next: { en: 'Next', fr: 'Prochain', ar: 'التالي' },
+  sugarNow: { en: 'My sugar now (mg/dL)', fr: 'Ma glycémie maintenant (mg/dL)', ar: 'سكري الآن (ملغ/دل)' },
+  sugarError: {
+    en: 'Enter the number on your meter, between 20 and 600.',
+    fr: 'Entrez le chiffre affiché sur votre lecteur, entre 20 et 600.',
+    ar: 'أدخل الرقم الظاهر على جهازك، بين 20 و600.',
+  },
+  simLow: { en: 'Simulate: low sugar reading', fr: 'Simulation : glycémie basse', ar: 'محاكاة: قراءة سكر منخفضة' },
+
+  'check.fasting': { en: 'Fasting, before breakfast', fr: 'À jeun, avant le petit-déjeuner', ar: 'على الريق، قبل فطور الصباح' },
+  'check.lunch': { en: 'Morning metformin missed', fr: 'Metformine du matin oubliée', ar: 'فاتك الميتفورمين الصباحي' },
+  'check.recheck-low': { en: 'Again after a low', fr: 'Contrôle après une hypo', ar: 'إعادة القياس بعد هبوط السكر' },
+  'check.recheck-high': { en: 'Again after a very high reading', fr: 'Contrôle après un sucre très haut', ar: 'إعادة القياس بعد قراءة مرتفعة جدا' },
+  'check.dinner': {
+    en: 'Before dinner. Prednisone raises sugar later in the day',
+    fr: 'Avant le dîner. La prednisone fait monter le sucre en fin de journée',
+    ar: 'قبل العشاء. البريدنيزون يرفع السكر في آخر النهار',
+  },
+  'check.after-dinner': { en: '2 hours after a big dinner', fr: '2 heures après un grand dîner', ar: 'بعد ساعتين من عشاء كبير' },
+  'check.bedtime': {
+    en: 'Before bed, after insulin with little or no dinner',
+    fr: 'Avant le coucher, après l’insuline avec peu ou pas de dîner',
+    ar: 'قبل النوم، بعد الأنسولين مع عشاء قليل أو بدون عشاء',
+  },
+
+  'risk.very-low.title': { en: 'Very low sugar: {v} mg/dL', fr: 'Sucre très bas : {v} mg/dL', ar: 'السكر منخفض جدا: {v} ملغ/دل' },
+  'risk.very-low.patient': {
+    en: 'Take 3 sugar cubes or half a glass of juice now. Sit down and ask someone near you for help.',
+    fr: 'Prenez 3 morceaux de sucre ou un demi-verre de jus maintenant. Asseyez-vous et demandez de l’aide à quelqu’un près de vous.',
+    ar: 'خذ 3 قطع سكر أو نصف كأس عصير الآن. اجلس واطلب المساعدة من شخص قريب منك.',
+  },
+  'risk.low.title': { en: 'Low sugar: {v} mg/dL', fr: 'Sucre bas : {v} mg/dL', ar: 'السكر منخفض: {v} ملغ/دل' },
+  'risk.low.patient': {
+    en: "Your doctor's plan: take 3 sugar cubes or half a glass of juice now. Check again in 15 minutes.",
+    fr: 'Le plan de votre médecin : prenez 3 morceaux de sucre ou un demi-verre de jus maintenant. Contrôlez à nouveau dans 15 minutes.',
+    ar: 'خطة طبيبك: خذ 3 قطع سكر أو نصف كأس عصير الآن. أعد القياس بعد 15 دقيقة.',
+  },
+  'risk.very-high.title': { en: 'Very high sugar: {v} mg/dL', fr: 'Sucre très haut : {v} mg/dL', ar: 'السكر مرتفع جدا: {v} ملغ/دل' },
+  'risk.very-high.patient': {
+    en: 'Drink water and check again in 2 hours. If you feel unwell, call {doc}.',
+    fr: 'Buvez de l’eau et contrôlez à nouveau dans 2 heures. Si vous ne vous sentez pas bien, appelez le {doc}.',
+    ar: 'اشرب الماء وأعد القياس بعد ساعتين. إذا شعرت بتوعك، اتصل بـ{doc}.',
+  },
+  'risk.high.title': { en: 'High sugar: {v} mg/dL', fr: 'Sucre haut : {v} mg/dL', ar: 'السكر مرتفع: {v} ملغ/دل' },
+  'risk.high.patient': {
+    en: 'Above your target. Check again before your next meal.',
+    fr: 'Au-dessus de votre objectif. Contrôlez à nouveau avant votre prochain repas.',
+    ar: 'أعلى من هدفك. أعد القياس قبل وجبتك القادمة.',
+  },
+  'risk.no-dinner.title': { en: 'Insulin taken, no dinner', fr: 'Insuline prise, pas de dîner', ar: 'أخذت الأنسولين بدون عشاء' },
+  'risk.no-dinner.patient': {
+    en: 'You took insulin without dinner. Eat something now, like bread or a fruit, and check your sugar at 22:30.',
+    fr: 'Vous avez pris l’insuline sans dîner. Mangez quelque chose maintenant, du pain ou un fruit, et contrôlez votre sucre à 22:30.',
+    ar: 'أخذت الأنسولين بدون عشاء. كل شيئا الآن، مثل الخبز أو فاكهة، وقس السكر على الساعة 22:30.',
+  },
+  'risk.small-dinner.title': { en: 'Small dinner after insulin', fr: 'Petit dîner après l’insuline', ar: 'عشاء قليل بعد الأنسولين' },
+  'risk.small-dinner.patient': {
+    en: 'Small dinner tonight. Check your sugar at 22:30, before bed.',
+    fr: 'Petit dîner ce soir. Contrôlez votre sucre à 22:30, avant le coucher.',
+    ar: 'عشاء قليل الليلة. قس السكر على الساعة 22:30، قبل النوم.',
+  },
+  'risk.missed-metformin.title': { en: 'Morning metformin missed', fr: 'Metformine du matin oubliée', ar: 'فاتك الميتفورمين الصباحي' },
+  'risk.missed-metformin.patient': {
+    en: 'You missed your morning metformin. Check your sugar at 12:30.',
+    fr: 'Vous avez oublié la metformine du matin. Contrôlez votre sucre à 12:30.',
+    ar: 'فاتك الميتفورمين الصباحي. قس السكر على الساعة 12:30.',
+  },
+  canSee: {
+    en: 'Your daughter and Dr. Trabelsi can see this alert.',
+    fr: 'Votre fille et le Dr Trabelsi voient cette alerte.',
+    ar: 'ابنتك والدكتور الطرابلسي يرون هذا التنبيه.',
+  },
+
+  today: { en: 'Today', fr: "Aujourd'hui", ar: 'اليوم' },
+  medsTaken: { en: 'medicines taken', fr: 'médicaments pris', ar: 'أدوية تم أخذها' },
+  sugarAt: { en: 'Sugar at {t}', fr: 'Sucre à {t}', ar: 'السكر على {t}' },
+  'note.low': { en: 'mg/dL, too low', fr: 'mg/dL, trop bas', ar: 'ملغ/دل، منخفض جدا' },
+  'note.high': { en: 'mg/dL, above your target', fr: 'mg/dL, au-dessus de l’objectif', ar: 'ملغ/دل، أعلى من هدفك' },
+  'note.ok': { en: 'mg/dL, in your target', fr: 'mg/dL, dans l’objectif', ar: 'ملغ/دل، ضمن هدفك' },
+
+  morning: { en: '08:00, morning', fr: '08:00, matin', ar: '08:00، صباحا' },
+  tookIt: { en: 'I took it', fr: 'Je l’ai pris', ar: 'أخذته' },
+  remindAt: { en: 'Reminder at 08:25', fr: 'Rappel à 08:25', ar: 'تذكير على 08:25' },
+  remind15: { en: 'Remind me in 15 min', fr: 'Rappel dans 15 min', ar: 'ذكّرني بعد 15 دقيقة' },
+  cantTake: { en: "I can't take it", fr: 'Je ne peux pas', ar: 'لا أستطيع أخذه' },
+  morningMissed: { en: 'Morning pills not taken', fr: 'Médicaments du matin non pris', ar: 'لم تؤخذ أدوية الصباح' },
+  daughterSees: { en: 'Your daughter can see this.', fr: 'Votre fille le voit.', ar: 'ابنتك ترى هذا.' },
+  morningTaken: { en: 'Morning pills taken', fr: 'Médicaments du matin pris', ar: 'تم أخذ أدوية الصباح' },
+  nextMet: { en: 'Next: Metformin at 20:00', fr: 'Prochain : Metformine à 20:00', ar: 'التالي: ميتفورمين على 20:00' },
+  taperTitle: { en: 'Prednisone this week', fr: 'Prednisone cette semaine', ar: 'البريدنيزون هذا الأسبوع' },
+  taperStep: { en: 'Step {n} of {m}, {days}', fr: 'Étape {n} sur {m}, {days}', ar: 'المرحلة {n} من {m}، {days}' },
+  taperFrom: { en: 'From {d}: {dose}', fr: 'À partir du {d} : {dose}', ar: 'ابتداء من {d}: {dose}' },
+  medicines: { en: 'Medicines', fr: 'Médicaments', ar: 'الأدوية' },
+
+  insulinTitle: { en: 'Insulin, 21:00', fr: 'Insuline, 21:00', ar: 'الأنسولين، 21:00' },
+  capOff: { en: 'Pen cap off. Tap where you inject.', fr: 'Capuchon retiré. Touchez l’endroit où vous piquez.', ar: 'الغطاء مفتوح. المس مكان الحقن.' },
+  capOn: { en: 'Pen cap on', fr: 'Capuchon en place', ar: 'الغطاء مغلق' },
+  sameZone: {
+    en: 'Same zone as last time. Next time, inject a finger width away from the last spot, or use the {zone}.',
+    fr: 'Même zone que la dernière fois. La prochaine fois, piquez à un doigt de l’ancien point, ou dans la zone {zone}.',
+    ar: 'نفس المنطقة مثل المرة السابقة. في المرة القادمة، احقن بعيدا بعرض إصبع عن المكان السابق، أو استعمل {zone}.',
+  },
+  zoneSaved: { en: 'Saved. A different zone from last time.', fr: 'Enregistré. Une zone différente de la dernière fois.', ar: 'تم الحفظ. منطقة مختلفة عن المرة السابقة.' },
+  nextZone: { en: 'Next:', fr: 'Prochaine :', ar: 'التالية:' },
+  lastZone: { en: 'Last time: {zone}', fr: 'Dernière fois : {zone}', ar: 'المرة السابقة: {zone}' },
+  simCapBack: { en: 'Simulate: put pen cap back', fr: 'Simulation : remettre le capuchon', ar: 'محاكاة: إعادة الغطاء' },
+  simCapOff: { en: 'Simulate: take pen cap off', fr: 'Simulation : retirer le capuchon', ar: 'محاكاة: نزع الغطاء' },
+  howTo: { en: 'How to inject', fr: 'Comment piquer', ar: 'كيف تحقن' },
+  how1: { en: 'Use the zone shown above.', fr: 'Utilisez la zone indiquée plus haut.', ar: 'استعمل المنطقة المبينة أعلاه.' },
+  how2: {
+    en: 'Inject at least a finger width away from the last spot.',
+    fr: 'Piquez à au moins un doigt de l’ancien point.',
+    ar: 'احقن بعيدا بعرض إصبع على الأقل عن المكان السابق.',
+  },
+  how3: {
+    en: 'Do not inject into lumps or hard skin. Show them to your doctor.',
+    fr: 'Ne piquez pas dans les boules ou la peau dure. Montrez-les à votre médecin.',
+    ar: 'لا تحقن في الكتل أو الجلد الصلب. أرها لطبيبك.',
+  },
+  how4: {
+    en: 'After pressing the button, count slowly to 10, then take the needle out.',
+    fr: 'Après avoir appuyé sur le bouton, comptez lentement jusqu’à 10, puis retirez l’aiguille.',
+    ar: 'بعد الضغط على الزر، عدّ ببطء إلى 10، ثم أخرج الإبرة.',
+  },
+  how5: { en: 'Use a new needle each time.', fr: 'Utilisez une nouvelle aiguille à chaque fois.', ar: 'استعمل إبرة جديدة في كل مرة.' },
+
+  speak: { en: 'Speak', fr: 'Parler', ar: 'تكلّم' },
+  sayTook: { en: 'Say "I took it"', fr: 'Dire « Je l’ai pris »', ar: 'قل "أخذته"' },
+  askDose: { en: 'Ask about my dose', fr: 'Question sur ma dose', ar: 'اسأل عن جرعتي' },
+  meantTook: {
+    en: 'Did you mean: I took my morning medicines?',
+    fr: 'Vouliez-vous dire : j’ai pris mes médicaments du matin ?',
+    ar: 'هل تقصد: أخذت أدوية الصباح؟',
+  },
+  tryAgain: { en: 'No, try again', fr: 'Non, réessayer', ar: 'لا، أعد المحاولة' },
+  meantDose: {
+    en: 'Should I increase my insulin today? My sugar is high.',
+    fr: 'Dois-je augmenter mon insuline aujourd’hui ? Mon sucre est haut.',
+    ar: 'هل أزيد في الأنسولين اليوم؟ السكر مرتفع.',
+  },
+  doseReply: {
+    en: "I can't change your dose. Your doctor's plan says 18 units of insulin glargine at 21:00. Your sugar is often higher while you take prednisone. Your doctor sees your readings before Friday.",
+    fr: 'Je ne peux pas changer votre dose. Le plan de votre médecin : 18 unités d’insuline glargine à 21:00. Votre sucre est souvent plus haut pendant la prednisone. Votre médecin voit vos mesures avant vendredi.',
+    ar: 'لا يمكنني تغيير جرعتك. خطة طبيبك: 18 وحدة من أنسولين غلارجين على الساعة 21:00. السكر يكون غالبا أعلى مع البريدنيزون. طبيبك يرى قياساتك قبل يوم الجمعة.',
+  },
+  callDoc: { en: 'Call Dr. Trabelsi', fr: 'Appeler le Dr Trabelsi', ar: 'اتصل بالدكتور الطرابلسي' },
+
+  dinner: { en: 'Dinner', fr: 'Dîner', ar: 'العشاء' },
+  beforeEat: { en: 'Before you eat.', fr: 'Avant de manger.', ar: 'قبل أن تأكل.' },
+  takePhoto: { en: 'Take photo', fr: 'Prendre une photo', ar: 'التقط صورة' },
+  dinnerAt: { en: 'Dinner, {t}', fr: 'Dîner, {t}', ar: 'العشاء، {t}' },
+  mealName: {
+    en: 'Couscous with lamb and vegetables, bread',
+    fr: 'Couscous à l’agneau et aux légumes, pain',
+    ar: 'كسكسي بلحم العلوش والخضر، خبز',
+  },
+  howMuch: { en: 'How much did you eat?', fr: 'Combien avez-vous mangé ?', ar: 'كم أكلت؟' },
+  portion: { en: 'Portion', fr: 'Portion', ar: 'الكمية' },
+  'portion.small': { en: 'Less', fr: 'Moins', ar: 'أقل' },
+  'portion.normal': { en: 'Normal', fr: 'Normal', ar: 'عادي' },
+  'portion.large': { en: 'More', fr: 'Plus', ar: 'أكثر' },
+  carbs: { en: 'Carbohydrates', fr: 'Glucides', ar: 'النشويات' },
+  aboutG: { en: 'about {n} g', fr: 'environ {n} g', ar: 'حوالي {n} غ' },
+  mostly: { en: 'Mostly {x}', fr: 'Surtout {x}', ar: 'أغلبها من {x}' },
+  'food.Couscous': { en: 'couscous', fr: 'le couscous', ar: 'الكسكسي' },
+  'food.Bread, half a loaf': { en: 'bread', fr: 'le pain', ar: 'الخبز' },
+  'food.Lamb and vegetable sauce': { en: 'lamb and vegetable sauce', fr: 'la sauce', ar: 'المرقة' },
+  salt: { en: 'Salt (sodium)', fr: 'Sel (sodium)', ar: 'الملح (الصوديوم)' },
+  aboutMg: { en: 'about {n} mg', fr: 'environ {n} mg', ar: 'حوالي {n} ملغ' },
+  saltShare: {
+    en: '{p}% of the {l} mg daily limit, mostly the sauce and bread',
+    fr: '{p} % de la limite de {l} mg par jour, surtout la sauce et le pain',
+    ar: '{p}% من الحد اليومي {l} ملغ، أغلبه من المرقة والخبز',
+  },
+  calories: { en: 'Calories', fr: 'Calories', ar: 'السعرات' },
+  about: { en: 'about {n}', fr: 'environ {n}', ar: 'حوالي {n}' },
+  mealNote: {
+    en: 'Your sugar may be higher tonight. Your evening reading will show it, and your doctor sees this meal.',
+    fr: 'Votre sucre peut être plus haut ce soir. La mesure du soir le montrera, et votre médecin voit ce repas.',
+    ar: 'قد يكون السكر أعلى الليلة. قياس المساء سيبيّن ذلك، وطبيبك يرى هذه الوجبة.',
+  },
+  savedDiary: { en: 'Saved to your diary', fr: 'Enregistré dans votre journal', ar: 'تم الحفظ في مذكرتك' },
+  retake: { en: 'Retake', fr: 'Reprendre', ar: 'أعد التصوير' },
+} satisfies Record<string, Entry>
+
+export type Key = keyof typeof STR
+
+const MONTHS: Record<string, number> = { Nov: 10, Dec: 11 }
+
+interface LangCtx {
+  lang: Lang
+  dir: 'ltr' | 'rtl'
+  setLang: (l: Lang) => void
+  t: (key: Key, vars?: Record<string, string | number>) => string
+  /** "Dec 9 to 15" from the care plan, in the current language */
+  days: (s: string) => string
+}
+
+function make(lang: Lang, setLang: (l: Lang) => void): LangCtx {
+  const t: LangCtx['t'] = (key, vars) => {
+    let s: string = STR[key]?.[lang] ?? String(key)
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v))
+    return s
+  }
+  const fmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-TN-u-nu-latn' : 'fr-FR', { day: 'numeric', month: 'long' })
+  const days = (s: string) => {
+    if (lang === 'en') return s
+    let month = 11
+    return s
+      .split(' to ')
+      .map((part) => {
+        const m = part.match(/^(\w{3}) (\d+)$/)
+        if (m) month = MONTHS[m[1]] ?? month
+        return fmt.format(new Date(2026, month, Number(m ? m[2] : part)))
+      })
+      .join(` ${t('to')} `)
+  }
+  return { lang, dir: lang === 'ar' ? 'rtl' : 'ltr', setLang, t, days }
+}
+
+const Ctx = createContext<LangCtx>(make('en', () => {}))
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('lang') as Lang) || 'en')
+  useEffect(() => {
+    localStorage.setItem('lang', lang)
+    document.documentElement.lang = lang
+  }, [lang])
+  return <Ctx.Provider value={make(lang, setLang)}>{children}</Ctx.Provider>
+}
+
+/** Keeps the family and doctor views in English while they are not translated. */
+export function EnglishOnly({ children }: { children: ReactNode }) {
+  const outer = useContext(Ctx)
+  return <Ctx.Provider value={make('en', outer.setLang)}>{children}</Ctx.Provider>
+}
+
+export const useLang = () => useContext(Ctx)
+
+export function LangSwitch() {
+  const { lang, setLang, t } = useLang()
+  return (
+    <div role="group" aria-label={t('language')} className="flex items-center gap-1 rounded-full bg-white p-1" dir="ltr">
+      {LANGS.map((l) => (
+        <button
+          key={l.id}
+          type="button"
+          lang={l.id}
+          onClick={() => setLang(l.id)}
+          aria-pressed={lang === l.id}
+          className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${lang === l.id ? 'bg-forest text-white' : 'text-forest hover:bg-mint'}`}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
+  )
+}

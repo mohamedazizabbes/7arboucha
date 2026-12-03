@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useLang } from '../i18n'
 
 export function Card({
   children,
@@ -42,5 +43,6 @@ export function Avatar({ initials, size = 36 }: { initials: string; size?: numbe
 
 /** Marks a feature that runs on simulated data in the demo (spec: simulated parts must be clearly identified). */
 export function Sim() {
-  return <Pill tone="neutral">Simulated</Pill>
+  const { t } = useLang()
+  return <Pill tone="neutral">{t('simulated')}</Pill>
 }

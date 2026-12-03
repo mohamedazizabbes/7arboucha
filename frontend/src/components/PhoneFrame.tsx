@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Bell } from 'lucide-react'
 import { Avatar } from './ui'
+import { useLang } from '../i18n'
 
 export interface Tab {
   id: string
@@ -24,18 +25,19 @@ interface Props {
  * The sheet scrolls inside the frame; an optional bottom tab bar splits long screens.
  */
 export function PhoneFrame({ title, initials, alerts = 0, tabs, tab, onTab, children }: Props) {
+  const { t, dir } = useLang()
   return (
-    <div className="mx-auto flex h-[min(844px,calc(100vh-110px))] min-h-[600px] w-full max-w-[390px] flex-col overflow-hidden rounded-[44px] border-[10px] border-ink bg-forest font-legible shadow-xl">
+    <div dir={dir} className="mx-auto flex h-[min(844px,calc(100vh-110px))] min-h-[600px] w-full max-w-[390px] flex-col overflow-hidden rounded-[44px] border-[10px] border-ink bg-forest font-legible shadow-xl">
       <div className="flex shrink-0 items-center justify-between px-6 pb-5 pt-4 text-white">
         <span className="text-xl font-bold">{title}</span>
         <div className="flex items-center gap-3">
           <button
             className="relative inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/15"
-            aria-label={alerts ? `${alerts} alerts` : 'Alerts'}
+            aria-label={alerts ? t('alertsN', { n: alerts }) : t('alerts')}
           >
             <Bell size={20} aria-hidden />
             {alerts > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-alert px-1 text-xs font-bold">
+              <span className="absolute -end-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-alert px-1 text-xs font-bold">
                 {alerts}
               </span>
             )}

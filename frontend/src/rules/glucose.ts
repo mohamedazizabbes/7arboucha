@@ -20,8 +20,14 @@ export interface Targets {
   setBy: string
 }
 
+export type RiskCode = 'very-low' | 'low' | 'very-high' | 'high' | 'no-dinner' | 'small-dinner' | 'missed-metformin'
+
 export interface Risk {
   id: string
+  /** which rule fired; the patient phone translates by it */
+  code: RiskCode
+  /** the reading, for reading alerts */
+  value?: number
   kind: 'hypo' | 'hyper'
   level: 'high' | 'mid' | 'info'
   time: string
@@ -52,6 +58,8 @@ export function readingRisk(value: number, time: string, t: Targets): Risk | nul
   if (value < SEVERE_LOW)
     return {
       id: 'reading',
+      code: 'very-low',
+      value,
       kind: 'hypo',
       level: 'high',
       time,
@@ -63,6 +71,8 @@ export function readingRisk(value: number, time: string, t: Targets): Risk | nul
   if (value < t.hypo)
     return {
       id: 'reading',
+      code: 'low',
+      value,
       kind: 'hypo',
       level: 'high',
       time,
@@ -74,6 +84,8 @@ export function readingRisk(value: number, time: string, t: Targets): Risk | nul
   if (value > veryHigh)
     return {
       id: 'reading',
+      code: 'very-high',
+      value,
       kind: 'hyper',
       level: 'high',
       time,
@@ -85,6 +97,8 @@ export function readingRisk(value: number, time: string, t: Targets): Risk | nul
   if (value > t.high)
     return {
       id: 'reading',
+      code: 'high',
+      value,
       kind: 'hyper',
       level: 'mid',
       time,
@@ -111,6 +125,7 @@ export function dayRisks(d: Day): Risk[] {
   if (d.injected && d.skippedDinner)
     out.push({
       id: 'no-dinner',
+      code: 'no-dinner',
       kind: 'hypo',
       level: 'high',
       time: '21:02',
@@ -122,6 +137,7 @@ export function dayRisks(d: Day): Risk[] {
   else if (d.injected && d.meal === 'small')
     out.push({
       id: 'small-dinner',
+      code: 'small-dinner',
       kind: 'hypo',
       level: 'mid',
       time: '21:02',
@@ -132,6 +148,7 @@ export function dayRisks(d: Day): Risk[] {
   if (d.missedMetformin)
     out.push({
       id: 'missed-metformin',
+      code: 'missed-metformin',
       kind: 'hyper',
       level: 'mid',
       time: '08:12',

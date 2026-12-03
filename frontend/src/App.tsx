@@ -6,9 +6,18 @@ import { Mascot } from './components/Mascot'
 import { PatientApp } from './views/PatientApp'
 import { FamilyApp } from './views/FamilyApp'
 import { DoctorDashboard } from './views/DoctorDashboard'
-
+import { EnglishOnly, LangProvider, LangSwitch, useLang } from './i18n'
 
 export default function App() {
+  return (
+    <LangProvider>
+      <Shell />
+    </LangProvider>
+  )
+}
+
+function Shell() {
+  const { t } = useLang()
   const [showWelcome, setShowWelcome] = useState(true)
   const [role, setRole] = useState<Role>('patient')
 
@@ -23,14 +32,15 @@ export default function App() {
         <WelcomePage roles={ROLES} onChoose={choose} />
       ) : (
         <div className="mx-auto max-w-[1400px] px-5 py-5">
-          <nav aria-label="View as" className="mb-6 flex w-fit items-center gap-1 rounded-full bg-white p-1">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label={t('viewAs')} className="flex w-fit items-center gap-1 rounded-full bg-white p-1">
             <button
               type="button"
               onClick={() => setShowWelcome(true)}
               className="inline-flex items-center gap-1.5 rounded-full py-1 pr-5 pl-2 text-sm font-semibold text-muted hover:bg-mint hover:text-forest"
             >
               <Mascot size={28} animated={false} />
-              Harboucha
+              {t('brand')}
             </button>
             <div className="mx-1 h-5 w-px bg-line" />
             {ROLES.map((r) => (
@@ -41,13 +51,23 @@ export default function App() {
                 aria-pressed={role === r.id}
                 className={`rounded-full px-5 py-2 text-sm font-semibold ${role === r.id ? 'bg-forest text-white' : 'text-forest'}`}
               >
-                {r.label}
+                {t(`role.${r.id}`)}
               </button>
             ))}
           </nav>
+          {role === 'patient' && <LangSwitch />}
+          </div>
           {role === 'patient' && <PatientApp />}
-          {role === 'family' && <FamilyApp />}
-          {role === 'doctor' && <DoctorDashboard />}
+          {role === 'family' && (
+            <EnglishOnly>
+              <FamilyApp />
+            </EnglishOnly>
+          )}
+          {role === 'doctor' && (
+            <EnglishOnly>
+              <DoctorDashboard />
+            </EnglishOnly>
+          )}
         </div>
       )}
     </StoreProvider>
