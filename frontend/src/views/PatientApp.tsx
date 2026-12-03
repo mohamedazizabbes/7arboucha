@@ -26,6 +26,86 @@ const statusText: Record<DoseStatus, [string, string]> = {
   due: ['Due', 'text-muted'],
 }
 
+/** Asked after evening insulin when no dinner was logged: no dinner means a risk of a low tonight. */
+function DinnerQuestion() {
+  const st = useStore()
+  return (
+    <Card>
+      <div className="text-2xl font-bold">Did you eat dinner?</div>
+      <p className="mt-1 text-[17px] text-muted">You took your insulin at 21:02.</p>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <button onClick={() => st.answerDinner(true)} className="rounded-2xl bg-forest py-4 text-xl font-bold text-white">
+          Yes
+        </button>
+        <button
+          onClick={() => st.answerDinner(false)}
+          className="rounded-2xl border-2 border-forest py-4 text-xl font-bold text-forest"
+        >
+          No
+        </button>
+      </div>
+    </Card>
+  )
+}
+
+/** Today's planned sugar checks; her meter reading fills the next one and runs the rules. */
+function SugarChecks() {
+  const st = useStore()
+  const [value, setValue] = useState('')
+  const [error, setError] = useState('')
+  const save = () => {
+    const n = Number(value)
+    if (!value || !Number.isFinite(n) || n < 20 || n > 600) {
+      setError('Enter the number on your meter, between 20 and 600.')
+      return
+    }
+    st.enterReading(Math.round(n))
+    setValue('')
+    setError('')
+  }
+  return (
+    <Card>
+      <div className="mb-2 text-lg font-bold">Sugar checks today</div>
+      <ul className="mb-4">
+        {st.plan.map((c) => (
+          <li
+            key={c.id}
+            className={`flex items-baseline gap-3 border-b border-line py-2 text-[17px] last:border-0 ${c.id === st.nextCheck?.id ? 'font-bold' : ''}`}
+          >
+            <span className="w-14 shrink-0">{c.time}</span>
+            <span className="flex-1">{c.why}</span>
+            <span className={c.done ? 'text-ok' : c.id === st.nextCheck?.id ? 'text-forest' : 'text-muted'}>
+              {c.done ? 'Done' : c.id === st.nextCheck?.id ? 'Next' : ''}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <label htmlFor="sugar" className="text-[17px] font-bold">
+        My sugar now (mg/dL)
+      </label>
+      <div className="mt-2 flex gap-3">
+        <input
+          id="sugar"
+          inputMode="numeric"
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value.replace(/\D/g, ''))
+            setError('')
+          }}
+          className="min-w-0 flex-1 rounded-2xl border-2 border-line px-4 py-3 text-2xl font-bold"
+        />
+        <button onClick={save} className="rounded-2xl bg-forest px-6 text-xl font-bold text-white">
+          Save
+        </button>
+      </div>
+      {error && <p className="mt-2 text-[15px] text-alert">{error}</p>}
+      <button onClick={st.simulateLow} className="mt-3 w-full rounded-xl border border-line py-2 text-sm text-muted">
+        Simulate: low sugar reading
+      </button>
+    </Card>
+  )
+}
+
 export function PatientApp() {
   const st = useStore()
   const morning = fatma.meds.filter((m) => !m.injection && m.time === '08:00')
@@ -46,18 +126,14 @@ export function PatientApp() {
       <div className="flex flex-col gap-4">
         {tab === 'today' && (
           <>
-        {st.isLow && (
-          <div role="alert" className="rounded-3xl bg-alert-soft p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div className="text-2xl font-bold text-alert">Your sugar is low: {st.reading.value}</div>
-              <Sim />
-            </div>
-            <p className="mt-2 text-[17px] leading-relaxed">
-              Your doctor's plan: take 3 sugar cubes or half a glass of juice now. Check again in 15 minutes.
-            </p>
-            <p className="mt-2 text-[15px] text-muted">We told your daughter and Dr. Trabelsi.</p>
+        {st.risks.map((r) => (
+          <div key={r.id} role="alert" className={`rounded-3xl p-5 ${r.level === 'high' ? 'bg-alert-soft' : 'bg-warn-soft'}`}>
+            <div className={`text-2xl font-bold ${r.level === 'high' ? 'text-alert' : 'text-warn'}`}>{r.title}</div>
+            <p className="mt-2 text-[17px] leading-relaxed">{r.patient}</p>
+            {r.call && <p className="mt-2 text-[15px] text-muted">Your daughter and Dr. Trabelsi can see this alert.</p>}
           </div>
-        )}
+        ))}
+        {st.askDinner && <DinnerQuestion />}
         <div className="grid grid-cols-2 gap-3">
           <Card pad="p-4">
             <div className="text-[15px] text-muted">Today</div>
@@ -72,6 +148,8 @@ export function PatientApp() {
             <div className="text-[15px] text-muted">{sugarNote}</div>
           </Card>
         </div>
+
+        <SugarChecks />
 
         <Card className="text-center">
           {waiting.length ? (
@@ -153,9 +231,6 @@ export function PatientApp() {
             })}
           </ul>
         </Card>
-        <button onClick={st.simulateLow} className="w-full rounded-xl border border-line py-2 text-sm text-muted">
-          Simulate: low sugar reading
-        </button>
           </>
         )}
         {tab === 'insulin' && (
@@ -203,6 +278,7 @@ export function PatientApp() {
             {st.capOff ? 'Simulate: put pen cap back' : 'Simulate: take pen cap off'}
           </button>
         </Card>
+        {st.askDinner && <DinnerQuestion />}
 
         <Card>
           <div className="mb-2 text-lg font-bold">How to inject</div>

@@ -2,6 +2,8 @@ import { createContext, useContext, useState } from 'react'
 import type { ReactNode } from 'react'
 import { PATIENTS, ROTATION, ZONES } from '../data/mock'
 import type { DoseStatus, Portion, ZoneId } from '../data/mock'
+import { checks, dayRisks, readingRisk } from '../rules/glucose'
+import type { Check, Risk } from '../rules/glucose'
 
 export interface Alert {
   id: string
@@ -25,12 +27,17 @@ interface State {
   capOff: boolean
   injectedZone: ZoneId | null
   sites: Record<ZoneId, number>
+  /** alerts raised by actions (pills, injection zone); glucose alerts are derived from the rules */
   alerts: Alert[]
   questions: string[]
-  /** latest glucose reading (simulated meter or CGM) */
-  reading: Reading
+  /** today's glucose readings, oldest first (simulated meter) */
+  readings: Reading[]
+  /** sugar checks already done today, as "id@HH:MM" so a second low gets its own recheck */
+  doneChecks: string[]
   /** dinner photo confirmed by the patient, with the portion she chose */
   meal: Portion | null
+  /** her answer to "Did you eat dinner?" after evening insulin; null until answered */
+  ateDinner: boolean | null
 }
 
 interface Store extends State {
@@ -41,13 +48,26 @@ interface Store extends State {
   askDose: () => void
   simulateLow: () => void
   logMeal: (portion: Portion | null) => void
+  /** the patient types a meter reading; it fills the next planned check */
+  enterReading: (value: number) => void
+  answerDinner: (ate: boolean) => void
+  /** latest reading */
+  reading: Reading
   /** true when the latest reading is under the clinician's hypo limit */
   isLow: boolean
+  /** glucose alerts and risks from the rules */
+  risks: Risk[]
+  /** today's planned sugar checks, with done state */
+  plan: (Check & { done: boolean })[]
+  nextCheck: Check | null
+  /** evening insulin taken and no dinner logged or answered yet */
+  askDinner: boolean
   suggestedZone: ZoneId
 }
 
 const fatma = PATIENTS[0]
 const morningIds = fatma.meds.filter((m) => !m.injection && m.time === '08:00').map((m) => m.id)
+const DEMO_NOW = '21:30'
 
 const StoreContext = createContext<Store | null>(null)
 
@@ -61,7 +81,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       {
         id: 'morning',
         level: 'high',
-        time: 'Tue 08:40',
+        time: 'Wed 08:40',
         title: 'Morning pills not confirmed',
         text: 'Metformin and prednisone were due at 08:00. Two reminders sent.',
         actionable: true,
@@ -75,8 +95,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
     ],
     questions: ['Sun 19:05: "Can I eat dates with my evening pill?"'],
-    reading: { value: fatma.glucose.fasting[fatma.glucose.fasting.length - 1], time: '07:45' },
+    readings: [{ value: fatma.glucose.fasting[fatma.glucose.fasting.length - 1], time: '07:45' }],
+    doneChecks: ['fasting@07:30'],
     meal: null,
+    ateDinner: null,
   })
 
   const setMorning = (how: DoseStatus) =>
@@ -89,28 +111,52 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const suggestedZone =
     ROTATION.find((z) => z !== fatma.lastSite && z !== s.injectedZone) ?? 'bellyR'
 
+  // Rules engine, not AI: everything below is derived from what was logged today.
+  const reading = s.readings[s.readings.length - 1]
+  const veryHigh = fatma.target.veryHigh ?? 250
+  const lastTime = (test: (v: number) => boolean) =>
+    [...s.readings].reverse().find((r) => test(r.value))?.time ?? null
+  const day = {
+    injected: s.injectedZone !== null,
+    meal: s.meal,
+    skippedDinner: s.ateDinner === false,
+    missedMetformin: s.today['met-am'] === 'missed',
+  }
+  const plan = checks({
+    ...day,
+    onSteroid: Boolean(fatma.taper),
+    lastLow: lastTime((v) => v < fatma.target.hypo),
+    lastVeryHigh: lastTime((v) => v > veryHigh),
+  }).map((c) => ({ ...c, done: s.doneChecks.includes(`${c.id}@${c.time}`) }))
+  const nextCheck = plan.find((c) => !c.done) ?? null
+  const fromReading = readingRisk(reading.value, reading.time, fatma.target)
+  const risks = [...(fromReading ? [fromReading] : []), ...dayRisks(day)]
+  const riskAlerts: Alert[] = risks
+    .filter((r) => r.level !== 'info')
+    .map((r) => ({ id: `risk-${r.id}`, level: r.level, time: `Wed ${r.time}`, title: r.title, text: r.text, call: r.call }))
+
+  const addReading = (value: number, time: string, checkId?: string) =>
+    setS((p) => ({
+      ...p,
+      readings: [...p.readings, { value, time }],
+      doneChecks: checkId ? [...p.doneChecks, checkId] : p.doneChecks,
+    }))
+
   const store: Store = {
     ...s,
+    alerts: [...riskAlerts, ...s.alerts],
+    reading,
     suggestedZone,
-    isLow: s.reading.value < fatma.target.hypo,
+    isLow: reading.value < fatma.target.hypo,
+    risks,
+    plan,
+    nextCheck,
+    askDinner: s.injectedZone !== null && s.meal === null && s.ateDinner === null,
     logMeal: (portion) => setS((p) => ({ ...p, meal: portion })),
-    // Rules engine, not AI: a reading under the clinician's limit alerts family and doctor.
-    simulateLow: () =>
-      setS((p) => ({
-        ...p,
-        reading: { value: 62, time: '16:10' },
-        alerts: [
-          {
-            id: 'low',
-            level: 'high',
-            time: 'Tue 16:10',
-            title: 'Low sugar: 62 mg/dL',
-            text: `Below ${fatma.target.hypo}, the limit set by ${fatma.target.setBy}. Her doctor was told.`,
-            call: true,
-          },
-          ...p.alerts.filter((a) => a.id !== 'low'),
-        ],
-      })),
+    enterReading: (value) =>
+      addReading(value, nextCheck?.time ?? DEMO_NOW, nextCheck ? `${nextCheck.id}@${nextCheck.time}` : undefined),
+    simulateLow: () => addReading(62, '16:10'),
+    answerDinner: (ate) => setS((p) => ({ ...p, ateDinner: ate, meal: ate ? (p.meal ?? 'normal') : p.meal })),
     takeMorning: (how) => setMorning(how),
     skipMorning: () => {
       setMorning('missed')
@@ -120,7 +166,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           {
             id: 'skip',
             level: 'high',
-            time: 'Tue 08:12',
+            time: 'Wed 08:12',
             title: 'Morning pills not taken',
             text: 'She pressed "I can\'t take it". Call her to find out why.',
           },
@@ -143,7 +189,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                 {
                   id: 'zone',
                   level: 'mid',
-                  time: 'Tue 21:02',
+                  time: 'Wed 21:02',
                   title: 'Same injection zone again',
                   text: `${ZONES.find((z) => z.id === zone)!.label} used for ${p.sites[zone] + 1} of ${Object.values(p.sites).reduce((a, b) => a + b, 0) + 1} injections in 14 days.`,
                 },
@@ -154,12 +200,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }),
     askDose: () =>
       setS((p) =>
-        p.questions.some((q) => q.startsWith('Tue'))
+        p.questions.some((q) => q.startsWith('Wed'))
           ? p
           : {
               ...p,
               questions: [
-                'Tue 08:11: "Should I increase my insulin today? My sugar is high." Answered with the care plan, no dose given.',
+                'Wed 08:11: "Should I increase my insulin today? My sugar is high." Answered with the care plan, no dose given.',
                 ...p.questions,
               ],
             },

@@ -9,6 +9,7 @@ import { BodyMap } from '../components/BodyMap'
 import { GlucoseChart } from '../components/GlucoseChart'
 import { Avatar, Card, Pill, Sim } from '../components/ui'
 import type { Reading } from '../state/store'
+import type { Risk } from '../rules/glucose'
 
 // three.js is large, so the 3D body loads only when the doctor view needs it.
 const Body3D = lazy(() => import('../components/Body3D'))
@@ -31,6 +32,8 @@ function summary(
   questions: string[],
   reading: Reading | null,
   meal: Portion | null,
+  risks: Risk[],
+  checks: { done: number; planned: number } | null,
 ) {
   const items: { text: string; src: string }[] = []
   const trend = cgmTrend(p)
@@ -39,10 +42,15 @@ function summary(
       text: `CGM falling ${Math.abs(trend.rate).toFixed(1)} mg/dL per minute, now ${trend.now}. Under ${p.target.hypo} in about ${trend.minsToHypo} min at this rate.`,
       src: 'CGM (simulated), trend rule',
     })
-  if (reading && reading.value < p.target.hypo)
+  for (const r of risks)
     items.push({
-      text: `Low reading today: ${reading.value} mg/dL at ${reading.time}, under the ${p.target.hypo} limit. Family alerted.`,
-      src: 'Glucose log, alert rule',
+      text: `${r.title} at ${r.time}. ${r.text}`,
+      src: r.id === 'reading' ? 'Glucose log, alert rule' : 'Dose and meal logs, risk rule',
+    })
+  if (checks)
+    items.push({
+      text: `Sugar checks today: ${checks.done} of ${checks.planned} done${reading ? `, latest ${reading.value} mg/dL at ${reading.time}` : ''}.`,
+      src: 'Glucose log, check plan',
     })
   const high = p.glucose.evening.filter((v) => v > p.target.high).length
   if (high)
@@ -83,7 +91,7 @@ function summary(
       src: 'Meal log (simulated)',
     })
   }
-  if (p.id === 'fatma' && questions.some((q) => q.startsWith('Tue')))
+  if (p.id === 'fatma' && questions.some((q) => q.startsWith('Wed')))
     items.push({ text: 'She asked whether to raise her insulin. The assistant gave the care plan and no dose.', src: 'Question log' })
   if (p.review === 'watch')
     items.push({
@@ -118,7 +126,7 @@ export function DoctorDashboard() {
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-muted">Tuesday 9 December</p>
+            <p className="text-muted">Wednesday 9 December</p>
             <h1 className="text-3xl font-semibold tracking-tight">Good morning, Dr. Trabelsi</h1>
           </div>
           <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm">
@@ -232,7 +240,7 @@ export function DoctorDashboard() {
             <Card>
               <h3 className="mb-3 font-semibold">Pre-visit summary</h3>
               <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-sm leading-relaxed">
-                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null).map((s) => (
+                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null).map((s) => (
                   <li key={s.text}>
                     {s.text} <span className="text-xs text-teal">{s.src}</span>
                   </li>

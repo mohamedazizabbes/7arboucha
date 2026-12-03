@@ -28,9 +28,9 @@ export interface Patient {
   /**
    * Glucose targets in mg/dL, all set by the treating clinician for this patient.
    * low..fastingHigh is the fasting range, high is the after-meal / evening limit,
-   * hypo is the level that alerts family and doctor.
+   * hypo is the level that alerts family and doctor; veryHigh (default 250) alerts them for a high.
    */
-  target: { low: number; fastingHigh: number; high: number; hypo: number; setBy: string }
+  target: { low: number; fastingHigh: number; high: number; hypo: number; veryHigh?: number; setBy: string }
   /** latest blood pressure, for patients with hypertension as a comorbidity */
   bp?: { value: string; when: string }
   /** CGM readings every 5 minutes, last 3 hours, oldest first; simulated */
@@ -43,7 +43,7 @@ export interface Patient {
   shadedWeek?: { from: number; to: number; label: string }
 }
 
-export const DAYS = ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue']
+export const DAYS = ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed']
 
 export const ZONES: { id: ZoneId; label: string; x: number; y: number; w: number; h: number }[] = [
   // Drawn facing the patient: her right side is on the viewer's left.
@@ -66,7 +66,7 @@ export const PATIENTS: Patient[] = [
     conditions: 'Type 2 diabetes on insulin, hypertension, polymyalgia on prednisone taper',
     review: 'review',
     reviewReason: 'Evening glucose high',
-    nextVisit: 'Fri 12 Dec',
+    nextVisit: 'Fri 11 Dec',
     meds: [
       { id: 'met-am', name: 'Metformin', dose: '1000 mg', time: '08:00' },
       { id: 'pred', name: 'Prednisone', dose: '10 mg', time: '08:00' },
@@ -83,10 +83,10 @@ export const PATIENTS: Patient[] = [
       fasting: [132, 128, 141, 150, 168, 182, 176, 171, 158, 149, 145, 139, 152, 147],
       evening: [176, 169, 184, 201, 226, 241, 232, 219, 204, 190, 186, 181, 198, 194],
     },
-    target: { low: 90, fastingHigh: 150, high: 180, hypo: 70, setBy: 'Dr. Trabelsi' },
-    bp: { value: '146/88', when: 'Mon 08:10, home monitor' },
+    target: { low: 90, fastingHigh: 150, high: 180, hypo: 70, veryHigh: 250, setBy: 'Dr. Trabelsi' },
+    bp: { value: '146/88', when: 'Tue 08:10, home monitor' },
     lifestyle: { steps: 2300, restingHr: 78, stressHighDays: 2 },
-    sites: { armR: 1, armL: 0, bellyR: 2, bellyL: 8, thighR: 2, thighL: 1 },
+    sites: { armR: 1, armL: 0, bellyR: 2, bellyL: 7, thighR: 2, thighL: 1 },
     lastSite: 'bellyL',
     taper: [
       { days: 'Nov 30 to Dec 4', dose: '20 mg' },
@@ -104,7 +104,7 @@ export const PATIENTS: Patient[] = [
     conditions: 'Type 1 diabetes, pregnant (24 weeks)',
     review: 'watch',
     reviewReason: 'Pregnancy targets',
-    nextVisit: 'Tue 9 Dec',
+    nextVisit: 'Wed 9 Dec',
     meds: [
       { id: 'ins-am', name: 'Insulin aspart', dose: 'per plan', time: '08:00', injection: true },
       { id: 'folic', name: 'Folic acid', dose: '5 mg', time: '08:00' },
@@ -163,14 +163,14 @@ export const PATIENTS: Patient[] = [
     conditions: 'Type 2 diabetes, rheumatoid arthritis',
     review: 'stable',
     reviewReason: 'On track',
-    nextVisit: 'Mon 15 Dec',
+    nextVisit: 'Mon 14 Dec',
     meds: [
       { id: 'met', name: 'Metformin', dose: '500 mg', time: '08:00' },
       { id: 'mtx', name: 'Methotrexate', dose: '15 mg weekly', time: 'Sun' },
     ],
     history: {
       met: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok'],
-      mtx: ['due', 'due', 'due', 'due', 'ok', 'due'],
+      mtx: ['due', 'due', 'due', 'ok', 'due', 'due'],
     },
     glucose: {
       fasting: [118, 121, 115, 119, 124, 117, 120, 116, 122, 118, 114, 119, 121, 117],
@@ -190,12 +190,12 @@ export const APPOINTMENTS = [
 ]
 
 export const WEEK = [
-  { day: 'Mon', date: 8 },
-  { day: 'Tue', date: 9 },
-  { day: 'Wed', date: 10 },
-  { day: 'Thu', date: 11 },
-  { day: 'Fri', date: 12 },
-  { day: 'Sat', date: 13 },
+  { day: 'Mon', date: 7 },
+  { day: 'Tue', date: 8 },
+  { day: 'Wed', date: 9 },
+  { day: 'Thu', date: 10 },
+  { day: 'Fri', date: 11 },
+  { day: 'Sat', date: 12 },
 ]
 
 /**
