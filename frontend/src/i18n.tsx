@@ -37,6 +37,8 @@ const STR = {
   'spec.obgyn': { en: 'Obstetrics', fr: 'Obstétrique', ar: 'طب التوليد' },
   age: { en: 'Age', fr: 'Âge', ar: 'العمر' },
   yourDoctor: { en: 'Your doctor', fr: 'Votre médecin', ar: 'طبيبك' },
+  doctorFull: { en: 'Your doctor, first and last name', fr: 'Votre médecin, prénom et nom', ar: 'طبيبك، الاسم واللقب' },
+  fullName: { en: 'First and last name', fr: 'Prénom et nom', ar: 'الاسم واللقب' },
   whichDoctor: { en: 'Which doctor are you?', fr: 'Quel médecin êtes-vous ?', ar: 'من أنت من الأطباء؟' },
   years: { en: '{n} years', fr: '{n} ans', ar: '{n} سنة' },
   continue: { en: 'Continue', fr: 'Continuer', ar: 'متابعة' },

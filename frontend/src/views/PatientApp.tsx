@@ -1,4 +1,5 @@
 import { patientName } from '../roles'
+const initialsOf = (n: string) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
 import { useState } from 'react'
 import { Check, Home, Mic, Syringe } from 'lucide-react'
 import { PATIENTS } from '../data/mock'
@@ -129,13 +130,13 @@ export function PatientApp() {
   const name = patientName(lang)
   if (!st.checkInDone)
     return (
-      <PhoneFrame title={name} initials="FB">
+      <PhoneFrame title={name} initials={initialsOf(name)}>
         <MoodCheckIn />
       </PhoneFrame>
     )
 
   return (
-    <PhoneFrame title={name} initials="FB" tabs={TABS.map((x) => ({ ...x, label: t(`tab.${x.id}`) }))} tab={tab} onTab={setTab}>
+    <PhoneFrame title={name} initials={initialsOf(name)} tabs={TABS.map((x) => ({ ...x, label: t(`tab.${x.id}`) }))} tab={tab} onTab={setTab}>
       <div className="flex flex-col gap-4">
         {tab === 'today' && (
           <>

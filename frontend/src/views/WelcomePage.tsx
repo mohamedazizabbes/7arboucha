@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Mascot } from '../components/Mascot'
-import { DOCTORS } from '../data/mock'
+import { matchDoctor } from '../data/mock'
 import type { Profile, Role } from '../roles'
 import { LangSwitch, useLang, type Key } from '../i18n'
 
@@ -21,22 +21,30 @@ export function WelcomePage({ roles, onDone }: WelcomePageProps) {
   const [name, setName] = useState('')
   const [detail, setDetail] = useState<Key | ''>('')
   const [age, setAge] = useState('')
-  const [doctorId, setDoctorId] = useState<string>(DOCTORS[0].id)
+  const [doctorName, setDoctorName] = useState('')
   const extra = role ? DETAILS[role] : undefined
   const isDoctor = role === 'doctor'
-  const doc = DOCTORS.find((d) => d.id === doctorId) ?? DOCTORS[0]
-  const ready = isDoctor || (name.trim() !== '' && (role !== 'patient' || Number(age) > 0))
+  const twoWords = (s: string) => s.trim().split(/\s+/).length >= 2
+  const ready =
+    name.trim() !== '' &&
+    (!isDoctor || twoWords(name)) &&
+    (role !== 'patient' || (Number(age) > 0 && twoWords(doctorName)))
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!role || !ready) return
-    if (isDoctor) return onDone({ role, name: doc.name, detail: doc.specialty, doctorId: doc.id })
+    if (isDoctor) {
+      const me = matchDoctor(name)
+      const full = name.trim().replace(/^dr\.?\s*/i, '')
+      return onDone({ role, name: `Dr. ${full}`, detail: me?.specialty ?? (detail || 'spec.endo'), doctorId: me?.id })
+    }
     onDone({
       role,
       name: name.trim(),
       detail: extra ? detail || extra.options[0] : undefined,
       age: role === 'patient' ? Number(age) : undefined,
-      doctorId: role === 'patient' ? doc.id : undefined,
+      doctorId: role === 'patient' ? matchDoctor(doctorName)?.id : undefined,
+      doctorName: role === 'patient' ? doctorName.trim() : undefined,
     })
   }
 
@@ -75,12 +83,12 @@ export function WelcomePage({ roles, onDone }: WelcomePageProps) {
         ) : (
           <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-4">
             <h1 className="text-3xl font-bold text-ink">{t(`role.${role}`)}</h1>
-            {!isDoctor && (
+            {(
             <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
-              {t('yourName')}
+              {t(isDoctor ? 'fullName' : 'yourName')}
               <input
                 autoFocus
-                required={!isDoctor}
+                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={40}
@@ -104,18 +112,34 @@ export function WelcomePage({ roles, onDone }: WelcomePageProps) {
                 />
               </label>
             )}
-            {(role === 'patient' || isDoctor) && (
+            {role === 'patient' && (
               <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
-                {t(isDoctor ? 'whichDoctor' : 'yourDoctor')}
+                {t('doctorFull')}
+                <input
+                  required
+                  list="demo-doctors"
+                  value={doctorName}
+                  onChange={(e) => setDoctorName(e.target.value)}
+                  maxLength={50}
+                  className="rounded-xl border-2 border-line px-4 py-3 text-lg font-normal focus:border-forest focus:outline-none"
+                />
+                <datalist id="demo-doctors">
+                  <option value="Sami Trabelsi" />
+                  <option value="Leila Mejri" />
+                </datalist>
+              </label>
+            )}
+            {isDoctor && (
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
+                {t('specialty')}
                 <select
-                  autoFocus={isDoctor}
-                  value={doctorId}
-                  onChange={(e) => setDoctorId(e.target.value)}
+                  value={detail || 'spec.endo'}
+                  onChange={(e) => setDetail(e.target.value as Key)}
                   className="rounded-xl border-2 border-line bg-white px-4 py-3 text-lg font-normal focus:border-forest focus:outline-none"
                 >
-                  {DOCTORS.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name} · {t(d.specialty)}
+                  {(['spec.endo', 'spec.gp', 'spec.obgyn', 'spec.nurse'] as Key[]).map((o) => (
+                    <option key={o} value={o}>
+                      {t(o)}
                     </option>
                   ))}
                 </select>

@@ -65,6 +65,12 @@ export const DOCTORS = [
   { id: 'mejri', name: 'Dr. Mejri', specialty: 'spec.obgyn' },
 ] as const
 
+/** Finds a demo doctor from a typed name, by family name ("Sami Trabelsi" or "Dr trabelsi" both match). */
+export function matchDoctor(typed: string): (typeof DOCTORS)[number] | undefined {
+  const words = typed.toLowerCase().replace(/^dr\.?\s*/, '').split(/\s+/)
+  return DOCTORS.find((d) => words.includes(d.name.toLowerCase().replace('dr. ', '')))
+}
+
 export const PATIENTS: Patient[] = [
   {
     id: 'fatma',

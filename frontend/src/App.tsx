@@ -56,8 +56,8 @@ function Shell() {
                 {t(`role.${profile.role}`)}
                 {profile.detail ? ` · ${t(profile.detail as Key)}` : ''}
                 {profile.age ? ` · ${t('years', { n: profile.age })}` : ''}
-                {profile.role === 'patient' && profile.doctorId
-                  ? ` · ${t('yourDoctor')}: ${DOCTORS.find((d) => d.id === profile.doctorId)?.name ?? ''}`
+                {profile.role === 'patient' && (profile.doctorId || profile.doctorName)
+                  ? ` · ${t('yourDoctor')}: Dr. ${profile.doctorName ?? DOCTORS.find((d) => d.id === profile.doctorId)?.name ?? ''}`
                   : ''}
               </span>
               <button

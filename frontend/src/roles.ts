@@ -15,8 +15,10 @@ export interface Profile {
   detail?: string
   /** Patient only. */
   age?: number
-  /** Patient: their doctor. Doctor: who they are. An id from DOCTORS. */
+  /** Patient: their doctor. Doctor: who they are. An id from DOCTORS, when the typed name matches one. */
   doctorId?: string
+  /** Patient: the doctor's name as typed. */
+  doctorName?: string
 }
 
 const KEY = 'profile'
