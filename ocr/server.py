@@ -418,8 +418,24 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _forward_asr(self) -> None:
+        """Passes /asr/... to the speech service on this laptop, so one tunnel serves both."""
+        target = "http://127.0.0.1:8001" + urlparse(self.path).path.removeprefix("/asr")
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0)) if self.command == "POST" else None
+        req = urllib.request.Request(target, data=body, method=self.command,
+                                     headers={"Content-Type": self.headers.get("Content-Type", "application/octet-stream")})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                self._send(r.status, json.loads(r.read() or b"{}"))
+        except urllib.error.HTTPError as e:
+            self._send(e.code, {"error": "speech service error"})
+        except Exception:
+            self._send(503, {"error": "speech service not running"})
+
     def do_GET(self) -> None:
         path = urlparse(self.path).path.rstrip("/")
+        if path.startswith("/asr/"):
+            return self._forward_asr()
         if path == "/health":
             self._send(200, health())
         elif path.startswith("/mobile-session/"):
@@ -434,6 +450,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         url = urlparse(self.path)
+        if url.path.startswith("/asr/"):
+            return self._forward_asr()
         if url.path.rstrip("/") == "/mobile-session":
             self._send(201, {"sessionId": create_mobile_session()})
             return

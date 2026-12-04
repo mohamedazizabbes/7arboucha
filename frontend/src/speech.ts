@@ -1,3 +1,4 @@
+import { ocrBase } from './lib/ocr'
 import { useEffect, useState } from 'react'
 import type { Lang } from './i18n'
 
@@ -50,9 +51,15 @@ export async function toWav16k(audio: Blob): Promise<Blob> {
   return new Blob([out.buffer], { type: 'audio/wav' })
 }
 
-/** Sends WAV to asr/server.py through the Vite proxy. Throws when the service is not running. */
+/** Local dev: the Vite proxy. Hosted app: the OCR tunnel, which forwards /asr to the speech service. */
+export function asrBase(): string {
+  const o = ocrBase()
+  return o === '/ocr' ? '/asr' : `${o}/asr`
+}
+
+/** Sends WAV to asr/server.py. Throws when the service is not running. */
 export async function transcribe(wav: Blob): Promise<string> {
-  const res = await fetch('/asr/transcribe', { method: 'POST', body: wav, headers: { 'Content-Type': 'audio/wav' } })
+  const res = await fetch(`${asrBase()}/transcribe`, { method: 'POST', body: wav, headers: { 'Content-Type': 'audio/wav' } })
   if (!res.ok) throw new Error(`ASR ${res.status}`)
   return ((await res.json()) as { text: string }).text
 }

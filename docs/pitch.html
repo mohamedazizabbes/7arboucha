@@ -1,9 +1,11 @@
 <!doctype html>
 <!--
-  Harboucha pitch: one page, 10 slides, a three.js scene per slide.
+  Harboucha pitch: one page, 14 slides, a three.js scene per slide.
   Opens offline from the file (three.js is embedded in this file).
   Keys: arrows, space, Home, End, F for full screen. Drag to turn the model. Swipe on a phone.
   All patients are fictional. Numbers come from docs/annex-b.md and the test runs logged in CONTEXT.md.
+  Market figures: IDF Diabetes Atlas 2025 (Tunisia), INS census 2024 (people aged 60+), national smartphone survey reported July 2026.
+  The insulin share, prices and year-3 goals are our assumptions and proposals, and the slides say so.
 -->
 <html lang="en">
 <head>
@@ -173,10 +175,57 @@
     <p class="note">Not yet reviewed by a clinician. Tap or hover a tile for the details.</p>
   </section>
 
+  <section class="slide" data-title="Market">
+    <h2>The market in Tunisia</h2>
+    <ul>
+      <li><b class="n">1.39 million</b> adults live with diabetes, 16% of adults. 31.7% do not know it, so about <b class="n">950,000</b> are diagnosed (IDF 2025).</li>
+      <li><b class="n">2.02 million</b> Tunisians are 60 or older, 16.9% of the population, up from 11.6% in 2014 (INS census 2024).</li>
+      <li><b class="n">84%</b> of Tunisians have a smartphone (national survey, 2026).</li>
+      <li>If 8 to 15% of diagnosed patients use insulin, that is <b class="n">75,000 to 140,000</b> people. Our year-3 goal is 5,000 of them.</li>
+    </ul>
+    <p class="note">The insulin share is our assumption: one primary-care study in Sousse and Monastir found 7.9%, and specialist clinics see more. To check against CNAM data. Tap or hover a layer.</p>
+  </section>
+
+  <section class="slide" data-title="Competitors">
+    <h2>Others cover one piece</h2>
+    <ul>
+      <li>Global apps such as mySugr, Medisafe and MyTherapy log glucose or remind doses. They are made for everyone, not for Darija or a paper fiche.</li>
+      <li>In Tunisia, Med.tn and DabaDoc book appointments and Sok'ari tracks diet and habits. In Egypt, Almouneer runs diabetes care with doctors.</li>
+      <li>The real competitor is the notebook and WhatsApp: free and in her language, but nobody checks it.</li>
+      <li>None of these joins patient, family and doctor around one checked record, in Darija.</li>
+    </ul>
+    <div class="key"><span><i style="background:#d99a2b"></i>Tunisian</span><span><i style="background:#2f5d46"></i>Regional</span><span><i style="background:#3f8f7a"></i>Global</span><span><i style="background:#9aa9a0"></i>Today</span></div>
+    <p class="note">Positions are our reading of each product's public description, December 2026. Tap or hover a dot.</p>
+  </section>
+
+  <section class="slide" data-title="Packs">
+    <h2>Packs and prices</h2>
+    <p class="lead">Free for the patient. The family and the doctor pay, because they save time and worry.</p>
+    <ul>
+      <li>Every safety alert is in every pack, the free one too.</li>
+      <li><b class="n">Famille</b>, 15 TND a month or 150 a year: voice in Darija, the whole family, an SMS for a relative without a smartphone.</li>
+      <li><b class="n">Cabinet</b>, 79 TND a month per doctor: the fiche read for them and a summary ready before each visit.</li>
+      <li><b class="n">Clinique</b>, from 30 TND per patient a year, once the server database is built.</li>
+    </ul>
+    <p class="note">Proposed prices, to be tested with families and doctors. The pen cap will be sold apart once its firmware exists. Tap or hover a card.</p>
+  </section>
+
+  <section class="slide" data-title="Business model">
+    <h2>Business model canvas</h2>
+    <p class="lead">Older patients on insulin use it. Their children and their doctors pay, later clinics and insurers.</p>
+    <ul>
+      <li>Doctors bring patients in: the app is set up at the visit, then the family is invited.</li>
+      <li>Year-3 goal: 5,000 families on the yearly plan and 60 doctors, about <b class="n">0.8 million TND</b> a year.</li>
+      <li>The first big cost is trust: clinical validation and INPDP approval come before any sale.</li>
+    </ul>
+    <p class="note">Goals and prices are proposals, not results. Tap or hover a block.</p>
+  </section>
+
   <section class="slide" data-title="Next">
     <h2>What comes next</h2>
     <ul>
       <li>Clinician review of the rules, targets and summary wording.</li>
+      <li>Price tests with families and doctors, and a first talk with CNAM about reimbursement.</li>
       <li>A native Arabic and Darija review.</li>
       <li>OCR on real, consented fiches and the model on Tunisian patients, with ethics and INPDP approval.</li>
       <li>Pen-cap firmware and a server database with role-based access.</li>
@@ -5149,7 +5198,267 @@ void main() {
     };
   }
 
-  // 9. Close: the mascot again
+  // 9. Market: a layered cake from every adult with diabetes to the year-3 goal
+  {
+    const s = station({ cy: 0.1, w: 3.0, h: 1.4 });
+    const CX = -1.4, TILT = 0.3;
+    s.spin.position.x = CX;
+    s.spin.rotation.x = TILT;
+    const levels = [
+      { r: 1.7, col: C.mint2, css: '#b9dcc7', text: '1.39M adults with diabetes', tip: '<b>1.39 million</b> adults aged 20 to 79 live with diabetes, 16% of adults. IDF Diabetes Atlas 2025.' },
+      { r: 1.35, col: C.teal, css: '#3f8f7a', text: '950k diagnosed', tip: '<b>About 950,000</b> know they have it: 31.7% are undiagnosed (IDF 2025).' },
+      { r: 0.98, col: C.forest, css: '#2f5d46', text: '75k to 140k on insulin', tip: '<b>75,000 to 140,000</b> people if 8 to 15% of diagnosed patients use insulin. Our assumption, to check against CNAM data.' },
+      { r: 0.58, col: C.amber, css: '#d99a2b', text: '5,000: year-3 goal', tip: '<b>5,000 families</b> on a paid pack by year 3, 4 to 7% of the people on insulin. A goal, not a result.' },
+    ];
+    const H = 0.24, GAP = 0.03, Y0 = -0.62;
+    const layers = levels.map((lv, k) => {
+      const y = Y0 + k * (H + GAP) + H / 2;
+      const m = new T.Mesh(new T.CylinderGeometry(lv.r, lv.r, H, 96), std(lv.col, { roughness: 0.35 }));
+      m.position.y = y;
+      m.userData.tip = lv.tip;
+      s.spin.add(m); s.hover.push(m);
+      const ly = -0.78 + k * 0.5;
+      const lb = label(lv.text, { bg: '#ffffff', border: lv.css, color: '#17211b', size: 30, scale: 0.0042 });
+      lb.center.set(0, 0.5);
+      lb.position.set(0.85, ly, 0.2);
+      s.g.add(lb);
+      const ln = line(new T.Vector3(CX + lv.r, y * Math.cos(TILT), y * Math.sin(TILT)), new T.Vector3(0.8, ly, 0.2), lv.col, 0.8);
+      s.g.add(ln);
+      return { m, lb, ln };
+    });
+    const pill = makePill();
+    setPillScale(pill, 0.3);
+    pill.userData.baseY = Y0 + 4 * (H + GAP) + 0.3;
+    pill.position.y = pill.userData.baseY;
+    pill.userData.onClick = () => { pill.userData.bounce = 1; };
+    s.spin.add(pill); s.click.push(pill);
+    const sh = blob(2.0, -0.95); sh.position.x = CX; s.g.add(sh);
+    s.update = (t, dt, lt) => {
+      animPill(pill, t, dt);
+      layers.forEach((L, k) => {
+        const k2 = reduce ? 1 : ease((lt - 0.3 - k * 0.3) / 0.8);
+        const sc = Math.max(0.001, k2);
+        L.m.scale.set(sc, 1, sc);
+        L.lb.material.opacity = k2;
+        L.ln.material.opacity = 0.8 * k2;
+      });
+      const kp = reduce ? 1 : ease((lt - 1.6) / 0.6);
+      if (pill.userData.bounce <= 0) pill.scale.setScalar(Math.max(0.001, 0.3 * kp));
+    };
+  }
+
+  // 10. Competitors: a positioning map, care circle across, built for Tunisia up
+  {
+    const s = station({ cy: 0.05, w: 2.9, h: 1.8 });
+    const BW = 4.6, BH = 3.4, PPU = 260;
+    const board = new T.Group();
+    board.rotation.x = -0.38;
+    board.position.x = -0.35;
+    s.spin.add(board);
+    const bt = tex(Math.round(BW * PPU), Math.round(BH * PPU), (g, w, h) => {
+      rr(g, 3, 3, w - 6, h - 6, 36, '#ffffff', '#cfdcd4', 3);
+      rr(g, w / 2 + 10, 20, w / 2 - 30, h / 2 - 30, 26, '#e1f2e8');
+      g.strokeStyle = '#b9dcc7'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(36, h / 2); g.lineTo(w - 36, h / 2); g.moveTo(w / 2, 36); g.lineTo(w / 2, h - 36); g.stroke();
+      g.fillStyle = '#4f6157'; g.font = `700 30px ${FONT}`;
+      g.fillText('Patient alone', 44, h / 2 - 18);
+      g.textAlign = 'right';
+      g.fillText('Tunisian, in Darija ↑', w / 2 - 18, 66);
+      g.fillText('Global, French or English ↓', w / 2 - 18, h - 34);
+      g.fillText('Patient, family and doctor →', w - 44, h / 2 - 18);
+      g.textAlign = 'left';
+    });
+    board.add(new T.Mesh(new T.PlaneGeometry(BW, BH), flat(0xffffff, { map: bt, transparent: true })));
+    const back = new T.Mesh(new T.BoxGeometry(BW - 0.1, BH - 0.1, 0.04), std(0xd9e4dd));
+    back.position.z = -0.03; board.add(back);
+    const AX = BW / 2 - 0.45, AY = BH / 2 - 0.4;
+    const KIND = { local: C.amber, global: C.teal, region: C.forest, today: 0x9aa9a0 };
+    const players = [
+      { name: 'mySugr', x: -0.7, y: -0.45, kind: 'global', tip: 'A glucose logbook from Roche, with reports for the doctor. Made for a global audience, not for Darija.' },
+      { name: 'MyTherapy', x: -0.45, y: -0.85, kind: 'global', tip: 'Medication reminders and a health diary, with a report for the doctor. Made for a global audience.' },
+      { name: 'Medisafe', x: 0, y: -0.55, kind: 'global', tip: 'Medication reminders. A "Medfriend" is told about missed doses. No Darija and no reading of the paper fiche.' },
+      { name: 'Almouneer', x: 0.55, y: -0.3, kind: 'region', tip: 'Egyptian platform for diabetes and obesity care with doctors. Raised $3.6M in 2023. Built for Egypt.' },
+      { name: "Sok'ari", x: -0.8, y: 0.28, kind: 'local', tip: 'Tunisian app from SokariCare for diet and daily habits. 5,000+ downloads on Google Play.' },
+      { name: 'Med.tn, DabaDoc', x: 0.22, y: 0.25, kind: 'local', tip: 'Appointment booking in Tunisia and the Maghreb. They join patient and doctor on visit day, not the days between visits.' },
+      { name: 'Notebook and WhatsApp', x: -0.45, y: 0.7, kind: 'today', tip: 'What Fatma uses today: readings without times and photos sent to her daughter. Free and in her language, but nobody checks it.' },
+    ];
+    const dotGeo = new T.SphereGeometry(0.1, 24, 14);
+    const hitGeo = new T.SphereGeometry(0.24, 12, 8);
+    const hitMat = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    const dots = players.map((p) => {
+      const grp = new T.Group();
+      grp.position.set(p.x * AX, p.y * AY, 0.1);
+      board.add(grp);
+      grp.add(new T.Mesh(dotGeo, std(KIND[p.kind], { roughness: 0.3 })));
+      const hit = new T.Mesh(hitGeo, hitMat);
+      hit.userData.tip = `<b>${p.name}</b>: ${p.tip}`;
+      grp.add(hit); s.hover.push(hit);
+      const lb = label(p.name, { color: '#17211b', size: 30, scale: 0.0042 });
+      lb.position.set(0, 0.24, 0.12);
+      grp.add(lb);
+      return { grp, lb };
+    });
+    const hx = 0.7 * AX, hy = 0.62 * AY;
+    const pill = makePill();
+    setPillScale(pill, 0.26);
+    pill.position.set(hx, hy, 0.35);
+    pill.userData.baseY = hy;
+    pill.userData.onClick = () => { pill.userData.bounce = 1; };
+    board.add(pill); s.click.push(pill);
+    const hHit = new T.Mesh(new T.SphereGeometry(0.4, 12, 8), hitMat);
+    hHit.position.set(hx, hy, 0.2);
+    hHit.userData.tip = '<b>Harboucha</b>: patient, family and doctor around one checked record, in Darija, running on one laptop in Tunisia.';
+    board.add(hHit); s.hover.push(hHit);
+    const pulse = new T.Mesh(new T.RingGeometry(0.42, 0.46, 64), flat(C.forest, { transparent: true, opacity: 0.6, side: T.DoubleSide, depthWrite: false }));
+    pulse.position.set(hx, hy, 0.02); board.add(pulse);
+    const hl = label('Harboucha', { bg: '#ffffff', border: '#2f5d46', color: '#2f5d46', size: 32, scale: 0.0042 });
+    hl.position.set(hx, hy + 0.45, 0.3); board.add(hl);
+    s.update = (t, dt, lt) => {
+      animPill(pill, t, dt);
+      dots.forEach((D, k) => {
+        const k2 = reduce ? 1 : ease((lt - 0.3 - k * 0.12) / 0.7);
+        D.grp.position.z = 0.1 + (1 - k2) * 1.8;
+        D.lb.material.opacity = k2;
+      });
+      const kr = reduce ? 0.5 : (t * 0.6) % 1;
+      pulse.scale.setScalar(1 + kr * 0.6);
+      pulse.material.opacity = 0.6 * (1 - kr);
+    };
+  }
+
+  // 11. Packs: four price cards, the family pack lifted
+  {
+    const s = station({ cy: 0.05, w: 3.1, h: 1.15 });
+    const packs = [
+      { name: 'Essentiel', price: 'Free', per: 'for every patient', band: '#dcefe3', ink: '#1f3f30',
+        items: ['Her daily screen', 'Dose and site log', 'One family member', 'Every safety alert'],
+        tip: '<b>Essentiel, free</b>: the daily screen in her language, the dose and injection-site log, one family member and every safety alert. Safety is never behind a paywall.' },
+      { name: 'Famille', price: '15 TND', per: 'a month, or 150 a year', band: '#2f5d46', ink: '#ffffff', chip: 'Recommended', chipBg: '#dcefe3', chipFg: '#1f3f30',
+        items: ['Ask in Darija', 'The whole family', 'SMS to a relative', 'PDF before each visit'],
+        tip: '<b>Famille, 15 TND a month</b>: questions by voice in Darija, every family member, SMS alerts for a relative without a smartphone, and a PDF summary to bring to the visit.' },
+      { name: 'Cabinet', price: '79 TND', per: 'a month, per doctor', band: '#3f8f7a', ink: '#ffffff',
+        items: ['Reads the paper fiche', 'Pre-visit summaries', 'Up to 100 patients', 'Alerts dashboard'],
+        tip: '<b>Cabinet, 79 TND a month per doctor</b>: the fiche read on the laptop, a summary where every line names its log, and one dashboard for up to 100 patients.' },
+      { name: 'Clinique', price: '30 TND', per: 'per patient a year, from', band: '#f3dfb4', ink: '#7a4f08', chip: 'Planned', chipBg: '#ffffff', chipFg: '#7a4f08',
+        items: ['On your own server', 'Several doctors', 'Exports and reports', 'Training on site'],
+        tip: '<b>Clinique and insurers, from 30 TND per patient a year</b>: runs on their own server with role-based access. Planned: it needs the server database and the multi-doctor portal.' },
+    ];
+    const side = std(0xe4eee8, { roughness: 0.5 });
+    const cards = packs.map((p, k) => {
+      const face = tex(500, 700, (g, w) => {
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 700);
+        g.fillStyle = p.band; g.fillRect(0, 0, w, 150);
+        g.fillStyle = p.ink; g.font = `800 50px ${HEAD}`; g.fillText(p.name, 36, 96);
+        if (p.chip) {
+          g.font = `700 22px ${FONT}`;
+          const cw = g.measureText(p.chip).width + 26.4;
+          chip(g, p.chip, w - 30 - cw, 24, p.chipBg, p.chipFg, 22);
+        }
+        g.fillStyle = '#1f3f30'; g.font = `800 92px ${HEAD}`; g.fillText(p.price, 36, 262);
+        g.fillStyle = '#4f6157'; g.font = `400 28px ${FONT}`; g.fillText(p.per, 36, 308);
+        g.fillStyle = '#d6e3db'; g.fillRect(36, 340, w - 72, 2);
+        p.items.forEach((it, j) => {
+          const y = 404 + j * 66;
+          g.beginPath(); g.arc(52, y - 11, 15, 0, Math.PI * 2); g.fillStyle = '#dcefe3'; g.fill();
+          g.strokeStyle = '#2e8a57'; g.lineWidth = 4; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(45, y - 11); g.lineTo(50, y - 5); g.lineTo(60, y - 18); g.stroke();
+          g.fillStyle = '#17211b'; g.font = `400 33px ${FONT}`; g.fillText(it, 82, y);
+        });
+      });
+      const m = new T.Mesh(new T.BoxGeometry(1.25, 1.75, 0.08), [side, side, side, side, flat(0xffffff, { map: face }), side]);
+      m.userData.tip = p.tip;
+      m.userData.x = (k - 1.5) * 1.4 - 0.35;
+      m.userData.hi = p.chip === 'Recommended' ? 1 : 0;
+      s.spin.add(m); s.hover.push(m);
+      return m;
+    });
+    s.update = (t, dt, lt) => {
+      cards.forEach((m, k) => {
+        const k2 = reduce ? 1 : ease((lt - 0.3 - k * 0.1) / 0.7);
+        const hi = m.userData.hi;
+        m.position.set(m.userData.x, hi * 0.1 + (reduce ? 0 : Math.sin(t * 1.1 + k) * 0.04), (1 - k2) * -2 + hi * 0.25);
+        m.scale.setScalar((0.6 + 0.4 * k2) * (1 + hi * 0.04));
+        m.rotation.y = damp(m.rotation.y, P.x * 0.18, 4, dt);
+        m.rotation.x = damp(m.rotation.x, -P.y * 0.12, 4, dt);
+      });
+    };
+  }
+
+  // 12. Business model canvas: the nine blocks in their usual places
+  {
+    const s = station({ cy: 0, w: 3.3, h: 1.75 });
+    const board = new T.Group();
+    board.position.x = -0.45;
+    s.spin.add(board);
+    const CW = 1.12, G = 0.06, TH = 2.3, BT = 0.85, PPU = 360;
+    const W = 5 * CW + 4 * G, top = (TH + G + BT) / 2, half = (TH - G) / 2, bw = (W - G) / 2;
+    const colX = (c) => -W / 2 + CW / 2 + c * (CW + G);
+    const yFull = top - TH / 2, yUp = top - half / 2, yLow = top - TH + half / 2, yBot = top - TH - G - BT / 2;
+    const blocks = [
+      { t: 'Key partners', x: colX(0), y: yFull, w: CW, h: TH,
+        items: ['Diabetologists and GPs', 'Pharmacies', 'CNAM and mutuelles', 'Universities, for the clinical study', 'SMS operators'],
+        tip: '<b>Key partners</b>: diabetologists and GPs who prescribe it, pharmacies that hand out insulin, CNAM and private mutuelles who may pay for it, universities for the clinical study, and SMS operators.' },
+      { t: 'Key activities', x: colX(1), y: yUp, w: CW, h: half,
+        items: ['Clinical validation', 'Darija and OCR models', 'Doctor onboarding'],
+        tip: '<b>Key activities</b>: clinical validation with ethics and INPDP approval, keeping the Darija speech and fiche-reading models accurate, and onboarding doctors.' },
+      { t: 'Key resources', x: colX(1), y: yLow, w: CW, h: half,
+        items: ['Local AI stack', 'The care-circle app', 'Glucose rules and data'],
+        tip: '<b>Key resources</b>: the local AI stack (fiche OCR, Darija speech to text, risk model), the care-circle app, the glucose rules and the test data.' },
+      { t: 'Value proposition', x: colX(2), y: yFull, w: CW, h: TH, bg: '#e1f2e8', accent: '#2f5d46',
+        items: ['Patient: one screen in her language', 'Family: alerts they can act on', 'Doctor: a summary where every line names its log', 'Data stays in Tunisia'],
+        tip: '<b>Value proposition</b>: for Fatma, one daily screen in her language. For Nour, alerts she can act on. For Dr. Trabelsi, a summary where every line names its log. The data stays in Tunisia.' },
+      { t: 'Relationships', x: colX(3), y: yUp, w: CW, h: half,
+        items: ['Set up at the visit', 'Family invite', 'Help in Darija'],
+        tip: '<b>Customer relationships</b>: the app is set up during the visit, the family is invited from her phone, and help is given in Darija.' },
+      { t: 'Channels', x: colX(3), y: yLow, w: CW, h: half,
+        items: ['The doctor prescribes it', 'Pharmacy, at insulin pickup', 'Family groups online'],
+        tip: '<b>Channels</b>: the doctor prescribes it at the visit, pharmacies mention it when insulin is picked up, and families find it in online groups.' },
+      { t: 'Customer segments', x: colX(4), y: yFull, w: CW, h: TH,
+        items: ['Older adults on insulin: users', 'Their adult children: payers', 'Private doctors', 'Clinics and insurers, later'],
+        tip: '<b>Customer segments</b>: older adults with type 2 diabetes on insulin use it. Their adult children and their doctors pay. Clinics and insurers come later.' },
+      { t: 'Cost structure', x: -W / 2 + bw / 2, y: yBot, w: bw, h: BT, cols: 2, accent: '#4f6157',
+        items: ['Team', 'Clinical study and INPDP approval', 'Servers in Tunisia', 'SMS', 'Pen-cap hardware, later'],
+        tip: '<b>Costs</b>: the team, the clinical study and INPDP approval, servers hosted in Tunisia, SMS, and pen-cap hardware once it is built.' },
+      { t: 'Revenue streams', x: W / 2 - bw / 2, y: yBot, w: bw, h: BT, cols: 2, accent: '#d99a2b',
+        items: ['Famille: 15 TND a month', 'Cabinet: 79 TND per doctor a month', 'Clinique: per patient a year', 'Year-3 goal: about 0.8M TND'],
+        tip: '<b>Revenue</b>: Famille 150 TND a year × 5,000 families = 750,000 TND. Cabinet 79 TND × 12 months × 60 doctors = 56,880 TND. About 0.8 million TND a year by year 3: a goal, not a result.' },
+    ];
+    const side = std(0xe4eee8, { roughness: 0.5 });
+    const meshes = blocks.map((b) => {
+      const accent = b.accent || '#3f8f7a';
+      const face = tex(Math.round(b.w * PPU), Math.round(b.h * PPU), (g, w, h) => {
+        g.fillStyle = b.bg || '#ffffff'; g.fillRect(0, 0, w, h);
+        g.fillStyle = accent; g.fillRect(0, 0, w, 8);
+        g.fillStyle = '#1f3f30'; g.font = `800 30px ${HEAD}`;
+        const y0 = wrap(g, b.t, 24, 52, w - 48, 36) + 8;
+        g.font = `400 29px ${FONT}`;
+        const nc = b.cols || 1, colW = (w - 48) / nc, per = Math.ceil(b.items.length / nc);
+        const ys = new Array(nc).fill(y0);
+        b.items.forEach((it, j) => {
+          const c = Math.floor(j / per), x = 24 + c * colW;
+          g.beginPath(); g.arc(x + 7, ys[c] - 9, 5, 0, Math.PI * 2); g.fillStyle = accent; g.fill();
+          g.fillStyle = '#17211b';
+          ys[c] = wrap(g, it, x + 22, ys[c], colW - 34, 35) + 10;
+        });
+      });
+      const m = new T.Mesh(new T.BoxGeometry(b.w, b.h, 0.05), [side, side, side, side, flat(0xffffff, { map: face }), side]);
+      m.position.set(b.x, b.y, 0);
+      m.userData.tip = b.tip;
+      board.add(m); s.hover.push(m);
+      return m;
+    });
+    s.update = (t, dt, lt) => {
+      meshes.forEach((m, j) => {
+        const k2 = reduce ? 1 : ease((lt - 0.3 - j * 0.09) / 0.6);
+        m.rotation.y = (1 - k2) * -1.3;
+        m.position.z = (1 - k2) * -1.2;
+      });
+      board.rotation.y = damp(board.rotation.y, P.x * 0.12, 4, dt);
+      board.rotation.x = damp(board.rotation.x, -P.y * 0.08, 4, dt);
+    };
+  }
+
+  // 13. Close: the mascot again
   {
     const s = station({ cy: 0, w: 2.9, h: 2.0 });
     const pill = makePill();

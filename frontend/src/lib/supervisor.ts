@@ -1,3 +1,4 @@
+import { asrBase } from '../speech'
 /**
  * Safety supervisor for the AI parts. Plain code, not an AI agent: every check is a fixed
  * rule that gives the same answer every time, so it cannot fail the way the parts it watches can.
@@ -107,8 +108,9 @@ export function modelProblems(m: typeof MODEL = MODEL): string[] {
 
 async function speechHealth(): Promise<Status> {
   try {
-    const res = await fetch('/asr/health', { signal: AbortSignal.timeout(2000) })
-    if (!res.ok) throw new Error(String(res.status))
+    const res = await fetch(`${asrBase()}/health`, { signal: AbortSignal.timeout(4000) })
+    // The hosted app answers any path with its own page, so check for the service's JSON.
+    if (!res.ok || !(await res.json().catch(() => null))?.ok) throw new Error(String(res.status))
     speechBreaker.ok()
     return { part: 'speech', health: 'ok', note: 'Tunisian speech to text runs on this computer.' }
   } catch {
