@@ -46,6 +46,8 @@ The same app runs in a desktop browser and installs on a phone's home screen (it
 
 Two limits of a plain `http://` address on a phone: the browser blocks the microphone (type the question instead), and it offers "Add to home screen" only as a shortcut. The full install (own window, opens without a connection) and the microphone need `https://`, for example once the built app (`npm run build`, folder `frontend/dist`) is hosted. The installed app caches only its own code, never patient data.
 
+The opening check-in reads text with voices installed on the device. Arabic audio needs an Arabic text-to-speech voice installed in the device settings; if none is available, the text stays visible. Speech is local and can be muted from the check-in.
+
 Already cloned? `git pull origin ui-design`, then `npm install` again if `package.json` changed.
 
 ## Demo path (4 to 5 minutes)

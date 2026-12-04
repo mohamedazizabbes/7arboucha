@@ -59,11 +59,33 @@ export async function transcribe(wav: Blob): Promise<string> {
 
 /* ---------- text to speech: the browser's own voice ---------- */
 
-const VOICE: Record<Lang, string> = { en: 'en-GB', fr: 'fr-FR', ar: 'ar-TN' }
+const VOICE: Record<Lang, string> = { en: 'en-GB', fr: 'fr-FR', ar: 'ar-SA' }
+
+export function selectSpeechVoice(lang: Lang, voices: readonly SpeechSynthesisVoice[]) {
+  const matches = voices.filter((voice) => voice.lang.toLowerCase().startsWith(lang))
+  if (lang === 'ar') {
+    return matches.find((voice) => voice.lang.toLowerCase().startsWith('ar-sa')) ?? matches[0]
+  }
+  return matches[0]
+}
+
+export function useSpeechVoiceAvailable(lang: Lang) {
+  const [, setRevision] = useState(0)
+
+  useEffect(() => {
+    const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
+    if (!synth) return
+    const update = () => setRevision((revision) => revision + 1)
+    synth.addEventListener('voiceschanged', update)
+    return () => synth.removeEventListener('voiceschanged', update)
+  }, [])
+
+  const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
+  return Boolean(selectSpeechVoice(lang, synth?.getVoices() ?? []))
+}
 
 /**
- * Reads the line aloud when the browser has a voice for the language; otherwise
- * `speaking` is still true for about as long as the line takes to read, so the pill's mouth moves.
+ * Reads the line aloud when the browser has a voice for the language.
  */
 export function useSpeech(text: string, lang: Lang, on: boolean) {
   const [speaking, setSpeaking] = useState(false)
@@ -71,28 +93,36 @@ export function useSpeech(text: string, lang: Lang, on: boolean) {
     if (!text) return
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
     synth?.cancel()
-    const voices = synth?.getVoices() ?? []
-    // Tunisian voice first when the device has one (Edge on Windows can offer ar-TN), then any voice for the language.
-    const voice =
-      (lang === 'ar' ? voices.find((v) => v.lang.toLowerCase() === 'ar-tn') : undefined) ??
-      voices.find((v) => v.lang.toLowerCase().startsWith(lang))
-    const timers: number[] = []
-    if (on && synth && (voice || voices.length === 0)) {
+    let cancelled = false
+    let waitingForVoices = false
+    const speak = () => {
+      if (cancelled || !on || !synth) return
+      const voices = synth.getVoices()
+      const voice = selectSpeechVoice(lang, voices)
+      if (!voice) return
       const u = new SpeechSynthesisUtterance(text)
-      u.lang = voice?.lang ?? VOICE[lang]
-      if (voice) u.voice = voice
+      u.lang = voice.lang || VOICE[lang]
+      u.voice = voice
       u.rate = 0.9
       u.onstart = () => setSpeaking(true)
       u.onend = () => setSpeaking(false)
       u.onerror = () => setSpeaking(false)
       synth.speak(u)
-    } else {
-      timers.push(window.setTimeout(() => setSpeaking(true), 0))
-      timers.push(window.setTimeout(() => setSpeaking(false), Math.min(6000, 600 + text.length * 55)))
     }
+
+    if (on && synth) {
+      if (synth.getVoices().length === 0) {
+        waitingForVoices = true
+        synth.addEventListener('voiceschanged', speak, { once: true })
+      } else {
+        speak()
+      }
+    }
+
     return () => {
+      cancelled = true
+      if (waitingForVoices) synth?.removeEventListener('voiceschanged', speak)
       synth?.cancel()
-      timers.forEach((id) => window.clearTimeout(id))
       setSpeaking(false)
     }
   }, [text, lang, on])

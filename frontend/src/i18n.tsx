@@ -313,7 +313,13 @@ const STR = {
   'tip.injections': { en: 'The Insulin tab shows where to inject tonight.', fr: 'L’onglet Insuline montre où piquer ce soir.', ar: 'صفحة الأنسولين تبيّن أين تحقنين الليلة.' },
   notNow: { en: 'Not now', fr: 'Pas maintenant', ar: 'ليس الآن' },
   seeDay: { en: 'See my day', fr: 'Voir ma journée', ar: 'عرض يومي' },
-  readAloud: { en: 'Read aloud', fr: 'Lecture à voix haute', ar: 'القراءة بصوت' },
+  muteVoice: { en: 'Mute voice', fr: 'Couper la voix', ar: 'إيقاف الصوت' },
+  unmuteVoice: { en: 'Turn voice on', fr: 'Activer la voix', ar: 'تشغيل الصوت' },
+  voiceUnavailable: {
+    en: 'No voice for this language is installed on this device. The text stays on screen.',
+    fr: 'Aucune voix pour cette langue n’est installée sur cet appareil. Le texte reste affiché.',
+    ar: 'لا يوجد صوت لهذه اللغة على هذا الجهاز. سيبقى النص ظاهرا على الشاشة.',
+  },
 } satisfies Record<string, Entry>
 
 export type Key = keyof typeof STR
