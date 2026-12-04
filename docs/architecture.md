@@ -5,7 +5,7 @@ Everything runs on one laptop. The phone and the doctor's browser load the same 
 ```mermaid
 flowchart LR
   subgraph Browser["Web app (React, installable on a phone)"]
-    P["Patient phone<br/>Today · Insulin · Meal · Ask"]
+    P["Patient phone<br/>Today · Insulin · Ask"]
     F["Family phone<br/>alerts · emergency card"]
     D["Doctor dashboard<br/>alerts · risk · record scan · AI checks"]
     S[("Shared store<br/>fictional demo data")]
@@ -48,7 +48,7 @@ flowchart LR
 
 ## Simulated in this version
 
-Pen-cap events (button), CGM stream, meal photo analysis, heart rate variability stress, SMS. All patients are fictional. There is no server database yet: the store lives in the browser.
+Pen-cap events (button), CGM stream, heart rate variability stress, SMS. All patients are fictional. There is no server database yet: the store lives in the browser.
 
 ## Versions
 

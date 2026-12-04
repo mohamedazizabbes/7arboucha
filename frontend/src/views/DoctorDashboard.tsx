@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 import { Search } from 'lucide-react'
-import { APPOINTMENT_DAY, APPOINTMENTS, MEAL_DEMO, PATIENTS, PORTION, TODAY, WEEK, ZONES } from '../data/mock'
-import type { DoseStatus, Patient, Portion, Review, ZoneId } from '../data/mock'
+import { APPOINTMENT_DAY, APPOINTMENTS, PATIENTS, TODAY, WEEK, ZONES } from '../data/mock'
+import type { DoseStatus, Patient, Review, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { AdherenceGrid } from '../components/AdherenceGrid'
 import { CgmCard, cgmTrend } from '../components/CgmCard'
@@ -47,7 +47,6 @@ function summary(
   sites: Record<ZoneId, number>,
   questions: string[],
   reading: Reading | null,
-  meal: Portion | null,
   risks: Risk[],
   checks: { done: number; planned: number } | null,
   mood: string | null = null,
@@ -108,15 +107,6 @@ function summary(
       text: tr('{zone} used for {a} of {b} injections. Consider examining that zone.', { zone: tr(ZONES.find((z) => z.id === top)!.label), a: sites[top], b: total }),
       src: tr('Pen cap and site log'),
     })
-  if (meal) {
-    const k = PORTION[meal]
-    const carbs = Math.round((MEAL_DEMO.items.reduce((a, i) => a + i.carbs, 0) * k) / 5) * 5
-    const na = Math.round((MEAL_DEMO.items.reduce((a, i) => a + i.sodium, 0) * k) / 50) * 50
-    items.push({
-      text: tr('Dinner photo at {t}: about {c} g carbs and {na} mg sodium, portion confirmed by her.', { t: MEAL_DEMO.time, c: carbs, na }),
-      src: tr('Meal log (simulated)'),
-    })
-  }
   if (p.id === 'fatma' && questions.some((q) => q.startsWith('Wed') && q.includes('no dose given')))
     items.push({ text: tr('She asked whether to raise her insulin. The assistant gave the care plan and no dose.'), src: tr('Question log') })
   if (p.review === 'watch')
@@ -299,7 +289,7 @@ export function DoctorDashboard() {
             <Card>
               <h3 className="mb-3 font-semibold">{tr('Pre-visit summary')}</h3>
               <ol className="flex list-decimal flex-col gap-2.5 ps-5 text-sm leading-relaxed">
-                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null, p.id === 'fatma' ? moodInsight(st.moods) : null, p.id === 'fatma' ? st.predictions : [], tr).map((s) => (
+                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null, p.id === 'fatma' ? moodInsight(st.moods) : null, p.id === 'fatma' ? st.predictions : [], tr).map((s) => (
                   <li key={s.text}>
                     {s.text} <span className="text-xs text-teal">{s.src}</span>
                   </li>

@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { Check, Home, Mic, Syringe, UtensilsCrossed } from 'lucide-react'
+import { Check, Home, Mic, Syringe } from 'lucide-react'
 import { PATIENTS } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { validReading } from '../lib/supervisor'
 import { BodyMap } from '../components/BodyMap'
-import { MealTab } from '../components/MealTab'
 import { MoodCheckIn } from '../components/MoodCheckIn'
 import { AskTab } from '../components/AskTab'
 import { PhoneFrame } from '../components/PhoneFrame'
@@ -17,7 +16,6 @@ const fatma = PATIENTS[0]
 const TABS = [
   { id: 'today', icon: Home },
   { id: 'insulin', icon: Syringe },
-  { id: 'meal', icon: UtensilsCrossed },
   { id: 'ask', icon: Mic },
 ] as const
 const taperNow = fatma.taper?.findIndex((t) => t.now) ?? -1
@@ -303,7 +301,6 @@ export function PatientApp() {
         </Card>
           </>
         )}
-        {tab === 'meal' && <MealTab />}
         {tab === 'ask' && <AskTab />}
       </div>
     </PhoneFrame>

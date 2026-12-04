@@ -46,7 +46,6 @@ Due Friday 4 December 2026, 22:00 (Tunisia, UTC+1). All patients in this project
 | Paper record into the app | Real OCR on a synthetic fiche: French 13 of 14 fields exact; 25 to 65 s for a new photo on the laptop GPU, 13 s for the same photo again; French and Arabic 10 of 14 exact, character error 12.6%. Every wrong Arabic or medicine value was sent to the doctor. Tests: `ocr/test_server.py` | Partial: synthetic fiches only, no real handwriting tested |
 | Darija voice input | Local speech to text, "I heard: ..." confirmation before anything is asked; 15 s sample in 2.3 s on CPU | Partial: reported word error 16 to 38% |
 | Clinician-ready summary | Pre-visit summary, each line with its source log, marked "Drafted automatically from the logs. Check before use." | Met (rules, not AI) |
-| Meal: carbs and sodium first | Photo, portion confirmed by the patient, carbs and sodium before calories | **Simulated** |
 | Family role and emergency card | Family sees alerts she can act on, "I saw her take them", "Call her"; a patient-approved emergency card with SAMU 190 | Met (fictional data) |
 | Mood and burden | Daily check-in; Tired or Down 4 of 6 days goes to the doctor as "worth asking about at the visit", not a diagnosis | Met |
 
@@ -72,7 +71,7 @@ Due Friday 4 December 2026, 22:00 (Tunisia, UTC+1). All patients in this project
 
 | Field | |
 |---|---|
-| Project status | Software. **Works:** the three views, glucose rules, record-based answers, real OCR, Darija speech to text, trained risk model, safety supervisor, installable phone app, 60 tests. **Simulated:** pen cap, CGM stream, meal analysis, HRV stress, SMS. **Not built:** server database, pen-cap firmware, multi-doctor portal, symptom log. |
+| Project status | Software. **Works:** the three views, glucose rules, record-based answers, real OCR, Darija speech to text, trained risk model, safety supervisor, installable phone app, 60 tests. **Simulated:** pen cap, CGM stream, HRV stress, SMS. Meal photo analysis was dropped. **Not built:** server database, pen-cap firmware, multi-doctor portal, symptom log. |
 | GitHub repository | https://github.com/mohamedazizabbes/7arboucha, branch `ui-design` **[check that the jury can open it]** |
 | Pitch | `docs/pitch.html` in the repository: open it in a browser, works offline. Arrow keys or swipe to move, drag to turn a model **[or add a video link]** |
 | Architecture | `docs/architecture.md` in the repository |
