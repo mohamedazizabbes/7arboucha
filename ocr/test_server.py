@@ -2,8 +2,13 @@
 import json
 import math
 import sys
+import time
+import urllib.error
+import urllib.request
 import unittest
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import server  # noqa: E402
@@ -61,3 +66,78 @@ class ArabicTest(unittest.TestCase):
 
     def test_latin_text_is_unchanged(self):
         self.assertEqual(server.strip_marks("Lantus 18 UI à 21h"), "Lantus 18 UI à 21h")
+
+
+class MobileSessionTest(unittest.TestCase):
+    def tearDown(self):
+        with server.MOBILE_SESSIONS_LOCK:
+            server.MOBILE_SESSIONS.clear()
+
+    def test_mobile_scan_session_starts_waiting_and_can_be_deleted(self):
+        session_id = server.create_mobile_session()
+        self.assertEqual(server.mobile_session_state(session_id)["status"], "waiting")
+        server.delete_mobile_session(session_id)
+        self.assertIsNone(server.mobile_session_state(session_id))
+
+    def test_expired_mobile_scan_session_is_not_available(self):
+        session_id = server.create_mobile_session()
+        with server.MOBILE_SESSIONS_LOCK:
+            server.MOBILE_SESSIONS[session_id]["expires"] = 0
+        self.assertIsNone(server.mobile_session_state(session_id))
+
+
+class MobileScanApiTest(unittest.TestCase):
+    def setUp(self):
+        self.original_scan = server.scan
+        server.scan = lambda image, backend: {
+            "backend": backend,
+            "model": "test-model",
+            "ms": 10,
+            "confidence": "test",
+            "fields": [],
+        }
+        with server.MOBILE_SESSIONS_LOCK:
+            server.MOBILE_SESSIONS.clear()
+        self.http = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.thread = Thread(target=self.http.serve_forever)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.http.server_port}"
+
+    def tearDown(self):
+        self.http.shutdown()
+        self.thread.join()
+        self.http.server_close()
+        server.scan = self.original_scan
+        with server.MOBILE_SESSIONS_LOCK:
+            server.MOBILE_SESSIONS.clear()
+
+    def test_phone_upload_is_processed_once_and_available_to_computer(self):
+        create = urllib.request.Request(f"{self.base}/mobile-session", method="POST")
+        with urllib.request.urlopen(create) as response:
+            session_id = json.loads(response.read())["sessionId"]
+
+        photo = b"\xff\xd8\xfftest-photo"
+        upload = urllib.request.Request(
+            f"{self.base}/mobile-session/{session_id}/photo",
+            data=photo,
+            headers={"Content-Type": "image/jpeg"},
+            method="POST",
+        )
+        with urllib.request.urlopen(upload) as response:
+            self.assertEqual(response.status, 202)
+
+        deadline = time.time() + 2
+        state = None
+        while time.time() < deadline:
+            with urllib.request.urlopen(f"{self.base}/mobile-session/{session_id}") as response:
+                state = json.loads(response.read())
+            if state["status"] == "ready":
+                break
+            time.sleep(0.01)
+        self.assertEqual(state["status"], "ready")
+        self.assertEqual(state["result"]["backend"], "ollama")
+        self.assertTrue(state["result"]["image"].startswith("data:image/jpeg;base64,"))
+
+        with self.assertRaises(urllib.error.HTTPError) as conflict:
+            urllib.request.urlopen(upload)
+        self.assertEqual(conflict.exception.code, 409)

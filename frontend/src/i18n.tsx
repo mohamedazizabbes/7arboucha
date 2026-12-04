@@ -320,6 +320,21 @@ const STR = {
     fr: 'Aucune voix pour cette langue n’est installée sur cet appareil. Le texte reste affiché.',
     ar: 'لا يوجد صوت لهذه اللغة على هذا الجهاز. سيبقى النص ظاهرا على الشاشة.',
   },
+  'mobileScan.title': { en: 'Scan the paper record', fr: 'Photographiez le dossier papier', ar: 'صوّر الملف الورقي' },
+  'mobileScan.instruction': {
+    en: 'Place the full page in good light, keep it flat, and take one clear photo.',
+    fr: 'Placez toute la page sous une bonne lumière, à plat, puis prenez une photo nette.',
+    ar: 'ضع الصفحة كاملة في إضاءة جيدة وعلى سطح مستوٍ، ثم التقط صورة واضحة.',
+  },
+  'mobileScan.takePhoto': { en: 'Take a photo', fr: 'Prendre une photo', ar: 'التقط صورة' },
+  'mobileScan.retake': { en: 'Retake photo', fr: 'Reprendre la photo', ar: 'أعد التصوير' },
+  'mobileScan.send': { en: 'Send to the doctor’s computer', fr: 'Envoyer à l’ordinateur du médecin', ar: 'أرسل إلى حاسوب الطبيب' },
+  'mobileScan.uploading': { en: 'Sending photo to the clinic computer…', fr: 'Envoi de la photo à l’ordinateur du cabinet…', ar: 'جارٍ إرسال الصورة إلى حاسوب العيادة…' },
+  'mobileScan.processing': { en: 'Photo received. The computer is reading it. Keep this page open.', fr: 'Photo reçue. L’ordinateur la lit. Gardez cette page ouverte.', ar: 'وصلت الصورة. الحاسوب يقرأها. أبقِ هذه الصفحة مفتوحة.' },
+  'mobileScan.done': { en: 'Done. The doctor can review the scan on the computer.', fr: 'Terminé. Le médecin peut vérifier le dossier sur l’ordinateur.', ar: 'تم. يمكن للطبيب مراجعة الصورة على الحاسوب.' },
+  'mobileScan.expired': { en: 'This scan link expired. Ask the doctor to show a new QR code.', fr: 'Ce lien a expiré. Demandez au médecin d’afficher un nouveau code QR.', ar: 'انتهت صلاحية الرابط. اطلب من الطبيب عرض رمز QR جديد.' },
+  'mobileScan.checking': { en: 'Connecting to the doctor’s computer…', fr: 'Connexion à l’ordinateur du médecin…', ar: 'جارٍ الاتصال بحاسوب الطبيب…' },
+  'mobileScan.connection': { en: 'Cannot reach the computer. Check the Wi-Fi connection; this page will keep trying.', fr: 'Ordinateur inaccessible. Vérifiez le Wi-Fi ; cette page réessaiera.', ar: 'تعذر الاتصال بالحاسوب. تحقق من شبكة Wi-Fi؛ ستعيد الصفحة المحاولة.' },
 } satisfies Record<string, Entry>
 
 export type Key = keyof typeof STR

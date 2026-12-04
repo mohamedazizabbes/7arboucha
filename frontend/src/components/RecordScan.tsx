@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
-import { Camera } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Camera, QrCode } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
 import { useStore } from '../state/store'
 import { buildGraph, FICHE, fromOcr, NEEDS_CHECK, PATIENT_NODE, toObsidian } from '../rules/record'
 import type { FieldRead, FieldState, ScanInfo } from '../rules/record'
-import { ocrHealth, scanPhoto } from '../lib/ocr'
+import { createMobileScan, deleteMobileScan, mobileScanState, ocrHealth, scanPhoto } from '../lib/ocr'
 import type { Backend, OcrHealth } from '../lib/ocr'
 import { logIncident } from '../lib/supervisor'
 import { zip } from '../lib/zip'
@@ -154,26 +155,73 @@ function Graph() {
 
 const WHERE: Record<Backend, string> = { ollama: 'on this computer', openrouter: 'in the cloud' }
 
-/** Before a scan: photograph the fiche, choose where it is read, or use the sample. */
+/** The doctor starts a phone scan on the computer, then reviews its OCR result here. */
 function StartScan() {
   const st = useStore()
   const [health, setHealth] = useState<OcrHealth | null | undefined>(undefined)
-  const [backend, setBackend] = useState<Backend>('ollama')
   const [busy, setBusy] = useState(false)
   const [secs, setSecs] = useState(0)
   const [error, setError] = useState('')
+  const [sessionId, setSessionId] = useState('')
+  const [qrError, setQrError] = useState('')
+  const [mobileStatus, setMobileStatus] = useState<'waiting' | 'processing'>('waiting')
+  const loadScanRef = useRef(st.loadScan)
+  useEffect(() => {
+    loadScanRef.current = st.loadScan
+  }, [st.loadScan])
 
   useEffect(() => {
-    void ocrHealth().then((h) => {
-      setHealth(h)
-      if (h && !h.backends.ollama.ok && h.backends.openrouter.ok) setBackend('openrouter')
-    })
+    void ocrHealth().then(setHealth)
   }, [])
   useEffect(() => {
     if (!busy) return
     const id = window.setInterval(() => setSecs((s) => s + 1), 1000)
     return () => window.clearInterval(id)
   }, [busy])
+  useEffect(() => {
+    if (!sessionId) return
+    let active = true
+    let requestPending = false
+    const poll = async () => {
+      if (requestPending) return
+      requestPending = true
+      try {
+        const state = await mobileScanState(sessionId)
+        if (!active) return
+        if (state.status === 'processing') setMobileStatus('processing')
+        if (state.status === 'failed') {
+          setQrError(state.error ?? 'The photo could not be read. Start a new scan.')
+          void deleteMobileScan(sessionId)
+          setSessionId('')
+          return
+        }
+        if (state.status === 'ready' && state.result) {
+          const result = state.result
+          loadScanRef.current(fromOcr(result.fields), {
+            backend: result.backend,
+            model: result.model,
+            ms: result.ms,
+            image: result.image,
+          })
+          await deleteMobileScan(sessionId)
+          if (active) setSessionId('')
+        }
+      } catch (e) {
+        if (!active) return
+        const message = e instanceof Error ? e.message : 'The phone scan could not be reached.'
+        setQrError(message.includes('expired') ? message : 'Cannot reach the OCR computer. Check that it is still running and both devices are on the same Wi-Fi.')
+        if (message.includes('expired')) setSessionId('')
+      } finally {
+        requestPending = false
+      }
+    }
+    void poll()
+    const timer = window.setInterval(() => void poll(), 1500)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [sessionId])
 
   const read = async (file: File | undefined) => {
     if (!file) return
@@ -181,7 +229,7 @@ function StartScan() {
     setSecs(0)
     setBusy(true)
     try {
-      const r = await scanPhoto(file, backend)
+      const r = await scanPhoto(file, 'ollama')
       st.loadScan(fromOcr(r.fields), { backend: r.backend, model: r.model, ms: r.ms, image: URL.createObjectURL(file) })
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'The OCR failed.'
@@ -191,54 +239,84 @@ function StartScan() {
     setBusy(false)
   }
 
-  const option = (b: Backend, label: string) => {
-    const info = health?.backends[b]
-    return (
-      <label className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-sm ${backend === b ? 'border-forest bg-mint/40' : 'border-line'} ${info?.ok ? '' : 'opacity-60'}`}>
-        <input type="radio" name="ocr-backend" checked={backend === b} disabled={!info?.ok} onChange={() => setBackend(b)} className="mt-1" />
-        <span>
-          <span className="block font-semibold">{label}</span>
-          <span className="block text-muted">{info ? `${info.model}, ${info.note}` : health === null ? 'OCR service not running' : 'Checking…'}</span>
-        </span>
-      </label>
-    )
+  const startPhoneScan = async () => {
+    setQrError('')
+    try {
+      const id = await createMobileScan()
+      setMobileStatus('waiting')
+      setSessionId(id)
+    } catch (e) {
+      setQrError(e instanceof Error ? e.message : 'Could not start a phone scan.')
+    }
   }
 
-  const ready = Boolean(health?.backends[backend]?.ok) && !busy
+  const cancelPhoneScan = () => {
+    if (sessionId) void deleteMobileScan(sessionId)
+    setSessionId('')
+  }
+  const ready = Boolean(health?.backends.ollama.ok) && !busy
+  const phoneUrl = sessionId
+    ? (() => {
+        const url = new URL(`/scan/${sessionId}`, window.location.origin)
+        if (import.meta.env.DEV && import.meta.env.VITE_LAN_HOST) url.hostname = import.meta.env.VITE_LAN_HOST
+        return url.toString()
+      })()
+    : ''
+
   return (
     <Card>
       <h3 className="font-semibold">Paper record</h3>
-      <p className="mt-2 text-sm text-muted">Not scanned. The app cannot answer her questions about her treatment until you scan and check it.</p>
-      <fieldset className="mt-3 grid gap-2 sm:grid-cols-2" disabled={busy}>
-        <legend className="sr-only">Where the photo is read</legend>
-        {option('ollama', 'This computer')}
-        {option('openrouter', 'Cloud, test fiches only')}
-      </fieldset>
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <label
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold focus-within:outline-2 focus-within:outline-forest ${ready ? 'cursor-pointer bg-forest text-white' : 'bg-line text-muted'}`}
-        >
-          <Camera size={18} aria-hidden />
-          {busy ? `Reading ${WHERE[backend]}, ${secs} s` : 'Photograph the fiche'}
-          <input
-            type="file"
-            accept="image/jpeg,image/png"
-            capture="environment"
-            className="sr-only"
+      <p className="mt-2 text-sm text-muted">Photos stay on this clinic’s Wi-Fi. Review every field before saving.</p>
+      {!sessionId && (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => void startPhoneScan()}
             disabled={!ready}
-            onChange={(e) => {
-              void read(e.target.files?.[0])
-              e.target.value = ''
-            }}
-          />
-        </label>
-        <button onClick={st.scanRecord} disabled={busy} className="rounded-xl border-2 border-forest px-4 py-2 text-sm font-semibold text-forest disabled:opacity-50">
-          Use the sample scan
-        </button>
-      </div>
+            className="inline-flex items-center gap-2 rounded-xl bg-forest px-4 py-3 text-sm font-semibold text-white disabled:bg-line disabled:text-muted"
+          >
+            <QrCode size={18} aria-hidden />
+            Scan with phone
+          </button>
+          <label
+            className={`inline-flex items-center gap-2 rounded-xl border-2 border-forest px-4 py-2.5 text-sm font-semibold text-forest focus-within:outline-2 focus-within:outline-forest ${ready ? 'cursor-pointer' : 'opacity-50'}`}
+          >
+            <Camera size={18} aria-hidden />
+            {busy ? `Reading on this computer, ${secs} s` : 'Choose photo on this computer'}
+            <input
+              type="file"
+              accept="image/jpeg,image/png"
+              className="sr-only"
+              disabled={!ready}
+              onChange={(e) => {
+                void read(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+          </label>
+          <button onClick={st.scanRecord} disabled={busy} className="rounded-xl border border-line px-4 py-2.5 text-sm text-muted disabled:opacity-50">
+            Use sample scan
+          </button>
+        </div>
+      )}
+      {sessionId && (
+        <div className="mt-4 flex flex-wrap items-center gap-5 rounded-2xl bg-page p-4">
+          <QRCodeSVG value={phoneUrl} size={190} level="M" marginSize={2} aria-label="QR code to open the phone fiche scanner" />
+          <div className="min-w-52 flex-1">
+            <p className="font-semibold">Scan this code with the patient’s phone</p>
+            <p className="mt-1 text-sm text-muted">Same Wi-Fi. Expires after 15 minutes.</p>
+            <p role="status" className="mt-3 text-sm font-semibold text-forest">
+              {mobileStatus === 'waiting' ? 'Waiting for the phone…' : 'Photo received. Reading it on this computer…'}
+            </p>
+            <button onClick={cancelPhoneScan} className="mt-3 rounded-xl border border-line px-4 py-2 text-sm text-muted">
+              Cancel scan
+            </button>
+          </div>
+        </div>
+      )}
       <p aria-live="polite" className="mt-2 text-sm">
-        {error && <span className="text-alert">{error} You can use the sample scan instead.</span>}
-        {!error && health === null && <span className="text-muted">Start the OCR with: python ocr/server.py</span>}
+        {(error || qrError) && <span className="text-alert">{error || qrError}</span>}
+        {!error && !qrError && !health && <span className="text-muted">{health === null ? 'OCR service is not running. Start it with: python ocr/server.py' : 'Checking scanner…'}</span>}
+        {!error && !qrError && health && !health.backends.ollama.ok && <span className="text-muted">Local OCR is unavailable. Check that Ollama is running with the fiche model.</span>}
       </p>
     </Card>
   )
