@@ -6,6 +6,7 @@ import { Mascot } from './components/Mascot'
 import { PatientApp } from './views/PatientApp'
 import { FamilyApp } from './views/FamilyApp'
 import { DoctorDashboard } from './views/DoctorDashboard'
+import { DOCTORS } from './data/mock'
 import { LangProvider, LangSwitch, useLang, type Key } from './i18n'
 import { MobileFicheScan } from './components/MobileFicheScan'
 import { setOcrBase } from './lib/ocr'
@@ -54,6 +55,10 @@ function Shell() {
               <span className="rounded-full bg-mint px-3 py-1 text-xs font-semibold text-forest">
                 {t(`role.${profile.role}`)}
                 {profile.detail ? ` · ${t(profile.detail as Key)}` : ''}
+                {profile.age ? ` · ${t('years', { n: profile.age })}` : ''}
+                {profile.role === 'patient' && profile.doctorId
+                  ? ` · ${t('yourDoctor')}: ${DOCTORS.find((d) => d.id === profile.doctorId)?.name ?? ''}`
+                  : ''}
               </span>
               <button
                 type="button"
@@ -73,7 +78,7 @@ function Shell() {
           )}
           {role === 'doctor' && (
             <div dir={dir}>
-              <DoctorDashboard />
+              <DoctorDashboard doctorId={profile.doctorId} doctorName={profile.name} />
             </div>
           )}
         </div>

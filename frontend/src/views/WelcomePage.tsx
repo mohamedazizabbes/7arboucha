@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Mascot } from '../components/Mascot'
+import { DOCTORS } from '../data/mock'
 import type { Profile, Role } from '../roles'
 import { LangSwitch, useLang, type Key } from '../i18n'
 
@@ -11,7 +12,6 @@ interface WelcomePageProps {
 
 const DETAILS: Partial<Record<Role, { label: Key; options: Key[] }>> = {
   family: { label: 'relation', options: ['rel.daughter', 'rel.spouse', 'rel.other'] },
-  doctor: { label: 'specialty', options: ['spec.endo', 'spec.gp', 'spec.nurse'] },
 }
 
 /** Opening screen: the visitor picks who they are, gives a name, then gets only that view. */
@@ -20,12 +20,24 @@ export function WelcomePage({ roles, onDone }: WelcomePageProps) {
   const [role, setRole] = useState<Role | null>(null)
   const [name, setName] = useState('')
   const [detail, setDetail] = useState<Key | ''>('')
+  const [age, setAge] = useState('')
+  const [doctorId, setDoctorId] = useState<string>(DOCTORS[0].id)
   const extra = role ? DETAILS[role] : undefined
+  const isDoctor = role === 'doctor'
+  const doc = DOCTORS.find((d) => d.id === doctorId) ?? DOCTORS[0]
+  const ready = isDoctor || (name.trim() !== '' && (role !== 'patient' || Number(age) > 0))
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!role || !name.trim()) return
-    onDone({ role, name: name.trim(), detail: extra ? detail || extra.options[0] : undefined })
+    if (!role || !ready) return
+    if (isDoctor) return onDone({ role, name: doc.name, detail: doc.specialty, doctorId: doc.id })
+    onDone({
+      role,
+      name: name.trim(),
+      detail: extra ? detail || extra.options[0] : undefined,
+      age: role === 'patient' ? Number(age) : undefined,
+      doctorId: role === 'patient' ? doc.id : undefined,
+    })
   }
 
   return (
@@ -63,11 +75,12 @@ export function WelcomePage({ roles, onDone }: WelcomePageProps) {
         ) : (
           <form onSubmit={submit} className="flex w-full max-w-md flex-col gap-4">
             <h1 className="text-3xl font-bold text-ink">{t(`role.${role}`)}</h1>
+            {!isDoctor && (
             <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
               {t('yourName')}
               <input
                 autoFocus
-                required
+                required={!isDoctor}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 maxLength={40}
@@ -75,6 +88,39 @@ export function WelcomePage({ roles, onDone }: WelcomePageProps) {
                 className="rounded-xl border-2 border-line px-4 py-3 text-lg font-normal focus:border-forest focus:outline-none"
               />
             </label>
+            )}
+            {role === 'patient' && (
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
+                {t('age')}
+                <input
+                  required
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={120}
+                  value={age}
+                  onChange={(e) => setAge(e.target.value)}
+                  className="w-32 rounded-xl border-2 border-line px-4 py-3 text-lg font-normal focus:border-forest focus:outline-none"
+                />
+              </label>
+            )}
+            {(role === 'patient' || isDoctor) && (
+              <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
+                {t(isDoctor ? 'whichDoctor' : 'yourDoctor')}
+                <select
+                  autoFocus={isDoctor}
+                  value={doctorId}
+                  onChange={(e) => setDoctorId(e.target.value)}
+                  className="rounded-xl border-2 border-line bg-white px-4 py-3 text-lg font-normal focus:border-forest focus:outline-none"
+                >
+                  {DOCTORS.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} · {t(d.specialty)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {extra && (
               <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">
                 {t(extra.label)}
@@ -102,7 +148,7 @@ export function WelcomePage({ roles, onDone }: WelcomePageProps) {
               </button>
               <button
                 type="submit"
-                disabled={!name.trim()}
+                disabled={!ready}
                 className="flex-1 rounded-2xl bg-forest px-5 py-3 text-lg font-semibold text-white disabled:opacity-40"
               >
                 {t('continue')}

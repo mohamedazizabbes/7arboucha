@@ -118,30 +118,31 @@ function summary(
   return items
 }
 
-export function DoctorDashboard() {
+export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; doctorName?: string } = {}) {
   const st = useStore()
   const tr = useTr()
   const { days } = useLang()
-  const [selectedId, setSelectedId] = useState('fatma')
+  const mine = doctorId ? PATIENTS.filter((x) => x.doctor === doctorId) : PATIENTS
+  const [selectedId, setSelectedId] = useState(mine[0]?.id ?? 'fatma')
   const [query, setQuery] = useState('')
-  const p = PATIENTS.find((x) => x.id === selectedId)!
+  const p = mine.find((x) => x.id === selectedId) ?? mine[0]
   const today = todayFor(p, st.today)
   const sites = p.id === 'fatma' ? st.sites : p.sites
   const hasInjections = Object.values(sites).some((v) => v > 0)
 
   // Live alerts belong to Fatma, the only patient with a live app in the demo.
-  const alerts = st.alerts.filter((a) => a.level !== 'info')
+  const alerts = mine.some((x) => x.id === 'fatma') ? st.alerts.filter((a) => a.level !== 'info') : []
   const topAlert = alerts.find((a) => a.level === 'high') ?? alerts[0]
   const status = (x: Patient) =>
     x.id === 'fatma' && topAlert
       ? { tone: topAlert.level === 'high' ? ('alert' as const) : ('warn' as const), text: tr(topAlert.title) }
       : { tone: reviewTone[x.review], text: tr(x.reviewReason) }
-  const rows = PATIENTS.filter((x) => x.name.toLowerCase().includes(query.toLowerCase()))
-  const needReview = PATIENTS.filter((x) => status(x).tone === 'alert').length // same rule as the status pills
+  const rows = mine.filter((x) => x.name.toLowerCase().includes(query.toLowerCase()))
+  const needReview = mine.filter((x) => status(x).tone === 'alert').length // same rule as the status pills
   const avgAdherence = Math.round(
-    PATIENTS.reduce((a, x) => a + adherence(x, todayFor(x, st.today)), 0) / PATIENTS.length,
+    mine.reduce((a, x) => a + adherence(x, todayFor(x, st.today)), 0) / mine.length,
   )
-  const highReadings = PATIENTS.reduce(
+  const highReadings = mine.reduce(
     (a, x) => a + x.glucose.evening.slice(-7).filter((v) => v > x.target.high).length,
     0,
   )
@@ -152,7 +153,7 @@ export function DoctorDashboard() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-muted">{tr('Wednesday 9 December, 21:30')}</p>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tr('Good evening, Dr. Trabelsi')}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tr('Good evening, {name}', { name: doctorName ?? 'Dr. Trabelsi' })}</h1>
           </div>
           <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm">
             <Search size={16} className="text-muted" aria-hidden />
@@ -170,7 +171,7 @@ export function DoctorDashboard() {
           <Card pad="p-3 sm:p-5">
             <div className="text-xs text-muted sm:text-sm">{tr('Need review')}</div>
             <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{needReview}</div>
-            <div className="text-xs text-muted sm:text-sm">{tr('of {n} patients', { n: PATIENTS.length })}</div>
+            <div className="text-xs text-muted sm:text-sm">{tr('of {n} patients', { n: mine.length })}</div>
           </Card>
           <Card pad="p-3 sm:p-5">
             <div className="text-xs text-muted sm:text-sm">{tr('Doses reported')}</div>
@@ -411,8 +412,8 @@ export function DoctorDashboard() {
         </div>
         <h3 className="mt-5 text-sm font-semibold">{tr('Tomorrow, Thursday {d}', { d: APPOINTMENT_DAY })}</h3>
         <ul className="mt-3 flex flex-col gap-3">
-          {APPOINTMENTS.map((a) => {
-            const x = PATIENTS.find((y) => y.id === a.patientId)!
+          {APPOINTMENTS.filter((a) => mine.some((y) => y.id === a.patientId)).map((a) => {
+            const x = mine.find((y) => y.id === a.patientId)!
             const sel = x.id === selectedId
             return (
               <li key={a.time} className="grid grid-cols-[44px_1fr] gap-2">

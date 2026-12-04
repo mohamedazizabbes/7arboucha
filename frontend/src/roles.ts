@@ -13,6 +13,10 @@ export interface Profile {
   name: string
   /** Family: relation key. Doctor: specialty key. */
   detail?: string
+  /** Patient only. */
+  age?: number
+  /** Patient: their doctor. Doctor: who they are. An id from DOCTORS. */
+  doctorId?: string
 }
 
 const KEY = 'profile'

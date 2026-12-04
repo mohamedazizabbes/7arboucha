@@ -17,6 +17,8 @@ export interface Patient {
   name: string
   initials: string
   age: number
+  /** Treating doctor, an id from DOCTORS. Only that doctor sees the patient. */
+  doctor: string
   conditions: string
   review: Review
   reviewReason: string
@@ -57,9 +59,16 @@ export const ZONES: { id: ZoneId; label: string; x: number; y: number; w: number
 
 export const ROTATION: ZoneId[] = ['bellyR', 'thighL', 'thighR', 'armR', 'armL', 'bellyL']
 
+/** Fictional doctors in the demo. A patient picks one; a doctor sees only their own patients. */
+export const DOCTORS = [
+  { id: 'trabelsi', name: 'Dr. Trabelsi', specialty: 'spec.endo' },
+  { id: 'mejri', name: 'Dr. Mejri', specialty: 'spec.obgyn' },
+] as const
+
 export const PATIENTS: Patient[] = [
   {
     id: 'fatma',
+    doctor: 'trabelsi',
     name: 'Fatma Ben Salah',
     initials: 'FB',
     age: 68,
@@ -98,6 +107,7 @@ export const PATIENTS: Patient[] = [
   },
   {
     id: 'salma',
+    doctor: 'mejri',
     name: 'Salma Gharbi',
     initials: 'SG',
     age: 34,
@@ -130,6 +140,7 @@ export const PATIENTS: Patient[] = [
   },
   {
     id: 'mongi',
+    doctor: 'trabelsi',
     name: 'Mongi Jlassi',
     initials: 'MJ',
     age: 61,
@@ -157,6 +168,7 @@ export const PATIENTS: Patient[] = [
   },
   {
     id: 'hedi',
+    doctor: 'trabelsi',
     name: 'Hédi Mansour',
     initials: 'HM',
     age: 72,

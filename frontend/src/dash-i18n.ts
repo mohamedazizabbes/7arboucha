@@ -33,7 +33,7 @@ const DICT: Record<string, FrAr> = {
 
   // doctor header and lists
   'Wednesday 9 December, 21:30': { fr: 'Mercredi 9 décembre, 21:30', ar: 'الأربعاء 9 ديسمبر، 21:30' },
-  'Good evening, Dr. Trabelsi': { fr: 'Bonsoir, Dr Trabelsi', ar: 'مساء الخير، الدكتور الطرابلسي' },
+  'Good evening, {name}': { fr: 'Bonsoir, {name}', ar: 'مساء الخير، {name}' },
   'Search patients': { fr: 'Chercher un patient', ar: 'ابحث عن مريض' },
   'Need review': { fr: 'À revoir', ar: 'تحتاج مراجعة' },
   'of {n} patients': { fr: 'sur {n} patients', ar: 'من {n} مرضى' },
