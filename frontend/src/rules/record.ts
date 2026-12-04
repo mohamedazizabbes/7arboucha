@@ -216,6 +216,11 @@ export interface Answer {
   toDoctor: boolean
 }
 
+/** The supervisor blocked an answer: send the question to the doctor instead. */
+export function referToDoctor(intent: Intent, lang: Lang): Answer {
+  return { intent, text: T.unknown[lang], from: [], toDoctor: true }
+}
+
 export function answer(question: string, r: RecordState, lang: Lang, ctx?: AskContext): Answer {
   const base = baseAnswer(question, r, lang)
   return ctx ? personalise(base, lang, ctx) : base

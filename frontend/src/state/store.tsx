@@ -3,6 +3,9 @@ import type { ReactNode } from 'react'
 import { PATIENTS, ROTATION, ZONES } from '../data/mock'
 import type { DoseStatus, Portion, ZoneId } from '../data/mock'
 import { checks, dayRisks, readingRisk } from '../rules/glucose'
+import { features, predict } from '../rules/predict'
+import type { Prediction } from '../rules/predict'
+import { modelProblems } from '../lib/supervisor'
 import type { Check, Risk } from '../rules/glucose'
 import { MOOD_HISTORY } from '../rules/mood'
 import type { Mood, MoodEntry, Worry } from '../rules/mood'
@@ -80,6 +83,8 @@ interface Store extends State {
   isLow: boolean
   /** glucose alerts and risks from the rules */
   risks: Risk[]
+  /** ML risk of a low tonight and a high in the next 12 h, never below the rules */
+  predictions: Prediction[]
   /** today's planned sugar checks, with done state */
   plan: (Check & { done: boolean })[]
   nextCheck: Check | null
@@ -157,9 +162,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const nextCheck = plan.find((c) => !c.done) ?? null
   const fromReading = readingRisk(reading.value, reading.time, fatma.target)
   const risks = [...(fromReading ? [fromReading] : []), ...dayRisks(day)]
+  const f = features({
+    readings: s.readings.map((r) => r.value),
+    fasting: s.readings[0].value,
+    eveningLast3: fatma.glucose.evening.slice(-3),
+    hypo: fatma.target.hypo,
+    injected: day.injected,
+    skippedDinner: day.skippedDinner,
+    meal: s.meal,
+    missedMetformin: day.missedMetformin,
+    prednisoneMg: Number.parseInt(fatma.taper?.find((t) => t.now)?.dose ?? '0', 10),
+  })
+  // Supervisor: a broken model file hides the model; the rules keep alerting.
+  const predictions = modelProblems().length ? [] : [predict('hypoTonight', f, risks), predict('hyperNext12h', f, risks)]
   const riskAlerts: Alert[] = risks
     .filter((r) => r.level !== 'info')
     .map((r) => ({ id: `risk-${r.id}`, level: r.level, time: `Wed ${r.time}`, title: r.title, text: r.text, call: r.call }))
+  // The model alerts only where no rule already does, and only at red.
+  const modelAlerts: Alert[] = predictions
+    .filter((p) => p.modelTier === 'red' && !p.byRule && !risks.some((r) => r.kind === (p.target === 'hypoTonight' ? 'hypo' : 'hyper')))
+    .map((p) => ({
+      id: `ml-${p.target}`,
+      level: 'mid',
+      time: `Wed ${DEMO_NOW}`,
+      title: `${p.target === 'hypoTonight' ? 'Risk of a low tonight' : 'Risk of a high in the next 12 hours'}: ${Math.round(p.p * 100)}%`,
+      text: `${p.drivers.map((d) => d.text).join('. ')}.${p.trained ? '' : ' Model not trained yet.'}`,
+    }))
 
   const addReading = (value: number, time: string, checkId?: string) =>
     setS((p) => ({
@@ -170,11 +198,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     ...s,
-    alerts: [...riskAlerts, ...s.alerts],
+    alerts: [...riskAlerts, ...modelAlerts, ...s.alerts],
     reading,
     suggestedZone,
     isLow: reading.value < fatma.target.hypo,
     risks,
+    predictions,
     plan,
     nextCheck,
     askDinner: s.injectedZone !== null && s.meal === null && s.ateDinner === null,

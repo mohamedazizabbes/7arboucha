@@ -59,7 +59,7 @@ export async function transcribe(wav: Blob): Promise<string> {
 
 /* ---------- text to speech: the browser's own voice ---------- */
 
-const VOICE: Record<Lang, string> = { en: 'en-GB', fr: 'fr-FR', ar: 'ar-SA' }
+const VOICE: Record<Lang, string> = { en: 'en-GB', fr: 'fr-FR', ar: 'ar-TN' }
 
 /**
  * Reads the line aloud when the browser has a voice for the language; otherwise
@@ -72,7 +72,10 @@ export function useSpeech(text: string, lang: Lang, on: boolean) {
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined
     synth?.cancel()
     const voices = synth?.getVoices() ?? []
-    const voice = voices.find((v) => v.lang.toLowerCase().startsWith(lang))
+    // Tunisian voice first when the device has one (Edge on Windows can offer ar-TN), then any voice for the language.
+    const voice =
+      (lang === 'ar' ? voices.find((v) => v.lang.toLowerCase() === 'ar-tn') : undefined) ??
+      voices.find((v) => v.lang.toLowerCase().startsWith(lang))
     const timers: number[] = []
     if (on && synth && (voice || voices.length === 0)) {
       const u = new SpeechSynthesisUtterance(text)

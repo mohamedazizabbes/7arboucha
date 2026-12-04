@@ -1,0 +1,32 @@
+{
+  "trained": false,
+  "source": "Weights set by hand from the drivers reported by Liu et al. 2026 (lowest daytime sugar, fasting sugar, a daytime low). Replace by running predict/train.py on ShanghaiT2DM.",
+  "thresholds": { "amber": 0.2, "red": 0.5 },
+  "models": {
+    "hypoTonight": {
+      "label": "Low sugar tonight (under 70 mg/dL, 21:00 to 07:00)",
+      "bias": -2.6,
+      "features": [
+        { "name": "lowestToday", "mean": 130, "sd": 30, "w": -0.9 },
+        { "name": "fasting", "mean": 140, "sd": 30, "w": -0.6 },
+        { "name": "daytimeLow", "mean": 0, "sd": 1, "w": 1.0 },
+        { "name": "insulinTonight", "mean": 0, "sd": 1, "w": 0.5 },
+        { "name": "noDinner", "mean": 0, "sd": 1, "w": 1.6 },
+        { "name": "smallDinner", "mean": 0, "sd": 1, "w": 0.8 },
+        { "name": "prednisoneMg", "mean": 10, "sd": 5, "w": -0.2 }
+      ]
+    },
+    "hyperNext12h": {
+      "label": "High sugar in the next 12 hours (over 250 mg/dL)",
+      "bias": -1.2,
+      "features": [
+        { "name": "highestToday", "mean": 190, "sd": 40, "w": 0.9 },
+        { "name": "fasting", "mean": 140, "sd": 30, "w": 0.6 },
+        { "name": "eveningMean3d", "mean": 190, "sd": 30, "w": 0.5 },
+        { "name": "prednisoneMg", "mean": 10, "sd": 5, "w": 0.7 },
+        { "name": "missedMetformin", "mean": 0, "sd": 1, "w": 0.6 },
+        { "name": "largeDinner", "mean": 0, "sd": 1, "w": 0.6 }
+      ]
+    }
+  }
+}

@@ -12,6 +12,8 @@ import type { Reading } from '../state/store'
 import type { Risk } from '../rules/glucose'
 import { moodInsight } from '../rules/mood'
 import { RecordScan } from '../components/RecordScan'
+import { RiskForecast } from '../components/RiskForecast'
+import { AiChecks } from '../components/AiChecks'
 
 // three.js is large, so the 3D body loads only when the doctor view needs it.
 const Body3D = lazy(() => import('../components/Body3D'))
@@ -253,6 +255,13 @@ export function DoctorDashboard() {
               <p className="mt-4 text-xs text-muted">Drafted automatically from the logs. Check before use.</p>
             </Card>
           </div>
+
+          {p.id === 'fatma' && (
+            <div className="grid gap-5 xl:grid-cols-2">
+              <RiskForecast />
+              <AiChecks />
+            </div>
+          )}
 
           {p.id === 'fatma' && <RecordScan />}
 

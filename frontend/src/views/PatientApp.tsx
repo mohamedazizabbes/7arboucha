@@ -3,6 +3,7 @@ import { Check, Home, Mic, Syringe, UtensilsCrossed } from 'lucide-react'
 import { PATIENTS } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
+import { validReading } from '../lib/supervisor'
 import { BodyMap } from '../components/BodyMap'
 import { MealTab } from '../components/MealTab'
 import { MoodCheckIn } from '../components/MoodCheckIn'
@@ -59,7 +60,7 @@ function SugarChecks() {
   const [error, setError] = useState('')
   const save = () => {
     const n = Number(value)
-    if (!value || !Number.isFinite(n) || n < 20 || n > 600) {
+    if (!value || !validReading(n)) {
       setError(t('sugarError'))
       return
     }

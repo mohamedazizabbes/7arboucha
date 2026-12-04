@@ -2,11 +2,12 @@ import { useRef, useState } from 'react'
 import { Mic, Phone, Square } from 'lucide-react'
 import { useStore } from '../state/store'
 import { useLang } from '../i18n'
-import { answer } from '../rules/record'
+import { answer, referToDoctor } from '../rules/record'
 import { PATIENTS } from '../data/mock'
 import type { Answer } from '../rules/record'
 import { startRecording, toWav16k, transcribe, useSpeech } from '../speech'
 import { Card } from './ui'
+import { logIncident, speechBreaker, unknownNumbers } from '../lib/supervisor'
 
 type MicState = 'idle' | 'recording' | 'transcribing'
 
@@ -30,7 +31,7 @@ export function AskTab() {
     const question = q.trim()
     if (!question) return
     const zone = (z: Parameters<typeof t>[0]) => t(z).toLowerCase()
-    const a = answer(question, st.record, lang, {
+    const raw = answer(question, st.record, lang, {
       name: lang === 'ar' ? 'فاطمة' : 'Fatma',
       injected: st.injectedZone ? { time: '21:02', zone: zone(`zone.${st.injectedZone}`) } : null,
       nextZone: zone(`zone.${st.suggestedZone}`),
@@ -39,12 +40,19 @@ export function AskTab() {
       reading: { value: st.reading.value, time: st.reading.time, low: st.isLow },
       daysToVisit: 2, // demo clock is Wed 9 Dec; the record says Fri 11 Dec
     })
+    // Supervisor guard: a number with a unit that is not in her checked record or today's log is never shown.
+    const allowed = [...Object.values(st.record.fields).map((f) => f.read), st.reading.value, ...PATIENTS[0].meds.map((m) => m.dose)].join(' ')
+    const bad = unknownNumbers(raw.text, allowed)
+    if (bad.length) logIncident('answers', `Answer blocked: ${bad.join(', ')} not in her record.`)
+    const a = bad.length ? referToDoctor(raw.intent, lang) : raw
     if (a.toDoctor)
       st.addQuestion(
         question,
         st.record.status !== 'confirmed'
           ? 'Asked before her record was checked.'
-          : a.intent === 'dose-change'
+          : bad.length
+            ? 'Answer blocked by the safety check: a number not in her record.'
+            : a.intent === 'dose-change'
             ? 'Answered with the care plan, no dose given.'
             : 'Not in her record.',
       )
@@ -60,9 +68,11 @@ export function AskTab() {
       try {
         const audio = await rec.current!.stop()
         const text = await transcribe(await toWav16k(audio))
+        speechBreaker.ok()
         if (text) setHeard(text)
         else setError(t('asrEmpty'))
       } catch {
+        speechBreaker.fail('Speech to text did not answer.')
         setError(t('asrOff'))
       }
       setMic('idle')
@@ -85,7 +95,7 @@ export function AskTab() {
         <div className="mb-3 text-lg font-bold">{t('askTitle')}</div>
         <button
           onClick={toggleMic}
-          disabled={mic === 'transcribing'}
+          disabled={mic === 'transcribing' || (speechBreaker.open && mic === 'idle')}
           aria-pressed={mic === 'recording'}
           className={`flex min-h-24 w-full items-center justify-center gap-3 rounded-[28px] text-2xl font-bold text-white disabled:opacity-70 ${mic === 'recording' ? 'bg-alert' : 'bg-forest'}`}
         >
