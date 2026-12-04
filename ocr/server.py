@@ -81,6 +81,7 @@ PROMPT = (
     "This is a photo of a Tunisian diabetes follow-up record (fiche de suivi). "
     "Copy each field below exactly as it is written on the page, in its own language and script "
     "(French or Arabic). Do not translate, correct, complete or add anything. "
+    "Copy only the value written for the field, never the printed label next to it (French or Arabic). "
     "If a field is not on the page, return an empty value. "
     "For each field also give the box around the written value as [x1, y1, x2, y2] on a 0 to 1000 scale "
     "of the image width and height.\n\nFields:\n"
@@ -112,6 +113,14 @@ DRUGS = {
 }
 DOSE_RANGE = {"met": (250, 3000, "mg"), "ins": (1, 100, "ui"), "pred": (1, 80, "mg")}
 ARABIC = re.compile(r"[؀-ۿ]")
+# Short vowels and other marks (tashkeel). Tunisian fiches are written without them; the model
+# sometimes adds them, which changes nothing in meaning but breaks matching and search.
+TASHKEEL = re.compile(r"[\u064B-\u065F\u0670\u06D6-\u06ED]")
+
+
+def strip_marks(value: str) -> str:
+    """Removes Arabic vowel marks the page does not have, and the space the model puts before an Arabic comma."""
+    return re.sub(r"\s+([\u060C,])", r"\1", TASHKEEL.sub("", value))
 
 
 def parse_date(text: str) -> datetime | None:
@@ -277,6 +286,7 @@ def scan(image: bytes, backend: str) -> dict:
         box = item.get("box") if isinstance(item, dict) else None
         box = [max(0, min(1000, int(b))) for b in box] if isinstance(box, list) and len(box) == 4 else None
         conf, after = span_confidence(content, logprobs, value, after) if logprobs else (None, after)
+        value = strip_marks(value)  # after the confidence, which needs the text as the model wrote it
         warnings = check(fid, value)
         if ARABIC.search(value):
             warnings.append("Arabic script: always checked by the doctor.")

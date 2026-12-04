@@ -237,5 +237,7 @@ export const EMERGENCY = {
   ],
   doctor: { name: 'Dr. Trabelsi', phone: '+216 71 000 000' },
   contact: { name: 'Nour, daughter', phone: '+216 20 000 000' },
+  /** Fatma's own phone, for the family's "Call her". Fictional placeholder numbers throughout. */
+  patientPhone: '+216 20 000 001',
   approved: '9 Dec 2026',
 }

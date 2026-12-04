@@ -50,20 +50,26 @@ Already cloned? `git pull origin ui-design`, then `npm install` again if `packag
 
 ## Demo path (4 to 5 minutes)
 
-1. **Doctor.** Fatma is flagged "Evening glucose high". Show the chart (fasting target band, evening limit, the 20 mg prednisone days), the dose grid (**P** = verified by pen cap, **✓** = self-reported, **F** = confirmed by family) and the pre-visit summary, where every line names its source log.
-2. **Doctor, injection sites.** Left belly used 8 of 14 times. Click **Right arm** in the list: the body turns to show the back of the arm. Try **Points** for the scan view.
-3. **Patient, Today.** Press **I took it**. Show the prednisone card (step 3 of 4, next change).
-4. **Patient, Insulin.** Press **Simulate: take pen cap off**, then tap a zone on the front or back view.
-5. **Patient, Meal.** **Take photo**, pick a portion, **Save**. Carbs and sodium come first.
-6. **Patient, Ask.** **Ask about my dose**: the assistant refuses to change the dose and gives the care plan.
-7. **Patient, Today.** **Simulate: low sugar reading**. Then **Family**: the low-sugar alert and **Emergency card**.
-8. **Doctor, Salma.** Pregnancy targets set by her obstetrician, and the CGM card's "falling fast" alert.
+Start the services first: `python asr/server.py`, `python ocr/server.py` (needs Ollama with `qwen3-vl:4b-instruct`), then `npm run dev` in `frontend/`.
+
+1. **Doctor.** The Alerts card and Fatma's red status. **Next 12 hours**: the trained risk model, its reasons and its AUC. The chart (fasting band, evening limit, the 20 mg prednisone days) and the pre-visit summary, where every line names its source log.
+2. **Doctor, paper record.** **Photograph the fiche** with `ocr/samples/fiche_fatma_synthetic.jpg` (or **Use the sample scan**). The photo shows a box on each value. Correct "Prednison", press **Correct** on the flagged fields, then **Add to her record**.
+3. **Doctor, injection sites.** Left belly used 7 of 13 times. Click **Right arm** in the list: the body turns. Switch to **Points**.
+4. **Patient, Today.** Press **I took it**, type a meter reading, show the prednisone card (step and next change).
+5. **Patient, Insulin.** **Simulate: take pen cap off**, then tap a zone on the front or back view.
+6. **Patient, Ask.** Type "Can I change my insulin dose?": the plan, and only the doctor changes a dose. Then "When is my next appointment?": answered from the record the doctor just checked.
+7. **Patient, Today.** **Simulate: low sugar reading**. Then **Family**: the alert, **I saw her take them**, **Call her**, **Emergency card**.
+8. **Doctor, Salma.** Pregnancy targets set by her obstetrician, and the CGM card's "falling fast" alert. **AI checks** shows what each AI part falls back to.
 
 ## Project layout
 
 ```
 CONTEXT.md                 idea (verbatim), decisions, feature map, status
 docs/annex-a.md            Annex A draft (idea submission)
+docs/annex-b.md            Annex B project sheet
+docs/architecture.md       how the parts fit, with a diagram
+asr/, ocr/                 local speech to text and record OCR services
+predict/                   risk model trainer (ShanghaiT2DM)
 frontend/
   src/App.tsx              view switcher
   src/state/store.tsx      shared state and the alert rules
@@ -76,7 +82,7 @@ frontend/
     MealTab.tsx, PhoneFrame.tsx, ui.tsx
 ```
 
-Stack: React 19, Vite 8, TypeScript, Tailwind CSS 4, three.js with React Three Fiber, lucide icons. No backend yet: everything runs in the browser from `mock.ts`.
+Stack: React 19, Vite 8, TypeScript, Tailwind CSS 4, three.js with React Three Fiber, lucide icons. Python services for speech (Vosk) and OCR (Ollama). No server database yet: app data lives in the browser, from `mock.ts`.
 
 ## Rules for working on it
 
@@ -88,4 +94,4 @@ Stack: React 19, Vite 8, TypeScript, Tailwind CSS 4, three.js with React Three F
 
 ## Not built yet
 
-Backend (FastAPI, event store, rules engine), Darija speech recognition (LinTO via Vosk), pen-cap firmware (ESP32, BLE), multi-doctor portal. See the status list in [CONTEXT.md](CONTEXT.md).
+Server database with role-based access, pen-cap firmware (ESP32, BLE), multi-doctor portal, symptom log. See the status list in [CONTEXT.md](CONTEXT.md).

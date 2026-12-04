@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  Synthetic bilingual fiche for testing the OCR on Arabic script. Fictional patient, no real data.
+  Chrome shapes Arabic correctly (Pillow here cannot), so this page is photographed in a browser:
+  open it at 1360x1560 and screenshot to fiche_arabic_synthetic.jpg. Expected values: fiche_arabic_truth.json.
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<style>
+  body { margin: 0; width: 1360px; height: 1560px; background: #5c544a; overflow: hidden; }
+  .page { position: absolute; left: 80px; top: 80px; width: 1200px; height: 1400px; background: #fbfaf6;
+          transform: rotate(-1.2deg); filter: blur(0.4px); font-family: Georgia, serif; color: #1e1e1e; }
+  h1 { position: absolute; left: 80px; top: 60px; margin: 0; font-size: 40px; letter-spacing: 1px; }
+  .sub { position: absolute; left: 80px; top: 118px; font-size: 22px; color: #555; }
+  .rule { position: absolute; left: 80px; right: 80px; top: 160px; border-top: 2px solid #888; }
+  .f { position: absolute; }
+  .lab { font-size: 22px; color: #777; white-space: nowrap; }
+  .lab span { font-family: "Sakkal Majalla", serif; font-size: 26px; margin-left: 10px; }
+  .val { font-size: 34px; margin-top: 4px; white-space: nowrap; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  .ar { font-family: "Sakkal Majalla", serif; font-size: 42px; direction: rtl; text-align: left; unicode-bidi: plaintext; }
+  .hand { color: #1d3a8a; font-family: "Segoe Print", cursive; font-size: 30px; }
+  .hand.ar { font-family: "Arabic Typesetting", serif; font-size: 50px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>FICHE DE SUIVI DIABÉTIQUE</h1>
+  <div class="sub">Cabinet Dr Trabelsi, Tunis. Page 1</div>
+  <div class="rule"></div>
+
+  <div class="f" style="left:80px;top:220px;width:1040px"><div class="lab">Nom et prénom<span>الاسم واللقب</span></div><div class="val ar">فاطمة بن صالح</div></div>
+  <div class="f" style="left:80px;top:330px;width:480px"><div class="lab">Date de naissance</div><div class="val">14/03/1958</div></div>
+  <div class="f" style="left:620px;top:330px;width:500px"><div class="lab">Groupe sanguin</div><div class="val">A+</div></div>
+  <div class="f" style="left:80px;top:420px;width:1040px"><div class="lab">Allergies<span>الحساسية</span></div><div class="val hand ar">بنسلين</div></div>
+  <div class="f" style="left:80px;top:530px;width:1040px"><div class="lab">Diagnostic<span>التشخيص</span></div><div class="val ar">سكري النوع 2 (2014)، تحت الأنسولين</div></div>
+  <div class="f" style="left:80px;top:640px;width:300px"><div class="lab">Antécédents</div><div class="val ar">ضغط الدم</div></div>
+  <div class="f" style="left:420px;top:640px;width:700px"><div class="lab">Antécédents</div><div class="val hand">PPR (2026)</div></div>
+  <div class="f" style="left:80px;top:750px;width:1040px"><div class="lab">Traitement</div><div class="val">Metformine 1000 mg matin et soir</div></div>
+  <div class="f" style="left:80px;top:840px;width:1040px"><div class="lab">Traitement</div><div class="val hand">Lantus 18 UI à 21h</div></div>
+  <div class="f" style="left:80px;top:930px;width:1040px"><div class="lab">Traitement</div><div class="val hand">Prednisone 20→15→10→5 mg / sem.</div></div>
+  <div class="f" style="left:80px;top:1030px;width:1040px"><div class="lab">Objectifs glycémiques</div><div class="val">À jeun 90-150 ; post-prandial &lt; 180 mg/dL</div></div>
+  <div class="f" style="left:80px;top:1120px;width:1040px"><div class="lab">Conduite si hypo (&lt; 70)<span>في حالة نقص السكر</span></div><div class="val hand ar">3 قطع سكر أو نصف كأس عصير، إعادة القياس بعد 15 دقيقة</div></div>
+  <div class="f" style="left:80px;top:1250px;width:480px"><div class="lab">Prochain RDV<span>الموعد القادم</span></div><div class="val hand ar">الجمعة 11/12/2026</div></div>
+  <div class="f" style="left:620px;top:1250px;width:500px"><div class="lab">Médecin traitant</div><div class="val ar">د. الطرابلسي</div></div>
+</div>
+</body>
+</html>

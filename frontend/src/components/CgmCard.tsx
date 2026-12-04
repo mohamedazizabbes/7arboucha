@@ -41,7 +41,7 @@ export function CgmCard({ patient: p }: { patient: Patient }) {
         </div>
         {t.alert && (
           <div role="alert" className="rounded-2xl bg-alert-soft px-4 py-2 text-sm text-alert">
-            <b>Falling fast.</b> At this rate, under {p.target.hypo} in about {t.minsToHypo} min. Patient and family alerted.
+            <b>Falling fast.</b> At this rate, under {p.target.hypo} in about {t.minsToHypo} min. {p.name.split(' ')[0]} and her family can see this alert.
           </div>
         )}
       </div>

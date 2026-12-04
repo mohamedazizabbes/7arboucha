@@ -18,6 +18,7 @@ export function FamilyApp() {
   const total = Object.keys(st.today).length
   const [card, setCard] = useState(false)
   const p = PATIENTS.find((x) => x.id === EMERGENCY.patientId)!
+  const tel = `tel:${EMERGENCY.patientPhone.replace(/\s/g, '')}`
 
   if (card)
     return (
@@ -115,15 +116,15 @@ export function FamilyApp() {
                 <button onClick={() => st.takeMorning('family')} className="rounded-2xl bg-forest px-2 py-3 text-[15px] font-bold text-white">
                   I saw her take them
                 </button>
-                <button className="flex items-center justify-center gap-2 rounded-2xl border-2 border-forest py-3 font-bold text-forest">
+                <a href={tel} className="flex items-center justify-center gap-2 rounded-2xl border-2 border-forest py-3 font-bold text-forest">
                   <Phone size={18} aria-hidden /> Call her
-                </button>
+                </a>
               </div>
             )}
             {a.call && (
-              <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-forest py-3 font-bold text-white">
+              <a href={tel} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-forest py-3 font-bold text-white">
                 <Phone size={18} aria-hidden /> Call her
-              </button>
+              </a>
             )}
           </div>
         ))}

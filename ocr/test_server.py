@@ -52,3 +52,12 @@ class ConfidenceTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ArabicTest(unittest.TestCase):
+    def test_vowel_marks_the_page_does_not_have_are_removed(self):
+        self.assertEqual(server.strip_marks("تحت الأَنَسُولِين"), "تحت الأنسولين")
+        self.assertEqual(server.strip_marks("سكري النوع 2 (2014) ، تحت"), "سكري النوع 2 (2014)، تحت")
+
+    def test_latin_text_is_unchanged(self):
+        self.assertEqual(server.strip_marks("Lantus 18 UI à 21h"), "Lantus 18 UI à 21h")
