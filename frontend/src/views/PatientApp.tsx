@@ -1,3 +1,4 @@
+import { patientName } from '../roles'
 import { useState } from 'react'
 import { Check, Home, Mic, Syringe } from 'lucide-react'
 import { PATIENTS } from '../data/mock'
@@ -125,7 +126,7 @@ export function PatientApp() {
       ? t('note.high')
       : t('note.ok')
 
-  const name = lang === 'ar' ? 'فاطمة' : 'Fatma'
+  const name = patientName(lang)
   if (!st.checkInDone)
     return (
       <PhoneFrame title={name} initials="FB">

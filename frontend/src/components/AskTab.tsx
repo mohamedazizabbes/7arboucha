@@ -1,3 +1,4 @@
+import { patientName } from '../roles'
 import { useRef, useState } from 'react'
 import { Mic, Phone, Square } from 'lucide-react'
 import { useStore } from '../state/store'
@@ -32,7 +33,7 @@ export function AskTab() {
     if (!question) return
     const zone = (z: Parameters<typeof t>[0]) => t(z).toLowerCase()
     const raw = answer(question, st.record, lang, {
-      name: lang === 'ar' ? 'فاطمة' : 'Fatma',
+      name: patientName(lang),
       injected: st.injectedZone ? { time: '21:02', zone: zone(`zone.${st.injectedZone}`) } : null,
       nextZone: zone(`zone.${st.suggestedZone}`),
       taken: Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length,

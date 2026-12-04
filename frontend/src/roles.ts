@@ -34,3 +34,10 @@ export function saveProfile(p: Profile | null) {
   if (p) localStorage.setItem(KEY, JSON.stringify(p))
   else localStorage.removeItem(KEY)
 }
+
+/** The signed-in patient's own name, or the demo patient's. */
+export function patientName(lang: string): string {
+  const p = loadProfile()
+  if (p?.role === 'patient' && p.name) return p.name
+  return lang === 'ar' ? 'فاطمة' : 'Fatma'
+}

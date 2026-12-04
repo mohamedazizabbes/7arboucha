@@ -1,3 +1,4 @@
+import { patientName } from '../roles'
 import { lazy, Suspense, useState } from 'react'
 import { useStore } from '../state/store'
 import { useLang } from '../i18n'
@@ -34,12 +35,12 @@ export function MoodCheckIn() {
   const wasLow = yesterday ? isLowMood(yesterday.mood) : false
   const line =
     step === 'mood' && wasLow && yesterday?.worry && yesterday.worry !== 'other'
-      ? t('mood.greetAfterLow', { worry: t(`worryOf.${yesterday.worry}`) })
+      ? t('mood.greetAfterLow', { name: patientName(lang), worry: t(`worryOf.${yesterday.worry}`) })
       : step === 'thanksGood' && wasLow
         ? `${t('mood.better')} ${t(LINE[step])}`
         : step === 'thanksLow' && (worry === 'sugar' || worry === 'injections')
           ? `${t(LINE[step])} ${t(`tip.${worry}`)}`
-          : t(LINE[step])
+          : t(LINE[step], { name: patientName(lang) })
   const speaking = useSpeech(line, lang, voiceOn)
   const answer = 'rounded-2xl border-2 border-forest bg-white py-4 text-xl font-bold text-forest active:bg-mint'
   const primary = 'rounded-2xl bg-forest py-4 text-xl font-bold text-white'
