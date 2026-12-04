@@ -9,7 +9,7 @@ Due Friday 4 December 2026, 22:00 (Tunisia, UTC+1). All patients in this project
 | Field | |
 |---|---|
 | Solution name | **Harboucha** (حربوشة, Tunisian Darija for a pill) |
-| Team name | **[team name]** |
+| Team name | **7arboucha** |
 | Track / areas | Track 02, Systemic Diseases & Diabetes. Area B, care management and treatment understanding |
 | Main contact | **[name, email or phone]** |
 
@@ -22,7 +22,7 @@ Due Friday 4 December 2026, 22:00 (Tunisia, UTC+1). All patients in this project
 
 | Field | |
 |---|---|
-| Priority problem | Older Tunisians with type 2 diabetes on insulin plus tablets, often during a prednisone taper, cannot follow and show what they actually did between visits: where they injected, which taper step they are on, what they ate, whether the evening sugar rose. Repeating one injection site causes lipohypertrophy (38% of insulin users, 49% in type 2; Deng 2018), and a morning steroid raises sugar in the afternoon and evening while the fasting reading looks normal (Clore and Thurber 2009). Family and doctors find out late. |
+| Priority problem | Patients with diabetes on insulin plus tablets, often during a prednisone taper, cannot follow and show what they actually did between visits: where they injected, which taper step they are on, what they ate, whether the evening sugar rose. Repeating one injection site causes lipohypertrophy (38% of insulin users, 49% in type 2; Deng 2018), and a morning steroid raises sugar in the afternoon and evening while the fasting reading looks normal (Clore and Thurber 2009). Family and doctors find out late. |
 | Target users | Primary: the patient (persona Fatma, 68, Darija speaker, shared smartphone). Stakeholders: her family (a daughter who helps at home) and her doctors (family doctor or endocrinologist). |
 | Evidence of need | Published evidence above, FITTER injection guidance (Frid 2016), ADA Standards of Care 2026, the Track 02 situation. We have **not** run interviews with Tunisian patients or clinicians yet: the persona is a composite, stated as such. **[Add any genuine clinician or patient feedback here, with who and when; otherwise keep this sentence.]** |
 | Changes since ideation | The chatbot became **answers drawn only from the record the doctor checked** (no free-text generation, no dose ever). The paper record is now **read by a local vision model** and checked by the doctor field by field. Hypo and hyper prediction, first planned for CGM users only, is now a **risk model trained on 100 people** that works from fingersticks, with the fixed rules as a floor. **Tunisian Darija speech to text runs locally**. A **mood check-in** was added. We chose **no AI agents** to supervise the AI: a plain-code safety supervisor instead. The app is **one installable web app** for phone and desktop, in English, French and Arabic. The "guardian" role became **family**, because a guardian is a court-appointed legal role in Tunisia. |
