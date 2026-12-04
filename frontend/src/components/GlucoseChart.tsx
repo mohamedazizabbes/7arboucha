@@ -13,6 +13,12 @@ export function GlucoseChart({ patient }: { patient: Patient }) {
     { data: evening, color: '#c2412d', label: 'Evening' },
     { data: fasting, color: '#2f5d46', label: 'Fasting' },
   ]
+  // End labels sit at their last value; push them apart when the two values are close.
+  const [ye, yf] = [y(evening[n]), y(fasting[n])]
+  const gap = 14 - Math.abs(yf - ye)
+  const labelY = gap > 0 ? (ye <= yf ? [ye - gap / 2, yf + gap / 2] : [ye + gap / 2, yf - gap / 2]) : [ye, yf]
+  // White halo so the data lines never run through the target labels.
+  const halo = { stroke: '#fff', strokeWidth: 4, paintOrder: 'stroke' as const, strokeLinejoin: 'round' as const }
 
   return (
     <svg
@@ -22,13 +28,7 @@ export function GlucoseChart({ patient }: { patient: Patient }) {
       aria-label={`Fasting and evening glucose for 14 days. Fasting target ${low} to ${fastingHigh}, evening limit ${high} mg/dL`}
     >
       <rect x={L} y={y(fastingHigh)} width={W - L - R} height={y(low) - y(fastingHigh)} fill="#e1f2e8" rx={6} />
-      <text x={L + 8} y={y(low) - 8} fontSize={12} fill="#2e8a57">
-        Fasting target {low}–{fastingHigh}
-      </text>
       <line x1={L} x2={W - R} y1={y(high)} y2={y(high)} stroke="#c2412d" strokeDasharray="4 4" opacity={0.6} />
-      <text x={L + 8} y={y(high) - 6} fontSize={12} fill="#c2412d">
-        Evening limit {high}
-      </text>
 
       {patient.shadedWeek && (
         <>
@@ -64,7 +64,7 @@ export function GlucoseChart({ patient }: { patient: Patient }) {
         </text>
       ))}
 
-      {series.map(({ data, color, label }) => (
+      {series.map(({ data, color, label }, k) => (
         <g key={label}>
           <polyline
             points={data.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
@@ -75,11 +75,18 @@ export function GlucoseChart({ patient }: { patient: Patient }) {
             strokeLinecap="round"
           />
           <circle cx={x(n)} cy={y(data[n])} r={4} fill={color} />
-          <text x={W - R + 10} y={y(data[n]) + 4} fontSize={12} fontWeight={600} fill={color}>
+          <text x={W - R + 10} y={labelY[k] + 4} fontSize={12} fontWeight={600} fill={color}>
             {label} {data[n]}
           </text>
         </g>
       ))}
+
+      <text x={L + 8} y={y(low) - 8} fontSize={12} fill="#2e8a57" {...halo} stroke="#e1f2e8">
+        Fasting target {low}–{fastingHigh}
+      </text>
+      <text x={L + 8} y={y(high) - 6} fontSize={12} fill="#c2412d" {...halo}>
+        Evening limit {high}
+      </text>
     </svg>
   )
 }

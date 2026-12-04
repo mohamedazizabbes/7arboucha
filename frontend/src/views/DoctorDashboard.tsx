@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { Search } from 'lucide-react'
-import { APPOINTMENTS, MEAL_DEMO, PATIENTS, PORTION, WEEK, ZONES } from '../data/mock'
+import { APPOINTMENT_DAY, APPOINTMENTS, MEAL_DEMO, PATIENTS, PORTION, TODAY, WEEK, ZONES } from '../data/mock'
 import type { DoseStatus, Patient, Portion, Review, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { AdherenceGrid } from '../components/AdherenceGrid'
@@ -22,10 +22,10 @@ const Body3D = lazy(() => import('../components/Body3D'))
 const reviewTone: Record<Review, 'alert' | 'warn' | 'ok'> = { review: 'alert', watch: 'warn', stable: 'ok' }
 const alertCls = { high: 'bg-alert-soft', mid: 'bg-warn-soft', info: 'bg-page' }
 
-/** A clinic or video appointment today is the next visit; a phone call is not. */
+/** A clinic or video appointment tomorrow is the next visit; a phone call is not. */
 function nextVisit(p: Patient) {
   const a = APPOINTMENTS.find((x) => x.patientId === p.id && x.kind !== 'Phone call')
-  return a ? `Today, ${a.time}` : p.nextVisit
+  return a ? `Tomorrow, ${a.time}` : p.nextVisit
 }
 
 function todayFor(p: Patient, storeToday: Record<string, DoseStatus>) {
@@ -140,7 +140,7 @@ export function DoctorDashboard() {
       ? { tone: topAlert.level === 'high' ? ('alert' as const) : ('warn' as const), text: topAlert.title }
       : { tone: reviewTone[x.review], text: x.reviewReason }
   const rows = PATIENTS.filter((x) => x.name.toLowerCase().includes(query.toLowerCase()))
-  const needReview = PATIENTS.filter((x) => x.review === 'review').length
+  const needReview = PATIENTS.filter((x) => status(x).tone === 'alert').length // same rule as the status pills
   const avgAdherence = Math.round(
     PATIENTS.reduce((a, x) => a + adherence(x, todayFor(x, st.today)), 0) / PATIENTS.length,
   )
@@ -155,7 +155,7 @@ export function DoctorDashboard() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-muted">Wednesday 9 December, 21:30</p>
-            <h1 className="text-3xl font-semibold tracking-tight">Good evening, Dr. Trabelsi</h1>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Good evening, Dr. Trabelsi</h1>
           </div>
           <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm">
             <Search size={16} className="text-muted" aria-hidden />
@@ -169,21 +169,21 @@ export function DoctorDashboard() {
           </label>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card>
-            <div className="text-sm text-muted">Need review</div>
-            <div className="mt-3 text-4xl font-semibold">{needReview}</div>
-            <div className="text-sm text-muted">of {PATIENTS.length} patients</div>
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+          <Card pad="p-3 sm:p-5">
+            <div className="text-xs text-muted sm:text-sm">Need review</div>
+            <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{needReview}</div>
+            <div className="text-xs text-muted sm:text-sm">of {PATIENTS.length} patients</div>
           </Card>
-          <Card>
-            <div className="text-sm text-muted">Doses reported</div>
-            <div className="mt-3 text-4xl font-semibold">{avgAdherence}%</div>
-            <div className="text-sm text-muted">last 7 days</div>
+          <Card pad="p-3 sm:p-5">
+            <div className="text-xs text-muted sm:text-sm">Doses reported</div>
+            <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{avgAdherence}%</div>
+            <div className="text-xs text-muted sm:text-sm">average, last 7 days</div>
           </Card>
-          <Card>
-            <div className="text-sm text-muted">Evening readings above target</div>
-            <div className="mt-3 text-4xl font-semibold">{highReadings}</div>
-            <div className="text-sm text-muted">last 7 days</div>
+          <Card pad="p-3 sm:p-5">
+            <div className="text-xs text-muted sm:text-sm">Evening readings above target</div>
+            <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{highReadings}</div>
+            <div className="text-xs text-muted sm:text-sm">last 7 days</div>
           </Card>
         </div>
 
@@ -216,7 +216,7 @@ export function DoctorDashboard() {
             <h2 className="text-lg font-semibold">Patients</h2>
           </div>
           <div className="overflow-x-auto">
-            <table className="mt-3 w-full text-sm">
+            <table className="mt-3 w-full whitespace-nowrap text-sm">
               <thead>
                 <tr className="text-left text-muted">
                   <th className="px-5 py-2 font-medium">Patient</th>
@@ -284,7 +284,7 @@ export function DoctorDashboard() {
             <Pill tone={status(p).tone}>{status(p).text}</Pill>
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+          <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.6fr_1fr]">
             <Card>
               <h3 className="mb-3 font-semibold">Glucose, last 14 days (mg/dL)</h3>
               <GlucoseChart patient={p} />
@@ -303,7 +303,7 @@ export function DoctorDashboard() {
           </div>
 
           {p.id === 'fatma' && (
-            <div className="grid gap-5 xl:grid-cols-2">
+            <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
               <RiskForecast />
               <AiChecks />
             </div>
@@ -311,7 +311,7 @@ export function DoctorDashboard() {
 
           {p.id === 'fatma' && <RecordScan />}
 
-          <div className="grid gap-5 xl:grid-cols-2">
+          <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
             <Card>
               <h3 className="mb-3 font-semibold">Doses, last 7 days</h3>
               <AdherenceGrid patient={p} today={today} />
@@ -360,7 +360,7 @@ export function DoctorDashboard() {
           )}
 
           {(p.taper || p.id === 'fatma') && (
-            <div className="grid gap-5 xl:grid-cols-2">
+            <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
               {p.taper && (
                 <Card>
                   <h3 className="mb-2 font-semibold">Prednisone taper</h3>
@@ -399,12 +399,12 @@ export function DoctorDashboard() {
         <p className="mt-1 text-sm text-white/75">December 2026</p>
         <div className="mt-4 grid grid-cols-6 gap-1.5">
           {WEEK.map((d) => {
-            const on = d.date === 9
+            const shown = d.date === APPOINTMENT_DAY
             return (
               <div
                 key={d.date}
-                aria-current={on ? 'date' : undefined}
-                className={`rounded-xl py-2 text-center text-xs ${on ? 'bg-white text-forest' : 'bg-white/10'}`}
+                aria-current={d.date === TODAY ? 'date' : undefined}
+                className={`rounded-xl py-2 text-center text-xs ${shown ? 'bg-white text-forest' : d.date === TODAY ? 'bg-white/10 ring-1 ring-white/60' : 'bg-white/10'}`}
               >
                 <div>{d.day}</div>
                 <div className="text-base font-semibold">{d.date}</div>
@@ -412,7 +412,8 @@ export function DoctorDashboard() {
             )
           })}
         </div>
-        <ul className="mt-5 flex flex-col gap-3">
+        <h3 className="mt-5 text-sm font-semibold">Tomorrow, Thursday {APPOINTMENT_DAY}</h3>
+        <ul className="mt-3 flex flex-col gap-3">
           {APPOINTMENTS.map((a) => {
             const x = PATIENTS.find((y) => y.id === a.patientId)!
             const sel = x.id === selectedId

@@ -182,6 +182,10 @@ export const PATIENTS: Patient[] = [
   },
 ]
 
+/** Tomorrow's schedule: the dashboard is opened on Wednesday 9 at 21:30. */
+export const TODAY = 9
+export const APPOINTMENT_DAY = 10
+
 export const APPOINTMENTS = [
   { time: '09:30', end: '10:00', patientId: 'mongi', kind: 'Clinic' },
   { time: '10:30', end: '10:45', patientId: 'salma', kind: 'Video call' },

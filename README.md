@@ -17,8 +17,8 @@ The idea, every decision since, and what is built or simulated live in [CONTEXT.
 You need [Node.js](https://nodejs.org) 22.12 or newer and git.
 
 ```
-git clone https://github.com/mohamedazizabbes/Hack-N-Heal.git
-cd Hack-N-Heal
+git clone https://github.com/mohamedazizabbes/7arboucha.git
+cd 7arboucha
 git checkout ui-design
 cd frontend
 npm install
@@ -34,6 +34,17 @@ Other commands, from `frontend/`:
 | `npm run build` | Type-check and build to `frontend/dist` |
 | `npm run preview` | Serve the built app |
 | `npm run lint` | Lint with oxlint |
+| `npm run dev:phone` | Same as `dev`, reachable from a phone on the same Wi-Fi |
+
+### On a phone
+
+The same app runs in a desktop browser and installs on a phone's home screen (it is a web app with a manifest and a service worker, `frontend/public/`).
+
+1. On the laptop: `npm run dev:phone`. Vite prints a `Network:` address such as `http://192.168.1.20:5173`.
+2. On the phone, on the same Wi-Fi, open that address.
+3. The speech and record OCR services keep running on the laptop; the phone reaches them through the same address.
+
+Two limits of a plain `http://` address on a phone: the browser blocks the microphone (type the question instead), and it offers "Add to home screen" only as a shortcut. The full install (own window, opens without a connection) and the microphone need `https://`, for example once the built app (`npm run build`, folder `frontend/dist`) is hosted. The installed app caches only its own code, never patient data.
 
 Already cloned? `git pull origin ui-design`, then `npm install` again if `package.json` changed.
 

@@ -17,7 +17,7 @@ const kindOf = (s: DoseStatus, m: Med): Kind => (s === 'ok' && m.injection ? 'pe
 
 export function AdherenceGrid({ patient, today }: { patient: Patient; today: Record<string, DoseStatus> }) {
   return (
-    <div>
+    <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
