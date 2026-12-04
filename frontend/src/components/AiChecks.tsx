@@ -7,6 +7,7 @@ import { Card, Pill } from './ui'
 const NAME: Record<Part, string> = {
   speech: 'Speech to text',
   voice: 'Voice',
+  ocr: 'Record OCR',
   record: 'Paper record',
   answers: 'Answers',
   prediction: 'Risk model',

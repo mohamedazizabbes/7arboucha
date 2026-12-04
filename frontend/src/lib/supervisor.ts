@@ -9,9 +9,10 @@
  */
 import { useSyncExternalStore } from 'react'
 import MODEL from '../rules/risk-model.json'
+import { ocrHealth } from './ocr'
 
 export type Health = 'ok' | 'degraded' | 'down'
-export type Part = 'speech' | 'voice' | 'record' | 'answers' | 'prediction'
+export type Part = 'speech' | 'voice' | 'ocr' | 'record' | 'answers' | 'prediction'
 
 export interface Status {
   part: Part
@@ -115,6 +116,15 @@ async function speechHealth(): Promise<Status> {
   }
 }
 
+async function ocrStatus(): Promise<Status> {
+  const h = await ocrHealth()
+  if (!h) return { part: 'ocr', health: 'down', note: 'OCR service not running. The sample scan still works.' }
+  if (h.backends.ollama.ok) return { part: 'ocr', health: 'ok', note: `${h.backends.ollama.model} reads photos on this computer.` }
+  if (h.backends.openrouter.ok)
+    return { part: 'ocr', health: 'degraded', note: `Only the cloud model is ready (${h.backends.openrouter.model}): test fiches only.` }
+  return { part: 'ocr', health: 'down', note: `${h.backends.ollama.note}. The sample scan still works.` }
+}
+
 function voiceHealth(): Status {
   const voices = typeof window !== 'undefined' ? (window.speechSynthesis?.getVoices() ?? []) : []
   const tn = voices.some((v) => v.lang.toLowerCase() === 'ar-tn')
@@ -144,5 +154,6 @@ function predictionHealth(): Status {
 }
 
 export async function checkAll(recordStatus: 'none' | 'review' | 'confirmed'): Promise<Status[]> {
-  return [await speechHealth(), voiceHealth(), ...recordHealth(recordStatus), predictionHealth()]
+  const [speech, ocr] = await Promise.all([speechHealth(), ocrStatus()])
+  return [speech, voiceHealth(), ocr, ...recordHealth(recordStatus), predictionHealth()]
 }

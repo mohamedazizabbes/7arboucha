@@ -1,0 +1,353 @@
+"""
+Reads a photo of a patient's paper record (fiche) into the app's fields, for the doctor to check.
+
+Backends
+  ollama      Qwen3-VL-4B on this computer (default). The photo never leaves the machine.
+              Token probabilities give each field a confidence.
+  openrouter  A free vision model in the cloud, for synthetic test fiches only: sending a real
+              record abroad needs INPDP approval (Tunisian law 2004-63, art. 52). No token
+              probabilities, so every field is marked for the doctor to check.
+
+Run:  python ocr/server.py                      (http://localhost:8002)
+      POST /scan?backend=ollama|openrouter      body = JPEG or PNG
+      GET  /health
+
+Settings (environment or ocr/.env):
+  OLLAMA_URL       default http://127.0.0.1:11434
+  OCR_MODEL        default qwen3-vl:4b
+  OPENROUTER_API_KEY, OPENROUTER_MODEL (default google/gemma-4-31b-it:free)
+
+Every value is checked before it is returned: known medicine names, plausible doses and units,
+real dates, blood groups, glucose targets. A field that fails a check, any medicine, and any
+Arabic-script value are always sent to the doctor, whatever the model's confidence.
+"""
+from __future__ import annotations
+
+import base64
+import io
+import json
+import math
+import os
+import re
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+HERE = Path(__file__).resolve().parent
+
+
+def load_env() -> None:
+    env = HERE / ".env"
+    if env.exists():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"'))
+
+
+load_env()
+PORT = int(os.environ.get("OCR_PORT", "8002"))
+OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+MODEL = os.environ.get("OCR_MODEL", "qwen3-vl:4b")
+OR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+OR_MODEL = os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
+MAX_BYTES = 12 * 1024 * 1024
+NEEDS_CHECK = 0.85
+
+# The fields of the fiche, as the app knows them (frontend/src/rules/record.ts).
+FIELDS = [
+    ("name", "Nom et prénom", "patient's full name"),
+    ("born", "Date de naissance", "date of birth, as written"),
+    ("blood", "Groupe sanguin", "blood group, like A+ or O-"),
+    ("allergy", "Allergies", "allergies"),
+    ("dt2", "Diagnostic", "main diagnosis"),
+    ("hta", "Antécédents", "first history item (for example HTA)"),
+    ("pmr", "Antécédents", "second history item, often handwritten"),
+    ("met", "Traitement", "the metformin line: name, dose, times"),
+    ("ins", "Traitement", "the insulin line: name, units, time"),
+    ("pred", "Traitement", "the prednisone or other steroid line, with any taper"),
+    ("targets", "Objectifs glycémiques", "glucose targets"),
+    ("hypo", "Conduite si hypo", "what to do if sugar is low"),
+    ("visit", "Prochain RDV", "next appointment date"),
+    ("doctor", "Médecin traitant", "treating doctor"),
+]
+MEDICINES = {"met", "ins", "pred"}
+
+PROMPT = (
+    "This is a photo of a Tunisian diabetes follow-up record (fiche de suivi). "
+    "Copy each field below exactly as it is written on the page, in its own language and script "
+    "(French or Arabic). Do not translate, correct, complete or add anything. "
+    "If a field is not on the page, return an empty value. "
+    "For each field also give the box around the written value as [x1, y1, x2, y2] on a 0 to 1000 scale "
+    "of the image width and height.\n\nFields:\n"
+    + "\n".join(f"- {fid}: under \"{head}\", the {desc}" for fid, head, desc in FIELDS)
+)
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        fid: {
+            "type": "object",
+            "properties": {
+                "value": {"type": "string"},
+                "box": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4},
+            },
+            "required": ["value", "box"],
+        }
+        for fid, _, _ in FIELDS
+    },
+    "required": [fid for fid, _, _ in FIELDS],
+}
+
+# ---------- checks ----------
+
+DRUGS = {
+    "met": ["metformine", "metformin", "glucophage", "ميتفورمين"],
+    "ins": ["lantus", "glargine", "insuline", "insulin", "toujeo", "levemir", "abasaglar", "أنسولين"],
+    "pred": ["prednisone", "cortancyl", "prednisolone", "solupred", "بريدنيزون"],
+}
+DOSE_RANGE = {"met": (250, 3000, "mg"), "ins": (1, 100, "ui"), "pred": (1, 80, "mg")}
+ARABIC = re.compile(r"[؀-ۿ]")
+
+
+def parse_date(text: str) -> datetime | None:
+    m = re.search(r"(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})", text)
+    if not m:
+        return None
+    d, mo, y = (int(x) for x in m.groups())
+    y = y + 1900 if y < 100 and y > 30 else y + 2000 if y < 100 else y
+    try:
+        return datetime(y, mo, d)
+    except ValueError:
+        return None
+
+
+def check(fid: str, value: str) -> list[str]:
+    """Problems with one value. An empty list means it passed."""
+    v = value.strip()
+    low = v.lower()
+    if not v:
+        return ["Not found on the page."]
+    out: list[str] = []
+    if fid in MEDICINES:
+        if not any(d in low for d in DRUGS[fid]):
+            out.append("Medicine name not in the list of known names.")
+        lo, hi, unit = DOSE_RANGE[fid]
+        nums = [float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", v)]
+        has_unit = unit in low or (unit == "ui" and re.search(r"\b(u|unit|unité|وحدة)", low))
+        if not has_unit:
+            out.append(f"No {unit.upper()} unit next to the dose.")
+        if not any(lo <= n <= hi for n in nums):
+            out.append(f"No dose between {lo:g} and {hi:g} {unit.upper()}.")
+    if fid in {"born", "visit"}:
+        d = parse_date(v)
+        if not d:
+            out.append("No readable date (day/month/year).")
+        elif fid == "born" and not 1900 <= d.year <= datetime.now().year:
+            out.append("Birth year out of range.")
+    if fid == "blood" and not re.fullmatch(r"(A|B|AB|O)\s?[+-]", v.upper()):
+        out.append("Not a blood group (A, B, AB or O with + or -).")
+    if fid == "targets":
+        nums = [int(n) for n in re.findall(r"\d+", v)]
+        if "g/l" in low:
+            out.append("Targets in g/L: the app uses mg/dL.")
+        elif not nums or not all(40 <= n <= 400 for n in nums):
+            out.append("Glucose targets outside 40 to 400 mg/dL.")
+    return out
+
+
+# ---------- confidence from token probabilities ----------
+
+
+def span_confidence(content: str, logprobs: list[dict], value: str, after: int) -> tuple[float | None, int]:
+    """Lowest token probability inside the value's text in the model output, and where it ended."""
+    if not value:
+        return None, after
+    raw = json.dumps(value, ensure_ascii=False)[1:-1]
+    start = content.find(raw, after)
+    if start < 0:
+        return None, after
+    end = start + len(raw)
+    pos, probs = 0, []
+    for t in logprobs:
+        tok = t.get("token", "")
+        a, b = pos, pos + len(tok)
+        if b > start and a < end and tok.strip():
+            probs.append(math.exp(t.get("logprob", 0.0)))
+        pos = b
+    return (min(probs) if probs else None), end
+
+
+# ---------- backends ----------
+
+
+def shrink(image: bytes, side: int = 1280) -> bytes:
+    """Large phone photos make the model slow; 1280 px keeps handwriting readable."""
+    try:
+        from PIL import Image, ImageOps
+
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(image))).convert("RGB")
+        im.thumbnail((side, side))
+        buf = io.BytesIO()
+        im.save(buf, "JPEG", quality=90)
+        return buf.getvalue()
+    except Exception:  # noqa: BLE001  Pillow missing or odd format: send as is
+        return image
+
+
+def post(url: str, body: dict, headers: dict | None = None, timeout: float = 240) -> dict:
+    req = urllib.request.Request(
+        url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **(headers or {})}
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def get(url: str, timeout: float = 3) -> dict:
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def read_ollama(image: bytes) -> tuple[dict, str, list[dict]]:
+    resp = post(
+        f"{OLLAMA}/api/chat",
+        {
+            "model": MODEL,
+            "messages": [{"role": "user", "content": PROMPT, "images": [base64.b64encode(image).decode()]}],
+            "format": SCHEMA,
+            "stream": False,
+            "think": False,
+            "logprobs": True,
+            "options": {"temperature": 0, "num_ctx": 8192},
+        },
+    )
+    content = resp["message"]["content"]
+    logprobs = resp.get("logprobs") or resp["message"].get("logprobs") or []
+    return json.loads(content), content, logprobs
+
+
+def read_openrouter(image: bytes) -> tuple[dict, str, list[dict]]:
+    if not OR_KEY:
+        raise RuntimeError("No OPENROUTER_API_KEY in ocr/.env.")
+    url = "data:image/jpeg;base64," + base64.b64encode(image).decode()
+    resp = post(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+            "model": OR_MODEL,
+            "temperature": 0,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": PROMPT + "\n\nAnswer with JSON only, one key per field id, "
+                         'each {"value": "...", "box": [x1, y1, x2, y2]}.'},
+                        {"type": "image_url", "image_url": {"url": url}},
+                    ],
+                }
+            ],
+            "response_format": {"type": "json_object"},
+        },
+        headers={"Authorization": f"Bearer {OR_KEY}", "X-Title": "Harboucha OCR test"},
+    )
+    content = resp["choices"][0]["message"]["content"]
+    m = re.search(r"\{.*\}", content, re.S)
+    return json.loads(m.group(0) if m else content), content, []
+
+
+def scan(image: bytes, backend: str) -> dict:
+    t0 = time.time()
+    image = shrink(image)
+    if backend == "openrouter":
+        data, content, logprobs = read_openrouter(image)
+        model = OR_MODEL
+    else:
+        data, content, logprobs = read_ollama(image)
+        model = MODEL
+    fields, after = [], 0
+    for fid, _, _ in FIELDS:
+        item = data.get(fid) or {}
+        value = str(item.get("value", "") if isinstance(item, dict) else item).strip()
+        box = item.get("box") if isinstance(item, dict) else None
+        box = [max(0, min(1000, int(b))) for b in box] if isinstance(box, list) and len(box) == 4 else None
+        conf, after = span_confidence(content, logprobs, value, after) if logprobs else (None, after)
+        warnings = check(fid, value)
+        if ARABIC.search(value):
+            warnings.append("Arabic script: always checked by the doctor.")
+        if fid in MEDICINES:
+            warnings.append("Medicine: always checked by the doctor.")
+        needs_check = bool(warnings) or conf is None or conf < NEEDS_CHECK
+        if conf is not None and any(w for w in warnings if "always" not in w):
+            conf = min(conf, 0.5)  # a failed check outranks a confident model
+        fields.append({"id": fid, "read": value, "confidence": None if conf is None else round(conf, 3),
+                       "box": box, "warnings": warnings, "needsCheck": needs_check})
+    return {"backend": backend, "model": model, "ms": int((time.time() - t0) * 1000),
+            "confidence": "token probabilities" if logprobs else "none: check every field", "fields": fields}
+
+
+def health() -> dict:
+    out = {"ok": True, "backends": {}}
+    try:
+        tags = [m["name"] for m in get(f"{OLLAMA}/api/tags").get("models", [])]
+        out["backends"]["ollama"] = {"ok": MODEL in tags, "model": MODEL,
+                                     "note": "ready" if MODEL in tags else f"run: ollama pull {MODEL}"}
+    except (urllib.error.URLError, OSError):
+        out["backends"]["ollama"] = {"ok": False, "model": MODEL, "note": "Ollama is not running"}
+    out["backends"]["openrouter"] = {"ok": bool(OR_KEY), "model": OR_MODEL,
+                                     "note": "key set, synthetic fiches only" if OR_KEY else "no API key"}
+    out["ok"] = any(b["ok"] for b in out["backends"].values())
+    return out
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code: int, body: dict) -> None:
+        raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_GET(self) -> None:
+        if urlparse(self.path).path.rstrip("/") == "/health":
+            self._send(200, health())
+        else:
+            self._send(404, {"error": "not found"})
+
+    def do_POST(self) -> None:
+        url = urlparse(self.path)
+        if url.path.rstrip("/") != "/scan":
+            self._send(404, {"error": "not found"})
+            return
+        backend = parse_qs(url.query).get("backend", ["ollama"])[0]
+        if backend not in {"ollama", "openrouter"}:
+            self._send(400, {"error": "backend must be ollama or openrouter"})
+            return
+        size = int(self.headers.get("Content-Length") or 0)
+        if not 0 < size <= MAX_BYTES:
+            self._send(413, {"error": "Send one JPEG or PNG photo up to 12 MB."})
+            return
+        body = self.rfile.read(size)
+        if not (body[:3] == b"\xff\xd8\xff" or body[:8] == b"\x89PNG\r\n\x1a\n"):
+            self._send(415, {"error": "Only JPEG or PNG photos."})
+            return
+        try:
+            self._send(200, scan(body, backend))
+        except urllib.error.HTTPError as e:
+            self._send(502, {"error": f"{backend} answered {e.code}: {e.read()[:300].decode(errors='replace')}"})
+        except (urllib.error.URLError, OSError, RuntimeError) as e:
+            why = "Ollama is not running. Start Ollama, then try again." if backend == "ollama" and not isinstance(e, RuntimeError) else str(e)
+            self._send(503, {"error": why})
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
+            self._send(502, {"error": f"{backend} gave an answer that is not the expected JSON: {e}"})
+
+    def log_message(self, fmt: str, *args) -> None:  # keep record contents out of the console
+        pass
+
+
+if __name__ == "__main__":
+    print(f"OCR ready on http://localhost:{PORT} (local model {MODEL}, cloud {'on' if OR_KEY else 'off'})", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

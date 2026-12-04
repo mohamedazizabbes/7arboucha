@@ -10,7 +10,7 @@ import type { Check, Risk } from '../rules/glucose'
 import { MOOD_HISTORY } from '../rules/mood'
 import type { Mood, MoodEntry, Worry } from '../rules/mood'
 import { EMPTY_RECORD, scanned } from '../rules/record'
-import type { FieldState, RecordState } from '../rules/record'
+import type { FieldState, RecordState, ScanInfo } from '../rules/record'
 
 export interface Alert {
   id: string
@@ -71,6 +71,10 @@ interface Store extends State {
   askCall: () => void
   /** the doctor scans the paper record (OCR simulated) */
   scanRecord: () => void
+  /** a photo read by the OCR service */
+  loadScan: (fields: RecordState['fields'], scan: ScanInfo) => void
+  /** drop the scan before it is confirmed, to scan again */
+  resetRecord: () => void
   /** the doctor accepts, rejects or corrects one field read by the OCR */
   setField: (id: string, state: FieldState, read?: string) => void
   /** all fields checked: the record becomes the graph the patient's questions are answered from */
@@ -223,12 +227,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ],
       })),
     scanRecord: () => setS((p) => ({ ...p, record: { status: 'review', fields: scanned(), confirmedOn: null } })),
+    resetRecord: () => setS((p) => ({ ...p, record: EMPTY_RECORD })),
+    loadScan: (fields, scan) => setS((p) => ({ ...p, record: { status: 'review', fields, confirmedOn: null, scan } })),
     setField: (id, state, read) =>
       setS((p) => ({
         ...p,
         record: {
           ...p.record,
-          fields: { ...p.record.fields, [id]: { state, read: read ?? p.record.fields[id].read } },
+          fields: { ...p.record.fields, [id]: { ...p.record.fields[id], state, read: read ?? p.record.fields[id].read } },
         },
       })),
     confirmRecord: () =>

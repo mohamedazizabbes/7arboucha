@@ -1,10 +1,11 @@
 /**
  * The patient's paper record ("fiche"), read by OCR, checked by the doctor, turned into a graph.
  *
- * Pipeline (simulated in the demo):
- * 1. The doctor scans the fiche. A vision-language model (Qwen2.5-VL-7B, Apache-2.0, the same model
- *    as the meal photo) reads typed and handwritten French and Arabic into the fields below, each with
- *    a confidence and the box where it was read.
+ * Pipeline:
+ * 1. The doctor photographs the fiche. ocr/server.py reads it with Qwen3-VL-4B (Apache-2.0) on this
+ *    computer, or a free cloud model for synthetic test fiches, into the fields below: each with a
+ *    confidence (lowest token probability), the box where it was read, and the checks it failed.
+ *    "Use the sample scan" fills the same fields without a model.
  * 2. Each field is mapped to a code (ICD-10 for conditions, ATC for medicines) so it can be shown in
  *    English, French or Arabic.
  * 3. The doctor checks every field under 85% confidence. Nothing reaches the patient before that.
@@ -70,10 +71,56 @@ export const FICHE: Field[] = [
 
 export type FieldState = 'pending' | 'ok' | 'wrong'
 
+export interface FieldRead {
+  state: FieldState
+  read: string
+  /** from a real scan: 0 to 1, or null when the model gave no probabilities */
+  conf?: number | null
+  /** from a real scan: x1, y1, x2, y2 on a 0 to 1000 scale of the photo */
+  box?: [number, number, number, number] | null
+  /** checks the value failed, from the OCR service */
+  warnings?: string[]
+}
+
+export interface ScanInfo {
+  backend: 'ollama' | 'openrouter'
+  model: string
+  ms: number
+  /** object URL of the photo, shown under the boxes */
+  image: string
+}
+
 export interface RecordState {
   status: 'none' | 'review' | 'confirmed'
-  fields: Record<string, { state: FieldState; read: string }>
+  fields: Record<string, FieldRead>
   confirmedOn: string | null
+  /** set when the fiche was read by a model; absent for the sample scan */
+  scan?: ScanInfo
+}
+
+/** What ocr/server.py returns for one field. */
+export interface OcrField {
+  id: string
+  read: string
+  confidence: number | null
+  box: [number, number, number, number] | null
+  warnings: string[]
+  needsCheck: boolean
+}
+
+/** A real scan becomes fields to check: anything the service flagged waits for the doctor. */
+export function fromOcr(fields: OcrField[]): RecordState['fields'] {
+  return Object.fromEntries(
+    FICHE.map((f) => {
+      const o = fields.find((x) => x.id === f.id)
+      return [
+        f.id,
+        o
+          ? { state: o.needsCheck || !o.read ? 'pending' : 'ok', read: o.read, conf: o.confidence, box: o.box, warnings: o.warnings }
+          : { state: 'pending', read: '', conf: null, box: null, warnings: ['Not returned by the OCR.'] },
+      ] as [string, FieldRead]
+    }),
+  )
 }
 
 export const EMPTY_RECORD: RecordState = { status: 'none', fields: {}, confirmedOn: null }
@@ -120,7 +167,7 @@ export function buildGraph(r: RecordState): { nodes: GraphNode[]; edges: GraphEd
       kind: f.kind,
       label: s.read,
       code: f.code,
-      source: `fiche p.1, ${f.heading}, read ${Math.round(f.confidence * 100)}%${f.handwritten ? ', handwritten' : ''}`,
+      source: `fiche p.1, ${f.heading}, ${s.conf === undefined ? `read ${Math.round(f.confidence * 100)}%${f.handwritten ? ', handwritten' : ''}` : s.conf === null ? 'checked by the doctor' : `read ${Math.round(s.conf * 100)}%`}`,
     })
     edges.push({ from: PATIENT_NODE, to: id, rel: f.id === 'born' ? 'born on' : f.id === 'blood' ? 'blood group' : REL[f.kind] })
   }

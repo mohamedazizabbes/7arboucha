@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { answer, buildGraph, EMPTY_RECORD, FICHE, intentOf, scanned, toObsidian } from './record'
+import { answer, buildGraph, EMPTY_RECORD, FICHE, fromOcr, intentOf, scanned, toObsidian } from './record'
+import type { OcrField } from './record'
 import type { RecordState } from './record'
 
 const confirmed = (): RecordState => {
@@ -73,5 +74,29 @@ describe('graph and Obsidian vault', () => {
     const files = toObsidian(g, 'Dr. Trabelsi', 'Wed 9 Dec 2026')
     const links = [...files['Fatma Ben Salah.md'].matchAll(/\[\[(.+?)\]\]/g)].map((m) => m[1])
     for (const l of links) expect(files[`${l}.md`]).toBeDefined()
+  })
+})
+
+describe('fromOcr', () => {
+  const ok = (id: string, read: string, extra: Partial<OcrField> = {}): OcrField => ({ id, read, confidence: 0.97, box: [10, 20, 300, 60], warnings: [], needsCheck: false, ...extra })
+  it('keeps confident fields, holds flagged ones for the doctor', () => {
+    const f = fromOcr([ok('blood', 'A+'), ok('ins', 'Lantus 18 UI', { needsCheck: true, warnings: ['Medicine: always checked by the doctor.'] })])
+    expect(f.blood.state).toBe('ok')
+    expect(f.blood.box).toEqual([10, 20, 300, 60])
+    expect(f.ins.state).toBe('pending')
+  })
+  it('waits for the doctor on a field the model did not return or left empty', () => {
+    const f = fromOcr([ok('allergy', '')])
+    expect(f.allergy.state).toBe('pending')
+    expect(f.visit.state).toBe('pending')
+    expect(f.visit.warnings).toEqual(['Not returned by the OCR.'])
+    expect(Object.keys(f)).toHaveLength(FICHE.length)
+  })
+  it('answers in her language when the scan matches the fiche, and in the read text when it does not', () => {
+    const fields = fromOcr(FICHE.map((x) => ok(x.id, x.id === 'allergy' ? 'Sulfamides' : x.read)))
+    for (const k in fields) fields[k].state = 'ok'
+    const r: RecordState = { status: 'confirmed', fields, confirmedOn: 'Wed 9 Dec 2026' }
+    expect(answer('Mes allergies', r, 'fr').text).toContain('Sulfamides')
+    expect(answer('My insulin', r, 'en').text).toContain('18 units')
   })
 })
