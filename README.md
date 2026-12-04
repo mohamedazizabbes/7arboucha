@@ -43,6 +43,7 @@ The same app runs in a desktop browser and installs on a phone's home screen (it
 1. On the laptop: `npm run dev:phone`. Vite prints a `Network:` address such as `http://192.168.1.20:5173`.
 2. On the phone, on the same Wi-Fi, open that address.
 3. The speech and record OCR services keep running on the laptop; the phone reaches them through the same address.
+4. For fiche scanning, start a scan from the Doctor view on the computer, scan its QR code with the phone, and take the photo. The photo is sent to the laptop over the local Wi-Fi; the local OCR result returns to the doctor’s screen for review.
 
 Two limits of a plain `http://` address on a phone: the browser blocks the microphone (type the question instead), and it offers "Add to home screen" only as a shortcut. The full install (own window, opens without a connection) and the microphone need `https://`, for example once the built app (`npm run build`, folder `frontend/dist`) is hosted. The installed app caches only its own code, never patient data.
 
@@ -50,16 +51,17 @@ Already cloned? `git pull origin ui-design`, then `npm install` again if `packag
 
 ## Demo path (4 to 5 minutes)
 
-Start the services first: `python asr/server.py`, `python ocr/server.py` (needs Ollama with `qwen3-vl:4b-instruct`), then `npm run dev` in `frontend/`.
+Start the services first: `python asr/server.py`, `python ocr/server.py` (needs Ollama with `qwen3-vl:4b-instruct`), then `npm run dev:phone` in `frontend/`.
 
-1. **Doctor.** The Alerts card and Fatma's red status. **Next 12 hours**: the trained risk model, its reasons and its AUC. The chart (fasting band, evening limit, the 20 mg prednisone days) and the pre-visit summary, where every line names its source log.
-2. **Doctor, paper record.** **Photograph the fiche** with `ocr/samples/fiche_fatma_synthetic.jpg` (or **Use the sample scan**). The photo shows a box on each value. Correct "Prednison", press **Correct** on the flagged fields, then **Add to her record**.
-3. **Doctor, injection sites.** Left belly used 7 of 13 times. Click **Right arm** in the list: the body turns. Switch to **Points**.
-4. **Patient, Today.** Press **I took it**, type a meter reading, show the prednisone card (step and next change).
-5. **Patient, Insulin.** **Simulate: take pen cap off**, then tap a zone on the front or back view.
-6. **Patient, Ask.** Type "Can I change my insulin dose?": the plan, and only the doctor changes a dose. Then "When is my next appointment?": answered from the record the doctor just checked.
-7. **Patient, Today.** **Simulate: low sugar reading**. Then **Family**: the alert, **I saw her take them**, **Call her**, **Emergency card**.
-8. **Doctor, Salma.** Pregnancy targets set by her obstetrician, and the CGM card's "falling fast" alert. **AI checks** shows what each AI part falls back to.
+1. On the doctor’s computer, open the Vite local address and choose **Doctor**. On a phone using the same Wi-Fi, scan the QR code shown under **Paper record**. The phone opens a camera page; take a clear photo and send it. The computer runs local OCR and displays the result for the doctor to review. The pairing link expires after 15 minutes.
+2. **Doctor.** The Alerts card and Fatma's red status. **Next 12 hours**: the trained risk model, its reasons and its AUC. The chart (fasting band, evening limit, the 20 mg prednisone days) and the pre-visit summary, where every line names its source log.
+3. **Doctor, paper record.** Use the phone scan flow above, or choose `ocr/samples/fiche_fatma_synthetic.jpg` on the computer. The photo shows a box on each value. Correct "Prednison", check flagged fields, then **Add to her record**.
+4. **Doctor, injection sites.** Left belly used 7 of 13 times. Click **Right arm** in the list: the body turns. Switch to **Points**.
+5. **Patient, Today.** Press **I took it**, type a meter reading, show the prednisone card (step and next change).
+6. **Patient, Insulin.** **Simulate: take pen cap off**, then tap a zone on the front or back view.
+7. **Patient, Ask.** Type "Can I change my insulin dose?": the plan, and only the doctor changes a dose. Then "When is my next appointment?": answered from the record the doctor just checked.
+8. **Patient, Today.** **Simulate: low sugar reading**. Then **Family**: the alert, **I saw her take them**, **Call her**, **Emergency card**.
+9. **Doctor, Salma.** Pregnancy targets set by her obstetrician, and the CGM card's "falling fast" alert. **AI checks** shows what each AI part falls back to.
 
 ## Project layout
 

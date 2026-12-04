@@ -29,7 +29,9 @@ import json
 import math
 import os
 import re
+import secrets
 import time
+import threading
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -57,6 +59,9 @@ OR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OR_MODEL = os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
 MAX_BYTES = 12 * 1024 * 1024
 NEEDS_CHECK = 0.85
+MOBILE_SESSION_TTL = 15 * 60
+MOBILE_SESSIONS: dict[str, dict] = {}
+MOBILE_SESSIONS_LOCK = threading.Lock()
 
 # The fields of the fiche, as the app knows them (frontend/src/rules/record.ts).
 FIELDS = [
@@ -316,6 +321,76 @@ def health() -> dict:
     return out
 
 
+def _purge_mobile_sessions() -> None:
+    now = time.time()
+    with MOBILE_SESSIONS_LOCK:
+        expired = [key for key, value in MOBILE_SESSIONS.items() if value["expires"] <= now]
+        for key in expired:
+            del MOBILE_SESSIONS[key]
+
+
+def create_mobile_session() -> str:
+    _purge_mobile_sessions()
+    session_id = secrets.token_urlsafe(24)
+    with MOBILE_SESSIONS_LOCK:
+        MOBILE_SESSIONS[session_id] = {
+            "status": "waiting",
+            "created": time.time(),
+            "expires": time.time() + MOBILE_SESSION_TTL,
+        }
+    return session_id
+
+
+def mobile_session_state(session_id: str) -> dict | None:
+    _purge_mobile_sessions()
+    with MOBILE_SESSIONS_LOCK:
+        session = MOBILE_SESSIONS.get(session_id)
+        if not session:
+            return None
+        return {key: value for key, value in session.items() if key not in {"created", "expires"}}
+
+
+def delete_mobile_session(session_id: str) -> None:
+    with MOBILE_SESSIONS_LOCK:
+        MOBILE_SESSIONS.pop(session_id, None)
+
+
+def _scan_error(e: Exception, backend: str) -> tuple[int, str]:
+    if isinstance(e, urllib.error.HTTPError):
+        return 502, f"{backend} answered {e.code}: {e.read()[:300].decode(errors='replace')}"
+    if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
+        return 504, f"{backend} took longer than 4 minutes. Try a smaller or clearer photo."
+    if isinstance(e, (urllib.error.URLError, OSError)):
+        if backend == "ollama":
+            return 503, "Ollama is not running. Start Ollama, then try again."
+        return 503, str(e)
+    if isinstance(e, RuntimeError):
+        return 503, str(e)
+    if isinstance(e, (json.JSONDecodeError, KeyError, TypeError, ValueError)):
+        return 502, f"{backend} gave an answer that is not the expected JSON: {e}"
+    raise e
+
+
+def _process_mobile_photo(session_id: str, image: bytes) -> None:
+    try:
+        result = scan(image, "ollama")
+        mime = "image/png" if image.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg"
+        result["image"] = f"data:{mime};base64,{base64.b64encode(image).decode('ascii')}"
+        with MOBILE_SESSIONS_LOCK:
+            session = MOBILE_SESSIONS.get(session_id)
+            if session:
+                session["result"] = result
+                session["status"] = "ready"
+    except (urllib.error.HTTPError, TimeoutError, urllib.error.URLError, OSError, RuntimeError,
+            json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
+        _, message = _scan_error(e, "ollama")
+        with MOBILE_SESSIONS_LOCK:
+            session = MOBILE_SESSIONS.get(session_id)
+            if session:
+                session["status"] = "failed"
+                session["error"] = message
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: dict) -> None:
         raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -326,13 +401,47 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self) -> None:
-        if urlparse(self.path).path.rstrip("/") == "/health":
+        path = urlparse(self.path).path.rstrip("/")
+        if path == "/health":
             self._send(200, health())
+        elif path.startswith("/mobile-session/"):
+            session_id = path.removeprefix("/mobile-session/")
+            state = mobile_session_state(session_id)
+            if state:
+                self._send(200, state)
+            else:
+                self._send(410, {"error": "This scan session has expired. Start a new scan on the computer."})
         else:
             self._send(404, {"error": "not found"})
 
     def do_POST(self) -> None:
         url = urlparse(self.path)
+        if url.path.rstrip("/") == "/mobile-session":
+            self._send(201, {"sessionId": create_mobile_session()})
+            return
+        if url.path.startswith("/mobile-session/") and url.path.endswith("/photo"):
+            session_id = url.path.removeprefix("/mobile-session/").removesuffix("/photo").strip("/")
+            size = int(self.headers.get("Content-Length") or 0)
+            if not 0 < size <= MAX_BYTES:
+                self._send(413, {"error": "Send one JPEG or PNG photo up to 12 MB."})
+                return
+            image = self.rfile.read(size)
+            if not (image[:3] == b"\xff\xd8\xff" or image[:8] == b"\x89PNG\r\n\x1a\n"):
+                self._send(415, {"error": "Only JPEG or PNG photos."})
+                return
+            _purge_mobile_sessions()
+            with MOBILE_SESSIONS_LOCK:
+                session = MOBILE_SESSIONS.get(session_id)
+                if not session:
+                    self._send(410, {"error": "This scan session has expired. Ask the doctor to start a new scan."})
+                    return
+                if session["status"] != "waiting":
+                    self._send(409, {"error": "A photo has already been sent for this scan."})
+                    return
+                session["status"] = "processing"
+            threading.Thread(target=_process_mobile_photo, args=(session_id, image), daemon=True).start()
+            self._send(202, {"ok": True})
+            return
         if url.path.rstrip("/") != "/scan":
             self._send(404, {"error": "not found"})
             return
@@ -350,19 +459,19 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             self._send(200, scan(body, backend))
-        except urllib.error.HTTPError as e:
-            self._send(502, {"error": f"{backend} answered {e.code}: {e.read()[:300].decode(errors='replace')}"})
-        except TimeoutError:
-            self._send(504, {"error": f"{backend} took longer than 4 minutes. Try a smaller or clearer photo."})
-        except (urllib.error.URLError, OSError, RuntimeError) as e:
-            reason = getattr(e, "reason", None)
-            if isinstance(reason, TimeoutError):
-                self._send(504, {"error": f"{backend} took longer than 4 minutes. Try a smaller or clearer photo."})
-                return
-            why = "Ollama is not running. Start Ollama, then try again." if backend == "ollama" and not isinstance(e, RuntimeError) else str(e)
-            self._send(503, {"error": why})
-        except (json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
-            self._send(502, {"error": f"{backend} gave an answer that is not the expected JSON: {e}"})
+        except (urllib.error.HTTPError, TimeoutError, urllib.error.URLError, OSError, RuntimeError,
+                json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
+            code, message = _scan_error(e, backend)
+            self._send(code, {"error": message})
+
+    def do_DELETE(self) -> None:
+        path = urlparse(self.path).path.rstrip("/")
+        if path.startswith("/mobile-session/"):
+            session_id = path.removeprefix("/mobile-session/")
+            delete_mobile_session(session_id)
+            self._send(200, {"ok": True})
+        else:
+            self._send(404, {"error": "not found"})
 
     def log_message(self, fmt: str, *args) -> None:  # keep record contents out of the console
         pass

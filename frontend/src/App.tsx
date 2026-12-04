@@ -7,11 +7,13 @@ import { PatientApp } from './views/PatientApp'
 import { FamilyApp } from './views/FamilyApp'
 import { DoctorDashboard } from './views/DoctorDashboard'
 import { LangProvider, LangSwitch, useLang } from './i18n'
+import { MobileFicheScan } from './components/MobileFicheScan'
 
 export default function App() {
+  const sessionId = typeof window === 'undefined' ? undefined : window.location.pathname.match(/^\/scan\/([A-Za-z0-9_-]+)\/?$/)?.[1]
   return (
     <LangProvider>
-      <Shell />
+      {sessionId ? <MobileFicheScan sessionId={sessionId} /> : <Shell />}
     </LangProvider>
   )
 }
