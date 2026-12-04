@@ -88,6 +88,7 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-04 | Pitch now 14 slides: the team's market, competitors, packs and business model slides added, with the logo, wording and 80 to 130 mg/dL edits kept. Standalone copy `../harboucha-pitch.html` updated | Business model was missing from the pitch |
 | 2026-12-04 | Speech on the hosted app: `ocr/server.py` forwards `/asr/...` to the speech service on port 8001, so the same tunnel address serves OCR and speech. The speech health check now requires the service's JSON, since the hosted app answers any path with its page | The hosted app had no route to speech, and the error read like a microphone permission problem |
 | 2026-12-04 | Sign-up: the patient types her doctor's first and last name (demo names suggested); the doctor types first and last name and picks a specialty. A typed family name that matches a demo doctor (Trabelsi, Mejri) links them; the phone shows the patient's own initials | Real names instead of a fixed list. Matching by family name is a demo stand-in for invitations in the server database |
+| 2026-12-04 | `docs/harboucha-demo.mp4`: 4 min 16 s captioned walkthrough recorded from the app (sign-up, mood check-in, doses, reading, insulin site and no-dinner risk, Ask, low sugar, family, emergency card, doctor dashboard, risk forecast, injection map, live fiche OCR, Arabic and French) | Annex B asks for a 4 to 5 minute demo. Fictional data only |
 
 ## Features vs the original idea
 
