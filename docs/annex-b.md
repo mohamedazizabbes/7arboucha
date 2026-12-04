@@ -74,7 +74,7 @@ Due Friday 4 December 2026, 22:00 (Tunisia, UTC+1). All patients in this project
 |---|---|
 | Project status | Software. **Works:** the three views, glucose rules, record-based answers, real OCR, Darija speech to text, trained risk model, safety supervisor, installable phone app, 60 tests. **Simulated:** pen cap, CGM stream, meal analysis, HRV stress, SMS. **Not built:** server database, pen-cap firmware, multi-doctor portal, symptom log. |
 | GitHub repository | https://github.com/mohamedazizabbes/7arboucha, branch `ui-design` **[check that the jury can open it]** |
-| Pitch | **[file name or link]** |
+| Pitch | `docs/pitch.html` in the repository: open it in a browser, works offline. Arrow keys or swipe to move, drag to turn a model **[or add a video link]** |
 | Architecture | `docs/architecture.md` in the repository |
 | Demo (4–5 min) | **[video link or file name]**. Demo path: README, "Demo path" |
 | Next steps | Clinician review of the rules, targets and summary wording; a native Arabic and Darija review; test the OCR on real, consented fiches and the model on Tunisian patients (needs ethics and INPDP approval); build the pen-cap firmware and a server database with role-based access. |

@@ -68,6 +68,7 @@ CONTEXT.md                 idea (verbatim), decisions, feature map, status
 docs/annex-a.md            Annex A draft (idea submission)
 docs/annex-b.md            Annex B project sheet
 docs/architecture.md       how the parts fit, with a diagram
+docs/pitch.html            3D interactive pitch, opens offline (arrow keys, F for full screen)
 asr/, ocr/                 local speech to text and record OCR services
 predict/                   risk model trainer (ShanghaiT2DM)
 frontend/

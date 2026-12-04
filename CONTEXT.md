@@ -73,6 +73,7 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-04 | OCR tested on a synthetic French and Arabic fiche (`ocr/samples/fiche_arabic.html`, photographed in Chrome because Pillow here cannot shape Arabic; answer key `fiche_arabic_truth.json`): 10 of 14 fields exact, character error 12.6% (17.8% before removing the vowel marks the model adds). Every wrong Arabic or medicine value went to the doctor, including the handwritten allergy misread at 54%. One slip: the Arabic weekday was dropped from the next-visit date, which was otherwise right and accepted (confidence 1.0). The printed Arabic label still leaks into the hypo instructions; that field is always checked | User asked to finish the open items; Arabic was untested |
 | 2026-12-04 | Family app "Call her" buttons now dial Fatma (fictional placeholder number in `EMERGENCY.patientPhone`). CGM card said "Patient and family alerted"; now "Salma and her family can see this alert", per the rule to say who can see an alert | Buttons had no action; wording rule |
 | 2026-12-04 | Annex B project sheet (`docs/annex-b.md`) and architecture (`docs/architecture.md`, Mermaid diagram). Team name, contact, members, pitch and demo links left as [brackets] for the team: not in the repo. States plainly that no clinician has reviewed it yet. README demo path rewritten for the current app (it named buttons that no longer exist) | Due 4 December 22:00 |
+| 2026-12-04 | 3D interactive pitch `docs/pitch.html`: 10 slides, one three.js scene each (mascot, injection sites on a body, Fatma's Today screen, care circle, fiche scan with OCR boxes, 14-day glucose with the 20 mg days, 5-fold model test, supervisor, results, next steps). Opens offline from the file: three.js r187 bundled in `docs/vendor/three.min.js`. Arrow keys, swipe, drag to turn, tap or hover for details; phone layout; respects reduced motion. Numbers only from Annex B and logged test runs; screens marked as drawings, patients fictional. Annex B Pitch field filled | User asked for a 3D interactive pitch as one .html |
 
 ## Features vs the original idea
 
@@ -121,7 +122,7 @@ All patient data is fictional. Simulated: CGM stream (Simglucose), voice transcr
 - [x] Annex A draft (`docs/annex-a.md`): fill team name, verify flagged sources before submitting
 - [ ] Backend: FastAPI, event store, rules engine
 - [x] Darija ASR (LinTO via Vosk) + intent parser
-- [x] Annex B (`docs/annex-b.md`) and architecture (`docs/architecture.md`): fill team name, contact, pitch and demo links before submitting
+- [x] Annex B (`docs/annex-b.md`) and architecture (`docs/architecture.md`): fill team name, contact and demo link before submitting (pitch: `docs/pitch.html`)
 - [ ] Pen cap firmware (ESP32, BLE)
 - [ ] Meal analyzer, HRV stress (planned as simulated)
 

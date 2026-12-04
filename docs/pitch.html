@@ -1,0 +1,1062 @@
+<!doctype html>
+<!--
+  Harboucha pitch: one page, 10 slides, a three.js scene per slide.
+  Opens offline from the file (three.js is bundled in vendor/three.min.js).
+  Keys: arrows, space, Home, End, F for full screen. Drag to turn the model. Swipe on a phone.
+  All patients are fictional. Numbers come from docs/annex-b.md and the test runs logged in CONTEXT.md.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Harboucha pitch</title>
+<meta name="theme-color" content="#2f5d46" />
+<link rel="icon" href="../frontend/public/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
+<style>
+  :root {
+    --forest: #2f5d46; --deep: #1f3f30; --teal: #3f8f7a; --page: #eef2ef; --mint: #dcefe3;
+    --mint2: #b9dcc7; --ink: #17211b; --muted: #4f6157; --alert: #c2412d; --amber: #9a6410;
+    --head: "Plus Jakarta Sans", "Atkinson Hyperlegible", system-ui, sans-serif;
+    --body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--page); color: var(--ink); font-family: var(--body); }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #gl.dragging { cursor: grabbing; }
+  #gl.point { cursor: pointer; }
+  body.no3d #gl { display: none; }
+
+  .slide {
+    position: fixed; left: clamp(24px, 5vw, 80px); top: 50%; width: min(470px, 40vw);
+    transform: translateY(-46%); opacity: 0; visibility: hidden;
+    transition: opacity .45s ease, transform .6s cubic-bezier(.2,.7,.2,1), visibility 0s linear .45s;
+  }
+  .slide.on { opacity: 1; visibility: visible; transform: translateY(-50%); transition: opacity .5s ease .15s, transform .7s cubic-bezier(.2,.7,.2,1) .1s, visibility 0s; }
+  h1 { font-family: var(--head); font-weight: 800; font-size: clamp(48px, 6.4vw, 96px); line-height: 1; letter-spacing: -.025em; color: var(--deep); margin: 0 0 6px; }
+  .ar { font-family: "Noto Naskh Arabic", "Sakkal Majalla", "Geeza Pro", serif; font-weight: 400; color: var(--teal); font-size: .62em; display: block; margin-top: 10px; }
+  h2 { font-family: var(--head); font-weight: 700; font-size: clamp(27px, 2.7vw, 42px); line-height: 1.12; letter-spacing: -.015em; color: var(--deep); margin: 0 0 18px; }
+  p, li { font-size: clamp(16px, 1.3vw, 20px); line-height: 1.5; margin: 0 0 12px; }
+  ul { margin: 0 0 12px; padding: 0 0 0 1.1em; }
+  li { margin-bottom: 8px; }
+  li::marker { color: var(--teal); }
+  .lead { font-size: clamp(18px, 1.55vw, 23px); }
+  .note { font-size: 14px; color: var(--muted); margin-top: 18px; }
+  .key { display: inline-flex; gap: 14px; flex-wrap: wrap; font-size: 15px; color: var(--muted); margin-top: 6px; }
+  .key i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  b.n { font-family: var(--head); color: var(--forest); }
+  .cols { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: clamp(15px, 1.2vw, 18px); line-height: 1.45; }
+  .cols dt { font-weight: 700; color: var(--forest); }
+  .cols dd { margin: 0; }
+  a { color: var(--forest); }
+
+  .bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+         background: rgba(255,255,255,.78); border: 1px solid #d3e0d8; border-radius: 999px; padding: 6px 10px; backdrop-filter: blur(6px); }
+  .bar button { border: 0; background: none; cursor: pointer; font: inherit; color: var(--forest); }
+  .bar .step { width: 34px; height: 34px; border-radius: 50%; font-size: 22px; line-height: 1; }
+  .bar .step:hover { background: var(--mint); }
+  #dots { display: flex; gap: 4px; }
+  #dots button { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; }
+  #dots button::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mint2); transition: width .3s, background .3s; }
+  #dots button[aria-current="true"]::after { width: 18px; border-radius: 4px; background: var(--forest); }
+  #count { font-size: 13px; color: var(--muted); min-width: 40px; text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
+  button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  #tip { position: fixed; z-index: 5; pointer-events: none; max-width: 280px; background: #fff; border: 1px solid #cfdcd4; border-radius: 10px;
+         padding: 8px 11px; font-size: 14px; line-height: 1.4; box-shadow: 0 6px 20px rgba(31,63,48,.12); opacity: 0; transition: opacity .15s; }
+  #tip.on { opacity: 1; }
+
+  @media (max-width: 760px), (max-aspect-ratio: 19/20) {
+    .slide { left: 12px; right: 12px; width: auto; top: auto; bottom: 66px; max-height: 50vh; overflow-y: auto;
+             background: rgba(238,242,239,.94); border-radius: 16px; padding: 16px 16px 4px; transform: translateY(12px); }
+    .slide.on { transform: none; }
+    h1 { font-size: 46px; }
+    h2 { font-size: 24px; margin-bottom: 10px; }
+    p, li { font-size: 15px; }
+    .lead { font-size: 16px; }
+    .note { margin-top: 8px; font-size: 13px; }
+    #count { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition: opacity .2s, visibility 0s; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<main>
+  <section class="slide" data-title="Harboucha">
+    <h1>Harboucha <span class="ar" lang="ar" dir="rtl">حربوشة</span></h1>
+    <p class="lead">A care circle for older Tunisians with type 2 diabetes on insulin. One daily screen in her language, a record of what she really did, and early warnings her family and her doctor can see.</p>
+    <p class="note">Hack'N'Heal 2026, Track 02, area B. Harboucha is Tunisian Darija for a pill. Use the arrow keys or swipe.</p>
+  </section>
+
+  <section class="slide" data-title="The problem">
+    <h2>Between visits, nobody sees what happened</h2>
+    <ul>
+      <li>About <b class="n">1.39 million</b> adults in Tunisia live with diabetes (IDF 2025).</li>
+      <li>Repeating one injection site causes lipohypertrophy. It affects <b class="n">49%</b> of insulin users with type 2 (Deng 2018).</li>
+      <li>A morning steroid raises sugar in the afternoon and evening while the fasting reading looks normal (Clore and Thurber 2009).</li>
+    </ul>
+    <p class="note">Fatma's last 13 injections. Tap or hover a site. Drag to turn.</p>
+  </section>
+
+  <section class="slide" data-title="Fatma">
+    <h2>Fatma, 68</h2>
+    <p class="lead">Type 2 diabetes on insulin, high blood pressure, and polymyalgia treated with a prednisone taper.</p>
+    <ul>
+      <li>Four doses a day, the last one an insulin pen at 21:00. The prednisone steps down each week: 20, 15, 10, 5 mg.</li>
+      <li>She speaks Darija and uses a shared smartphone. Her daughter Nour helps at home.</li>
+      <li>Today she has her memory, a paper sheet and a notebook of readings without times.</li>
+    </ul>
+    <p class="note">A fictional composite, not a real patient. Screens in this pitch are drawings; the live demo shows the app.</p>
+  </section>
+
+  <section class="slide" data-title="Care circle">
+    <h2>One record, three views</h2>
+    <ul>
+      <li>Fatma logs a dose with one tap, her voice or the pen cap. Each event keeps its source: verified, self-reported or confirmed by family.</li>
+      <li>Nour can see alerts she can act on, and call her.</li>
+      <li>Dr. Trabelsi gets a summary where every line names its log.</li>
+    </ul>
+    <p class="note">The pen cap is simulated with a button in this version.</p>
+  </section>
+
+  <section class="slide" data-title="Paper record">
+    <h2>The paper record, read on the laptop</h2>
+    <p>The doctor photographs the fiche. Qwen3-VL-4B runs locally through Ollama and returns 14 fields, each with a box and a confidence.</p>
+    <ul>
+      <li>French fiche: <b class="n">13 of 14</b> fields exact, 12 s.</li>
+      <li>French and Arabic: <b class="n">10 of 14</b> exact. Every wrong value was sent to the doctor.</li>
+      <li>Medicines and Arabic text always wait for the doctor. The app answers Fatma only from fields the doctor confirmed.</li>
+    </ul>
+    <div class="key"><span><i style="background:#2e8a57"></i>Accepted</span><span><i style="background:#d99a2b"></i>Doctor checks</span></div>
+    <p class="note">Tested on synthetic fiches only.</p>
+  </section>
+
+  <section class="slide" data-title="Glucose and taper">
+    <h2>The steroid shows up in the evening</h2>
+    <p>Fatma's last 14 days. Evening glucose was above 180 on <b class="n">12 of 14</b> days, highest during the 20 mg days. Fasting was in range on 8 of those days.</p>
+    <p>Her doctor sets separate targets: fasting 90 to 150, evening under 180 (ADA 2026, older adults).</p>
+    <div class="key"><span><i style="background:#c2412d"></i>Evening above 180</span><span><i style="background:#d99a2b"></i>Fasting above 150</span><span><i style="background:#f3dfb4"></i>Prednisone 20 mg</span></div>
+    <p class="note">Demo data. Tap or hover a bar for its value.</p>
+  </section>
+
+  <section class="slide" data-title="Risk model">
+    <h2>A risk model trained on 100 people</h2>
+    <p>Logistic regression on ShanghaiT2DM: 100 people with type 2 diabetes, 1,077 nights, CGM sampled at fingerstick times. Tested on people it never saw, 5 folds grouped by person.</p>
+    <ul>
+      <li>Low tonight: <b class="n">AUC 0.77</b></li>
+      <li>High in the next 12 hours: <b class="n">AUC 0.83</b></li>
+      <li>The model can raise an alert, never lower one. Fixed rules on her doctor's thresholds set the floor.</li>
+    </ul>
+    <p class="note">Insulin with no dinner keeps its clinical weight, because hospital meals made it look harmless in the data. Not yet checked on Tunisian patients.</p>
+  </section>
+
+  <section class="slide" data-title="Safety">
+    <h2>Plain code watches every AI part</h2>
+    <ul>
+      <li>Each part reports OK, fallback or off. After 3 failed transcriptions the microphone switches off and Fatma types.</li>
+      <li>A guard blocks any dose number that is not in her record. Harboucha never suggests or changes a dose.</li>
+      <li>Everything runs on one laptop. A record sent abroad needs INPDP approval (law 2004-63, art. 52), so nothing leaves it by default.</li>
+    </ul>
+    <p class="note">Tap or hover a part to see its check.</p>
+  </section>
+
+  <section class="slide" data-title="What works">
+    <h2>What works today</h2>
+    <dl class="cols">
+      <dt>Works</dt><dd>Patient, family and doctor views, glucose rules, answers from the record, OCR, Darija speech to text, trained risk model, supervisor, installable phone app.</dd>
+      <dt>Simulated</dt><dd>Pen cap, CGM stream, meal analysis, stress from heart rate, SMS.</dd>
+      <dt>Not built</dt><dd>Server database, pen-cap firmware, multi-doctor portal, symptom log.</dd>
+    </dl>
+    <p class="note">Not yet reviewed by a clinician. Tap or hover a tile for the details.</p>
+  </section>
+
+  <section class="slide" data-title="Next">
+    <h2>What comes next</h2>
+    <ul>
+      <li>Clinician review of the rules, targets and summary wording.</li>
+      <li>A native Arabic and Darija review.</li>
+      <li>OCR on real, consented fiches and the model on Tunisian patients, with ethics and INPDP approval.</li>
+      <li>Pen-cap firmware and a server database with role-based access.</li>
+    </ul>
+    <p><a href="https://github.com/mohamedazizabbes/7arboucha">github.com/mohamedazizabbes/7arboucha</a></p>
+    <p class="note">All patients in this pitch are fictional.</p>
+  </section>
+</main>
+
+<nav class="bar" aria-label="Slides">
+  <button class="step" id="prev" aria-label="Previous slide">‹</button>
+  <div id="dots"></div>
+  <button class="step" id="next" aria-label="Next slide">›</button>
+  <span id="count"></span>
+</nav>
+<div id="tip" role="status"></div>
+
+<script src="vendor/three.min.js"></script>
+<script>
+(async function () {
+  'use strict';
+  const slides = [...document.querySelectorAll('.slide')];
+  const N = slides.length;
+  const dotsEl = document.getElementById('dots');
+  const countEl = document.getElementById('count');
+  const tipEl = document.getElementById('tip');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let cur = -1;
+  let onGo = () => {};
+
+  slides.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', `Slide ${i + 1}: ${s.dataset.title}`);
+    b.addEventListener('click', () => go(i));
+    dotsEl.appendChild(b);
+  });
+
+  function go(i) {
+    i = Math.max(0, Math.min(N - 1, i));
+    if (i === cur) return;
+    cur = i;
+    slides.forEach((s, k) => { s.classList.toggle('on', k === i); s.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
+    [...dotsEl.children].forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
+    countEl.textContent = `${i + 1} / ${N}`;
+    tipEl.classList.remove('on');
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) { /* some browsers refuse this on file:// */ }
+    onGo(i);
+  }
+  document.getElementById('prev').addEventListener('click', () => go(cur - 1));
+  document.getElementById('next').addEventListener('click', () => go(cur + 1));
+  addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { if (k === 'Enter' && e.target.tagName === 'BUTTON') return; e.preventDefault(); go(cur + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); go(cur - 1); }
+    else if (k === 'Home') go(0);
+    else if (k === 'End') go(N - 1);
+    else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
+  });
+  let wheelLock = 0;
+  addEventListener('wheel', (e) => {
+    const now = performance.now();
+    if (now < wheelLock || Math.abs(e.deltaY) < 30) return;
+    wheelLock = now + 800;
+    go(cur + (e.deltaY > 0 ? 1 : -1));
+  }, { passive: true });
+  // Swipe anywhere on a touch screen
+  let sw = null;
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') sw = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  addEventListener('pointerup', (e) => {
+    if (!sw || e.pointerType !== 'touch') return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y, dt = performance.now() - sw.t;
+    sw = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 450) go(cur + (dx < 0 ? 1 : -1));
+  });
+
+  const fromHash = () => Math.max(0, Math.min(N - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+  const start = fromHash();
+  addEventListener('hashchange', () => go(fromHash()));
+
+  // ---------- 3D ----------
+  const T = window.THREE;
+  const canvas = document.getElementById('gl');
+  let renderer = null;
+  if (T) { try { renderer = new T.WebGLRenderer({ canvas, antialias: true }); } catch (e) { renderer = null; } }
+  if (!renderer) { document.body.classList.add('no3d'); go(start); return; }
+
+  const FONT = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  const HEAD = '"Plus Jakarta Sans", "Atkinson Hyperlegible", system-ui, sans-serif';
+  const HAND = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
+  const ARAB = '"Arabic Typesetting", "Sakkal Majalla", "Noto Naskh Arabic", "Geeza Pro", serif';
+  await Promise.race([
+    Promise.all(['400 24px "Atkinson Hyperlegible"', '700 24px "Atkinson Hyperlegible"', '800 24px "Plus Jakarta Sans"', '700 24px "Plus Jakarta Sans"']
+      .map((f) => document.fonts.load(f))).catch(() => {}),
+    new Promise((r) => setTimeout(r, 1800)),
+  ]);
+
+  const C = {
+    forest: 0x2f5d46, deep: 0x1f3f30, teal: 0x3f8f7a, page: 0xeef2ef, mint: 0xdcefe3, mint2: 0xb9dcc7,
+    ink: 0x17211b, alert: 0xc2412d, band: 0xe1f2e8, green: 0x2e8a57, amber: 0xd99a2b, amberBg: 0xf3dfb4,
+  };
+  const SPACING = 26;
+
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  const scene = new T.Scene();
+  scene.background = new T.Color(C.page);
+  scene.fog = new T.Fog(C.page, 14, 34);
+  const camera = new T.PerspectiveCamera(36, 1, 0.1, 200);
+
+  // Soft studio reflections without loading an HDR file
+  {
+    const pmrem = new T.PMREMGenerator(renderer);
+    const env = new T.Scene();
+    env.add(new T.Mesh(new T.BoxGeometry(20, 20, 20), new T.MeshBasicMaterial({ color: 0x8fa59a, side: T.BackSide })));
+    for (const [x, y, z, sx, sy, sz, i] of [[0, 9, 0, 12, .2, 12, 3], [-9, 2, 0, .2, 6, 10, 1.6], [9, 3, 3, .2, 5, 6, 1.2], [0, 2, 9, 8, 4, .2, 1.1]]) {
+      const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), new T.MeshBasicMaterial({ color: new T.Color(i, i, i) }));
+      m.position.set(x, y, z); env.add(m);
+    }
+    scene.environment = pmrem.fromScene(env, 0.04).texture;
+  }
+  scene.add(new T.HemisphereLight(0xffffff, C.mint2, 0.7));
+  const sun = new T.DirectionalLight(0xffffff, 1.3);
+  sun.position.set(4, 8, 6);
+  scene.add(sun);
+
+  // ---------- helpers ----------
+  const std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0, ...o });
+  const gloss = (color) => new T.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 });
+  const flat = (color, o = {}) => new T.MeshBasicMaterial({ color, toneMapped: false, ...o });
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const damp = T.MathUtils.damp;
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  function tex(w, h, draw) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    draw(g, w, h);
+    const t = new T.CanvasTexture(c);
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = maxAniso;
+    return t;
+  }
+  function rr(g, x, y, w, h, r, fill, stroke, lw = 2) {
+    g.beginPath(); g.roundRect(x, y, w, h, r);
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
+  }
+  function wrap(g, text, x, y, maxW, lh) {
+    let line = '';
+    for (const word of text.split(' ')) {
+      const test = line ? line + ' ' + word : word;
+      if (g.measureText(test).width > maxW && line) { g.fillText(line, x, y); y += lh; line = word; } else line = test;
+    }
+    if (line) { g.fillText(line, x, y); y += lh; }
+    return y;
+  }
+  function chip(g, text, x, y, bg, fg, size = 24) {
+    g.font = `700 ${size}px ${FONT}`;
+    const w = g.measureText(text).width + size * 1.2, h = size * 1.75;
+    rr(g, x, y, w, h, h / 2, bg);
+    g.fillStyle = fg; g.textBaseline = 'middle'; g.fillText(text, x + size * 0.6, y + h / 2 + 1); g.textBaseline = 'alphabetic';
+    return w;
+  }
+  function label(text, o = {}) {
+    const size = o.size || 40, pad = o.bg ? size * 0.45 : 6, font = `${o.weight || 700} ${size}px ${o.font || FONT}`;
+    const m = document.createElement('canvas').getContext('2d');
+    m.font = font;
+    const w = Math.ceil(m.measureText(text).width + pad * 2.2), h = Math.ceil(size * 1.3 + pad * 1.4);
+    const t = tex(w, h, (g) => {
+      if (o.bg) rr(g, 2, 2, w - 4, h - 4, (h - 4) / 2, o.bg, o.border, 3);
+      g.font = font; g.fillStyle = o.color || '#17211b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(text, w / 2, h / 2 + size * 0.05);
+    });
+    const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+    const k = o.scale || 0.0055;
+    s.scale.set(w * k, h * k, 1);
+    s.renderOrder = 10;
+    return s;
+  }
+  function card(w, h, planeW, draw) {
+    const t = tex(w, h, (g) => { rr(g, 3, 3, w - 6, h - 6, 30, '#ffffff', '#cfdcd4', 3); draw(g, w, h); });
+    return new T.Mesh(new T.PlaneGeometry(planeW, planeW * h / w), flat(0xffffff, { map: t, transparent: true }));
+  }
+  const blobTex = tex(128, 128, (g) => {
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(31,63,48,0.26)'); gr.addColorStop(1, 'rgba(31,63,48,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  });
+  function blob(r, y) {
+    const m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), flat(0xffffff, { map: blobTex, transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = y; return m;
+  }
+  function line(a, b, color, opacity = 1) {
+    const geo = new T.BufferGeometry().setFromPoints([a, b]);
+    return new T.Line(geo, new T.LineBasicMaterial({ color, transparent: opacity < 1, opacity, toneMapped: false }));
+  }
+  function roundRectShape(W, H, R) {
+    const s = new T.Shape();
+    s.moveTo(-W / 2 + R, -H / 2); s.lineTo(W / 2 - R, -H / 2); s.quadraticCurveTo(W / 2, -H / 2, W / 2, -H / 2 + R);
+    s.lineTo(W / 2, H / 2 - R); s.quadraticCurveTo(W / 2, H / 2, W / 2 - R, H / 2); s.lineTo(-W / 2 + R, H / 2);
+    s.quadraticCurveTo(-W / 2, H / 2, -W / 2, H / 2 - R); s.lineTo(-W / 2, -H / 2 + R); s.quadraticCurveTo(-W / 2, -H / 2, -W / 2 + R, -H / 2);
+    return s;
+  }
+
+  // The mascot: the favicon's two-tone capsule with eyes, tilted 24 degrees
+  function makePill(withEyes = true) {
+    const p = new T.Group();
+    const body = new T.Group();
+    body.rotation.z = 24 * Math.PI / 180;
+    p.add(body);
+    const r = 0.75, h = 0.7;
+    for (const [side, col] of [[-1, C.mint], [1, C.mint2]]) {
+      const m = gloss(col);
+      const cyl = new T.Mesh(new T.CylinderGeometry(r, r, h, 64, 1, true), m);
+      cyl.rotation.z = Math.PI / 2; cyl.position.x = side * h / 2; body.add(cyl);
+      const cap = new T.Mesh(new T.SphereGeometry(r, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), m);
+      cap.rotation.z = -side * Math.PI / 2; cap.position.x = side * h; body.add(cap);
+    }
+    const seam = new T.Mesh(new T.TorusGeometry(r, 0.016, 10, 96), std(0x9cc9b0));
+    seam.rotation.y = Math.PI / 2; body.add(seam);
+    const u = p.userData;
+    u.eyes = []; u.pupils = []; u.s = 1; u.baseY = 0; u.bounce = 0; u.px = 0; u.py = 0; u.nextBlink = 1.5;
+    if (withEyes) {
+      const white = std(0xffffff, { roughness: 0.25 }), black = std(C.ink, { roughness: 0.15 });
+      for (const ex of [-0.44, 0.44]) {
+        const e = new T.Group(); e.position.set(ex, 0.06, 0.7); body.add(e);
+        const w = new T.Mesh(new T.SphereGeometry(1, 32, 16), white); w.scale.set(0.2, 0.26, 0.09); e.add(w);
+        const q = new T.Mesh(new T.SphereGeometry(0.1, 24, 12), black); q.scale.z = 0.45; q.position.z = 0.075; e.add(q);
+        u.eyes.push(e); u.pupils.push(q);
+      }
+    }
+    return p;
+  }
+  function setPillScale(p, s) { p.userData.s = s; p.scale.setScalar(s); }
+  function animPill(p, t, dt) {
+    const u = p.userData;
+    if (!reduce) p.position.y = u.baseY + Math.sin(t * 1.3) * 0.1;
+    let open = 1;
+    if (t > u.nextBlink) {
+      const k = (t - u.nextBlink) / 0.18;
+      if (k < 1) open = Math.abs(1 - 2 * k) * 0.92 + 0.08; else u.nextBlink = t + 2.4 + Math.random() * 3;
+    }
+    for (const e of u.eyes) e.scale.y = open;
+    u.px = damp(u.px, P.x * 0.07, 8, dt);
+    u.py = damp(u.py, P.y * 0.08, 8, dt);
+    for (const q of u.pupils) { q.position.x = u.px; q.position.y = u.py; }
+    if (u.bounce > 0) {
+      u.bounce = Math.max(0, u.bounce - dt * 1.4);
+      const b = Math.sin((1 - u.bounce) * Math.PI * 4) * u.bounce * 0.2;
+      p.scale.set(u.s * (1 + b), u.s * (1 - b), u.s * (1 + b));
+    }
+  }
+
+  // ---------- stations ----------
+  const S = [];
+  const P = { x: 0, y: 0 };
+  function station(view) {
+    const i = S.length;
+    const g = new T.Group();
+    g.position.x = i * SPACING;
+    const spin = new T.Group();
+    g.add(spin);
+    scene.add(g);
+    const s = { i, g, spin, hover: [], click: [], view, vel: 0, update: () => {} };
+    S.push(s);
+    return s;
+  }
+
+  // 0. Title: the mascot
+  {
+    const s = station({ cy: 0, w: 3.1, h: 2.1 });
+    const pill = makePill();
+    setPillScale(pill, 1.25);
+    pill.userData.onClick = () => { pill.userData.bounce = 1; };
+    s.spin.add(pill);
+    s.click.push(pill);
+    s.g.add(blob(2.2, -1.85));
+    const ring = new T.Mesh(new T.TorusGeometry(2.4, 0.014, 8, 180), std(C.mint2));
+    ring.rotation.x = Math.PI / 2; ring.position.y = -1.82; s.g.add(ring);
+    const minis = [];
+    for (let k = 0; k < 5; k++) {
+      const m = makePill(false); setPillScale(m, 0.16); m.userData.a = k / 5 * Math.PI * 2; s.g.add(m); minis.push(m);
+    }
+    s.update = (t, dt) => {
+      animPill(pill, t, dt);
+      if (!reduce) pill.rotation.y = Math.sin(t * 0.5) * 0.25;
+      minis.forEach((m, k) => {
+        const a = m.userData.a + (reduce ? 0 : t * 0.22);
+        m.position.set(Math.cos(a) * 2.9, Math.sin(t * 0.9 + k) * 0.35 + 0.1, Math.sin(a) * 1.5);
+        m.rotation.set(t * 0.4 + k, t * 0.3, k);
+      });
+    };
+  }
+
+  // 1. Problem: injection sites on a body
+  {
+    const s = station({ cy: 0.35, w: 2.0, h: 1.95 });
+    const skin = std(0xf7faf8, { roughness: 0.55 });
+    const add = (geo, x, y, rz = 0, sx = 1, sz = 1) => {
+      const m = new T.Mesh(geo, skin); m.position.set(x, y, 0); m.rotation.z = rz; m.scale.set(sx, 1, sz); s.spin.add(m); return m;
+    };
+    add(new T.SphereGeometry(0.3, 48, 24), 0, 1.92);
+    add(new T.CylinderGeometry(0.11, 0.13, 0.25, 24), 0, 1.6);
+    add(new T.CapsuleGeometry(0.42, 0.72, 12, 32), 0, 0.8, 0, 1.15, 0.68);
+    for (const sx of [-1, 1]) {
+      add(new T.CapsuleGeometry(0.115, 0.95, 8, 20), sx * 0.64, 0.86, sx * 0.13);
+      add(new T.CapsuleGeometry(0.17, 1.0, 8, 24), sx * 0.21, -0.55);
+    }
+    s.g.add(blob(1.3, -1.26));
+    const torsoZ = (x, y) => { const dy = Math.max(0, Math.abs(y - 0.8) - 0.36); return 0.68 * Math.sqrt(Math.max(0, 0.1764 - (x / 1.15) ** 2 - dy * dy)); };
+    const legZ = (x, lx) => Math.sqrt(Math.max(0, 0.0289 - (x - lx) ** 2));
+    const zones = [
+      { label: 'Left belly', n: 7, x: 0.2, y: 0.5, type: 'torso', note: 'Repeated site, flagged in the doctor\'s summary.' },
+      { label: 'Right belly', n: 2, x: -0.2, y: 0.5, type: 'torso', note: 'Suggested next.' },
+      { label: 'Left thigh', n: 1, x: 0.21, y: -0.45, type: 'leg' },
+      { label: 'Right thigh', n: 2, x: -0.21, y: -0.45, type: 'leg' },
+      { label: 'Left arm', n: 0, x: 0.63, y: 1.05, type: 'arm' },
+      { label: 'Right arm', n: 1, x: -0.63, y: 1.05, type: 'arm' },
+    ];
+    const zAt = (zn, x, y) => zn.type === 'torso' ? torsoZ(x, y) : zn.type === 'leg' ? legZ(x, zn.x) : 0.12;
+    const dotGeo = new T.SphereGeometry(0.034, 16, 10);
+    const teal = std(C.teal, { roughness: 0.3 });
+    const red = std(C.alert, { roughness: 0.3, emissive: C.alert, emissiveIntensity: 0.3 });
+    const reds = [];
+    const hitMat = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    for (const zn of zones) {
+      const hot = zn.n >= 5;
+      const spread = zn.type === 'torso' ? 0.1 : 0.06;
+      for (let k = 0; k < zn.n; k++) {
+        const x = zn.x + (rnd() - 0.5) * spread * 1.6, y = zn.y + (rnd() - 0.5) * spread * 1.4;
+        const d = new T.Mesh(dotGeo, hot ? red : teal);
+        d.position.set(x, y, zAt(zn, x, y) + 0.01);
+        s.spin.add(d);
+        if (hot) reds.push(d);
+      }
+      const ring = new T.Mesh(new T.RingGeometry(0.15, 0.17, 48), flat(hot ? C.alert : C.teal, { transparent: true, opacity: zn.n ? 0.55 : 0.3, side: T.DoubleSide }));
+      ring.position.set(zn.x, zn.y, zAt(zn, zn.x, zn.y) + 0.07);
+      s.spin.add(ring);
+      const hit = new T.Mesh(new T.SphereGeometry(0.2, 12, 8), hitMat);
+      hit.position.copy(ring.position);
+      hit.userData.tip = `<b>${zn.label}</b>: ${zn.n} of 13 injections.${zn.note ? ' ' + zn.note : ''}`;
+      s.spin.add(hit);
+      s.hover.push(hit);
+    }
+    const lb = label('Left belly: 7 of 13', { bg: '#ffffff', border: '#c2412d', color: '#c2412d', size: 36, scale: 0.0034 });
+    lb.position.set(0.95 + lb.scale.x / 2, 0.36, 0.3); s.spin.add(lb);
+    s.spin.add(line(new T.Vector3(0.37, 0.48, 0.3), new T.Vector3(0.95, 0.36, 0.3), C.alert, 0.8));
+    const ln = label('Next: right belly', { bg: '#ffffff', border: '#3f8f7a', color: '#2f5d46', size: 36, scale: 0.0034 });
+    ln.position.set(-0.95 - ln.scale.x / 2, 0.36, 0.3); s.spin.add(ln);
+    s.spin.add(line(new T.Vector3(-0.37, 0.48, 0.3), new T.Vector3(-0.95, 0.36, 0.3), C.teal, 0.8));
+    s.update = (t) => {
+      const k = reduce ? 0.5 : (Math.sin(t * 4) + 1) / 2;
+      red.emissiveIntensity = 0.15 + 0.45 * k;
+      for (const d of reds) d.scale.setScalar(1 + 0.25 * k);
+    };
+  }
+
+  // 2. Fatma: her Today screen on a phone
+  {
+    const s = station({ cy: 0, w: 1.4, h: 2.4 });
+    const phone = new T.Group();
+    s.spin.add(phone);
+    const shell = new T.Mesh(
+      new T.ExtrudeGeometry(roundRectShape(1.9, 3.9, 0.28), { depth: 0.1, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 6, curveSegments: 16 }),
+      std(0x22302a, { roughness: 0.3, metalness: 0.2 }));
+    shell.position.z = -0.05;
+    phone.add(shell);
+    const screenTex = tex(600, 1275, (g, w, h) => {
+      g.save(); g.beginPath(); g.roundRect(0, 0, w, h, 60); g.clip();
+      g.fillStyle = '#eef2ef'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#2f5d46'; g.fillRect(0, 0, w, 220);
+      g.fillStyle = '#ffffff'; g.font = `800 68px ${HEAD}`; g.fillText('Today', 40, 128);
+      g.fillStyle = '#dcefe3'; g.font = `400 30px ${FONT}`; g.fillText('Wednesday 9 December', 40, 178);
+      rr(g, 30, 248, 540, 150, 24, '#fbf0db');
+      g.fillStyle = '#9a6410'; g.font = `700 26px ${FONT}`; g.fillText('Prednisone taper', 56, 292);
+      g.fillStyle = '#17211b'; g.font = `700 32px ${FONT}`; g.fillText('10 mg this week, step 3 of 4', 56, 336);
+      for (let k = 0; k < 4; k++) rr(g, 56 + k * 124, 356, 112, 18, 9, k < 2 ? '#e8c98f' : k === 2 ? '#9a6410' : '#f3e6cc');
+      const rows = [['08:00', 'Metformin', '1000 mg', 'Taken'], ['08:00', 'Prednisone', '10 mg', 'Taken'], ['20:00', 'Metformin', '1000 mg', 'Due'], ['21:00', 'Insulin glargine', '18 units', 'Due']];
+      let y = 424;
+      rows.forEach(([time, name, dose, st], k) => {
+        const hh = k === 3 ? 178 : 138;
+        rr(g, 30, y, 540, hh, 24, '#ffffff', '#d6e3db');
+        g.fillStyle = '#4f6157'; g.font = `400 26px ${FONT}`; g.fillText(time, 56, y + 50);
+        g.fillStyle = '#17211b'; g.font = `700 34px ${FONT}`; g.fillText(name, 56, y + 94);
+        g.fillStyle = '#4f6157'; g.font = `400 26px ${FONT}`; g.fillText(dose, 170, y + 50);
+        const done = st === 'Taken';
+        g.font = `700 24px ${FONT}`;
+        const cw = g.measureText(st).width + 34;
+        rr(g, 540 - cw, y + 22, cw, 44, 22, done ? '#dcefe3' : '#eef2ef');
+        g.fillStyle = done ? '#2e8a57' : '#4f6157'; g.fillText(st, 557 - cw, y + 52);
+        if (k === 3) { g.fillStyle = '#3f8f7a'; g.font = `700 26px ${FONT}`; g.fillText('Next site: right belly', 56, y + 144); }
+        y += hh + 14;
+      });
+      rr(g, 30, 1110, 540, 112, 56, '#2f5d46');
+      g.beginPath(); g.arc(96, 1166, 30, 0, Math.PI * 2); g.fillStyle = '#dcefe3'; g.fill();
+      rr(g, 88, 1146, 16, 28, 8, '#2f5d46');
+      g.fillStyle = '#ffffff'; g.font = `700 34px ${FONT}`; g.fillText('Ask in Darija', 150, 1178);
+      g.restore();
+    });
+    const screen = new T.Mesh(new T.PlaneGeometry(1.78, 1.78 * 1275 / 600), flat(0xffffff, { map: screenTex, transparent: true }));
+    screen.position.z = 0.1;
+    phone.add(screen);
+    phone.rotation.set(0.04, -0.32, 0.02);
+    s.g.add(blob(1.4, -2.15));
+    s.update = (t) => { if (!reduce) { phone.position.y = Math.sin(t * 1.1) * 0.06; phone.rotation.y = -0.32 + Math.sin(t * 0.5) * 0.08; } };
+  }
+
+  // 3. Care circle: three views around one record
+  {
+    const s = station({ cy: 0.45, w: 3.4, h: 3.0 });
+    const ring = new T.Group();
+    s.spin.add(ring);
+    const pill = makePill();
+    setPillScale(pill, 0.55);
+    pill.userData.onClick = () => { pill.userData.bounce = 1; };
+    s.spin.add(pill);
+    s.click.push(pill);
+    const cw = 640, ch = 470, pw = 2.35;
+    const cards = [
+      card(cw, ch, pw, (g) => {
+        g.fillStyle = '#17211b'; g.font = `800 40px ${HEAD}`; g.fillText('Fatma', 40, 72);
+        g.fillStyle = '#4f6157'; g.font = `400 26px ${FONT}`; g.fillText('Patient phone', 40, 110);
+        [['Insulin glargine, 21:04', 'Verified', '#dcefe3', '#2e8a57'], ['Prednisone, 08:00', 'Self-reported', '#eef2ef', '#4f6157'], ['Metformin, 08:00', 'Confirmed by family', '#e3eefb', '#2f5d8a']]
+          .forEach(([txt, c, bg, fg], k) => {
+            const y = 160 + k * 100;
+            g.fillStyle = '#17211b'; g.font = `700 30px ${FONT}`; g.fillText(txt, 40, y + 30);
+            chip(g, c, 40, y + 46, bg, fg, 22);
+          });
+      }),
+      card(cw, ch, pw, (g) => {
+        g.fillStyle = '#17211b'; g.font = `800 40px ${HEAD}`; g.fillText('Nour', 40, 72);
+        g.fillStyle = '#4f6157'; g.font = `400 26px ${FONT}`; g.fillText('Family phone, her daughter', 40, 110);
+        rr(g, 40, 140, 560, 120, 20, '#fbf0db');
+        g.fillStyle = '#9a6410'; g.font = `700 28px ${FONT}`; g.fillText('Evening metformin not logged', 64, 190);
+        g.fillStyle = '#4f6157'; g.font = `400 24px ${FONT}`; g.fillText('Fatma can see this alert too.', 64, 230);
+        rr(g, 40, 300, 330, 74, 37, '#2f5d46'); g.fillStyle = '#ffffff'; g.font = `700 26px ${FONT}`; g.fillText('I saw her take them', 70, 346);
+        rr(g, 392, 300, 208, 74, 37, null, '#2f5d46', 3); g.fillStyle = '#2f5d46'; g.fillText('Call her', 440, 346);
+      }),
+      card(cw, ch, pw, (g) => {
+        g.fillStyle = '#17211b'; g.font = `800 40px ${HEAD}`; g.fillText('Dr. Trabelsi', 40, 72);
+        g.fillStyle = '#4f6157'; g.font = `400 26px ${FONT}`; g.fillText('Pre-visit summary', 40, 110);
+        g.fillStyle = '#17211b'; g.font = `400 27px ${FONT}`;
+        let y = wrap(g, 'Evening glucose above 180 on 12 of 14 days, highest during the 20 mg days.', 40, 165, 560, 38);
+        g.fillStyle = '#4f6157'; g.font = `400 22px ${FONT}`; y = wrap(g, 'Source: glucose log', 40, y + 2, 560, 30);
+        g.fillStyle = '#17211b'; g.font = `400 27px ${FONT}`; y = wrap(g, 'Left belly: 7 of 13 injections.', 40, y + 20, 560, 38);
+        g.fillStyle = '#4f6157'; g.font = `400 22px ${FONT}`; wrap(g, 'Source: injection log', 40, y + 2, 560, 30);
+      }),
+    ];
+    const tips = [
+      'Fatma logs with one tap, her voice or the pen cap. Each dose keeps its source.',
+      'Family sees alerts she can act on: "I saw her take them" or "Call her".',
+      'Every line of the summary names the log it comes from, and the doctor checks it before use.',
+    ];
+    const R = 2.6;
+    const pulses = [];
+    cards.forEach((c, k) => {
+      const a = Math.PI / 2 + k * Math.PI * 2 / 3;
+      c.position.set(Math.cos(a) * R, Math.sin(a) * R, 0);
+      c.userData.tip = tips[k];
+      ring.add(c);
+      s.hover.push(c);
+      ring.add(line(new T.Vector3(), c.position.clone().multiplyScalar(0.55), C.mint2));
+      const p = new T.Mesh(new T.SphereGeometry(0.05, 16, 10), flat(C.teal));
+      p.userData = { to: c.position.clone(), o: k / 3 };
+      ring.add(p); pulses.push(p);
+    });
+    const q = new T.Quaternion();
+    s.update = (t, dt) => {
+      animPill(pill, t, dt);
+      ring.rotation.z = reduce ? 0 : Math.sin(t * 0.25) * 0.18;
+      for (const c of cards) { c.parent.getWorldQuaternion(q); q.invert().multiply(camera.quaternion); c.quaternion.copy(q); }
+      for (const p of pulses) { const f = reduce ? 0.5 : (t * 0.45 + p.userData.o) % 1; p.position.copy(p.userData.to).multiplyScalar(0.14 + f * 0.41); }
+    };
+  }
+
+  // 4. Paper record: the fiche is scanned, fields light up
+  {
+    const s = station({ cy: -0.05, w: 2.1, h: 2.3 });
+    const FW = 1000, FH = 1300, PW = 3.0, PH = 3.9;
+    const F = [
+      { lab: 'Nom et prénom', val: 'Fatma Ben Salah', x: 70, y: 200, f: 'type', ok: true },
+      { lab: 'Date de naissance', val: '14/03/1958', x: 70, y: 300, f: 'type', ok: true },
+      { lab: 'Groupe sanguin', val: 'A+', x: 530, y: 300, f: 'type', ok: true },
+      { lab: 'Allergies', val: 'بنسلين', x: 70, y: 400, f: 'ar', ok: false, tag: 'Arabic, 54%' },
+      { lab: 'Diagnostic', val: 'Diabète type 2 (2014), sous insuline', x: 70, y: 500, f: 'type', ok: true },
+      { lab: 'Antécédents', val: 'HTA', x: 70, y: 600, f: 'type', ok: true },
+      { lab: 'Antécédents', val: 'PPR (2026)', x: 420, y: 600, f: 'hand', ok: true },
+      { lab: 'Traitement', val: 'Metformine 1000 mg matin et soir', x: 70, y: 700, f: 'type', ok: false, tag: 'Medicine' },
+      { lab: 'Traitement', val: 'Lantus 18 UI à 21h', x: 70, y: 790, f: 'hand', ok: false, tag: 'Medicine' },
+      { lab: 'Traitement', val: 'Prednisone 20→15→10→5 mg / sem.', x: 70, y: 880, f: 'hand', ok: false, tag: 'Read "Prednison", 50%' },
+      { lab: 'Objectifs glycémiques', val: 'À jeun 90-150 ; post-prandial < 180 mg/dL', x: 70, y: 980, f: 'type', ok: true },
+      { lab: 'Conduite si hypo (< 70)', val: '3 morceaux de sucre, contrôle à 15 min', x: 70, y: 1070, f: 'hand', ok: true },
+      { lab: 'Prochain RDV', val: '11/12/2026', x: 70, y: 1170, f: 'hand', ok: true },
+      { lab: 'Médecin traitant', val: 'Dr Trabelsi', x: 530, y: 1170, f: 'type', ok: true },
+    ];
+    const fonts = { type: '34px Georgia, serif', hand: `32px ${HAND}`, ar: `62px ${ARAB}` };
+    const ficheTex = tex(FW, FH, (g) => {
+      g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, FW, FH);
+      g.fillStyle = '#1e1e1e'; g.font = 'bold 44px Georgia, serif'; g.fillText('FICHE DE SUIVI DIABÉTIQUE', 70, 92);
+      g.fillStyle = '#555'; g.font = '24px Georgia, serif'; g.fillText('Cabinet Dr Trabelsi, Tunis. Page 1', 70, 132);
+      g.fillStyle = '#888'; g.fillRect(70, 156, 860, 2);
+      for (const fd of F) {
+        g.fillStyle = '#777'; g.font = '22px Georgia, serif'; g.fillText(fd.lab, fd.x, fd.y);
+        g.font = fonts[fd.f];
+        g.fillStyle = fd.f === 'type' ? '#1e1e1e' : '#1d3a8a';
+        const vw = g.measureText(fd.val).width;
+        if (fd.f === 'ar') { g.direction = 'rtl'; g.textAlign = 'right'; g.fillText(fd.val, fd.x + vw, fd.y + 50); g.direction = 'ltr'; g.textAlign = 'left'; }
+        else g.fillText(fd.val, fd.x, fd.y + 50);
+        fd.box = { x: fd.x - 10, y: fd.y + 12, w: vw + 20, h: 54 };
+      }
+    });
+    const fiche = new T.Group();
+    fiche.rotation.set(-0.32, 0.12, 0.03);
+    s.spin.add(fiche);
+    fiche.add(new T.Mesh(new T.PlaneGeometry(PW, PH), flat(0xffffff, { map: ficheTex })));
+    const backing = new T.Mesh(new T.BoxGeometry(PW + 0.06, PH + 0.06, 0.03), std(0xd9e4dd));
+    backing.position.z = -0.02; fiche.add(backing);
+    const toW = (px, py) => [(px / FW - 0.5) * PW, (0.5 - py / FH) * PH];
+    const boxes = F.map((fd) => {
+      const b = fd.box;
+      const [x0, y0] = toW(b.x, b.y), [x1, y1] = toW(b.x + b.w, b.y + b.h);
+      const w = x1 - x0, h = y0 - y1, th = 0.012;
+      const shp = new T.Shape(); shp.moveTo(0, 0); shp.lineTo(w, 0); shp.lineTo(w, h); shp.lineTo(0, h); shp.lineTo(0, 0);
+      const hole = new T.Path(); hole.moveTo(th, th); hole.lineTo(th, h - th); hole.lineTo(w - th, h - th); hole.lineTo(w - th, th); hole.lineTo(th, th);
+      shp.holes.push(hole);
+      const col = fd.ok ? C.green : C.amber;
+      const grp = new T.Group();
+      grp.position.set(x0, y1, 0.006);
+      const frame = new T.Mesh(new T.ShapeGeometry(shp), flat(col, { transparent: true, opacity: 0 }));
+      const fill = new T.Mesh(new T.PlaneGeometry(w, h), flat(col, { transparent: true, opacity: 0, depthWrite: false }));
+      fill.position.set(w / 2, h / 2, -0.001);
+      grp.add(frame, fill);
+      let tag = null;
+      if (fd.tag) {
+        tag = label(fd.tag, { bg: '#fff6e5', border: '#d99a2b', color: '#7a4f08', size: 30, scale: 0.0042 });
+        tag.position.set(w + 0.1 + tag.scale.x / 2, h / 2, 0.02);
+        tag.material.opacity = 0;
+        tag.material.depthTest = false;
+        grp.add(tag);
+      }
+      fill.userData.tip = fd.ok ? `<b>${fd.lab}</b>: accepted.` : `<b>${fd.lab}</b>: ${fd.tag}. Waits for the doctor to check.`;
+      fiche.add(grp);
+      s.hover.push(fill);
+      return { top: y0, frame, fill, tag };
+    });
+    const scanTex = tex(8, 128, (g) => {
+      const gr = g.createLinearGradient(0, 0, 0, 128);
+      gr.addColorStop(0, 'rgba(63,143,122,0)'); gr.addColorStop(0.92, 'rgba(63,143,122,0.35)'); gr.addColorStop(1, 'rgba(63,143,122,0.95)');
+      g.fillStyle = gr; g.fillRect(0, 0, 8, 128);
+    });
+    const scan = new T.Mesh(new T.PlaneGeometry(PW + 0.2, 0.5), flat(0xffffff, { map: scanTex, transparent: true, depthWrite: false }));
+    scan.position.z = 0.02;
+    fiche.add(scan);
+    s.g.add(blob(2.2, -2.1));
+    const CYCLE = 8;
+    s.update = (t, dt, lt) => {
+      const c = reduce ? 99 : lt % CYCLE;
+      const scanY = reduce ? -9 : PH / 2 - (c / 4.6) * PH;
+      scan.visible = !reduce && c < 4.8;
+      scan.position.y = scanY + 0.25;
+      const fade = c > CYCLE - 0.6 ? (CYCLE - c) / 0.6 : 1;
+      for (const b of boxes) {
+        const on = scanY < b.top ? fade : 0;
+        b.frame.material.opacity = damp(b.frame.material.opacity, on, 10, dt);
+        b.fill.material.opacity = damp(b.fill.material.opacity, on * 0.14, 10, dt);
+        if (b.tag) b.tag.material.opacity = damp(b.tag.material.opacity, on, 10, dt);
+      }
+    };
+  }
+
+  // 5. Glucose: 14 days, fasting and evening, with the 20 mg days shaded
+  {
+    const s = station({ cy: 1.3, w: 4.0, h: 2.1 });
+    const fasting = [132, 128, 141, 150, 168, 182, 176, 171, 158, 149, 145, 139, 152, 147];
+    const evening = [176, 169, 184, 201, 226, 241, 232, 219, 204, 190, 186, 181, 198, 194];
+    const K = 0.0125, X = (i) => (i - 6.5) * 0.42, ZE = -0.7, ZF = 0.7;
+    const day = (i) => new Date(2026, 10, 26 + i).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const chart = new T.Group();
+    chart.rotation.set(0.42, -0.22, 0);
+    chart.position.x = 0.5;
+    s.spin.add(chart);
+    const base = new T.Mesh(new T.BoxGeometry(6.4, 0.06, 2.1), std(0xffffff, { roughness: 0.7 }));
+    base.position.y = -0.03; chart.add(base);
+    const barGeo = new T.BoxGeometry(0.26, 1, 0.26); barGeo.translate(0, 0.5, 0);
+    const bars = [];
+    const mats = { red: std(C.alert, { roughness: 0.4 }), teal: std(C.teal, { roughness: 0.4 }), amber: std(C.amber, { roughness: 0.4 }), green: std(C.green, { roughness: 0.4 }) };
+    for (let i = 0; i < 14; i++) {
+      for (const [v, z, row] of [[evening[i], ZE, 'evening'], [fasting[i], ZF, 'fasting']]) {
+        const m = row === 'evening' ? (v > 180 ? mats.red : mats.teal) : (v > 150 ? mats.amber : mats.green);
+        const b = new T.Mesh(barGeo, m);
+        b.position.set(X(i), 0, z); b.scale.y = 0.001;
+        b.userData = { h: v * K, i, tip: `<b>${day(i)}</b>, ${row}: ${v} mg/dL${i >= 4 && i <= 8 ? '. Prednisone 20 mg.' : ''}` };
+        chart.add(b); bars.push(b); s.hover.push(b);
+      }
+    }
+    const pred = new T.Group();
+    pred.position.set((X(4) + X(8)) / 2, 0, 0); chart.add(pred);
+    const strip = new T.Mesh(new T.BoxGeometry(5 * 0.42, 0.02, 2.1), flat(C.amberBg));
+    strip.position.y = 0.01; pred.add(strip);
+    const wall = new T.Mesh(new T.PlaneGeometry(5 * 0.42, 3.3), flat(C.amberBg, { transparent: true, opacity: 0.6, depthWrite: false }));
+    wall.position.set(0, 1.65, -1.06); pred.add(wall);
+    const lp = label('Prednisone 20 mg', { color: '#9a6410', size: 34 }); lp.position.set(pred.position.x, 3.5, -1.06); chart.add(lp);
+    const fb = new T.Mesh(new T.BoxGeometry(6.0, 60 * K, 0.4), flat(C.green, { transparent: true, opacity: 0.1, depthWrite: false }));
+    fb.position.set(0, 120 * K, ZF); fb.renderOrder = 3; chart.add(fb);
+    const lim = new T.Mesh(new T.BoxGeometry(6.0, 0.012, 0.42), flat(C.alert, { transparent: true, opacity: 0.55 }));
+    lim.position.set(0, 180 * K, ZE); chart.add(lim);
+    const l1 = label('Evening, limit 180', { color: '#c2412d', size: 30 }); l1.position.set(X(0) - 1.05, 180 * K, ZE); chart.add(l1);
+    const l2 = label('Fasting, 90 to 150', { color: '#2e8a57', size: 30 }); l2.position.set(X(0) - 1.05, 120 * K, ZF); chart.add(l2);
+    const l5 = label(day(0), { color: '#4f6157', size: 26, weight: 400 }); l5.position.set(X(0), -0.2, 1.25); chart.add(l5);
+    const l6 = label(day(13), { color: '#4f6157', size: 26, weight: 400 }); l6.position.set(X(13), -0.2, 1.25); chart.add(l6);
+    s.update = (t, dt, lt) => {
+      for (const b of bars) {
+        const k = reduce ? 1 : ease((lt - 0.4 - b.userData.i * 0.05) / 0.9);
+        b.scale.y = Math.max(0.001, b.userData.h * k);
+      }
+    };
+  }
+
+  // 6. Risk model: 100 people, 5 folds grouped by person
+  {
+    const s = station({ cy: 0, w: 1.9, h: 2.35 });
+    const n = 100, sp = 0.34;
+    const mesh = new T.InstancedMesh(new T.SphereGeometry(0.12, 24, 14), std(0xffffff, { roughness: 0.35 }), n);
+    s.spin.add(mesh);
+    const order = [...Array(n).keys()].sort(() => rnd() - 0.5);
+    const fold = new Array(n);
+    order.forEach((idx, r) => { fold[idx] = r % 5; });
+    const z = new Float32Array(n), col = new T.Color(), cTeal = new T.Color(C.teal), cAmber = new T.Color(C.amber), m4 = new T.Matrix4();
+    for (let i = 0; i < n; i++) mesh.setColorAt(i, cTeal);
+    const l1 = label('Test: 20 people the model never saw', { bg: '#fff6e5', border: '#d99a2b', color: '#7a4f08', size: 30, scale: 0.0048 });
+    l1.position.set(0, 1.95, 0.3); s.spin.add(l1);
+    const l2 = label('Train: the other 80', { bg: '#ffffff', border: '#3f8f7a', color: '#2f5d46', size: 30, scale: 0.0048 });
+    l2.position.set(0, -1.95, 0.3); s.spin.add(l2);
+    const hit = new T.Mesh(new T.PlaneGeometry(3.4, 3.4), new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    hit.userData.tip = 'Each round holds out one fold of people. A person\'s nights never sit in both train and test.';
+    s.spin.add(hit); s.hover.push(hit);
+    s.update = (t, dt, lt) => {
+      const f = Math.floor((reduce ? 0 : lt) / 1.8) % 5;
+      for (let i = 0; i < n; i++) {
+        const on = fold[i] === f;
+        z[i] = damp(z[i], on ? 0.5 : 0, 7, dt);
+        m4.makeTranslation(((i % 10) - 4.5) * sp, (Math.floor(i / 10) - 4.5) * sp, z[i]);
+        mesh.setMatrixAt(i, m4);
+        col.copy(cTeal).lerp(cAmber, Math.min(1, z[i] / 0.5));
+        mesh.setColorAt(i, col);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+    };
+  }
+
+  // 7. Safety supervisor and the six AI parts
+  {
+    const s = station({ cy: -0.1, w: 3.0, h: 3.2 });
+    const hub = new T.Mesh(new T.CylinderGeometry(0.6, 0.6, 0.3, 6), std(C.forest, { roughness: 0.35 }));
+    hub.rotation.x = Math.PI / 2;
+    hub.userData.tip = '<b>Supervisor</b>: plain code, no AI. Runs a health check per part, switches a failing part off and logs it for the doctor.';
+    s.spin.add(hub); s.hover.push(hub);
+    const hl = label('Supervisor', { color: '#ffffff', size: 30, scale: 0.0042 }); hl.position.set(0, 0, 0.25); s.spin.add(hl);
+    const parts = [
+      ['Speech to text', 'Tunisian speech to text runs on this computer. After 3 failed transcriptions the microphone switches off and she types.'],
+      ['Voice out', 'Answers are read aloud when the phone has an Arabic voice, and always shown as text.'],
+      ['Record OCR', 'A local model reads the fiche. If it is down, the sample scan still works.'],
+      ['Record', 'The doctor checks each field before the app uses it.'],
+      ['Answers', 'Only from the checked record. A guard blocks any dose number that is not in it.'],
+      ['Risk model', 'The weights file is checked at start. If it fails, the model is hidden and the glucose rules still alert.'],
+    ];
+    const R = 2.3;
+    const rings = [], pulses = [];
+    parts.forEach(([name, tip], k) => {
+      const a = Math.PI / 2 - k * Math.PI / 3;
+      const pos = new T.Vector3(Math.cos(a) * R, Math.sin(a) * R, 0);
+      const node = new T.Mesh(new T.SphereGeometry(0.3, 32, 16), std(0xffffff, { roughness: 0.3 }));
+      node.position.copy(pos); node.userData.tip = `<b>${name}</b>: ${tip}`;
+      s.spin.add(node); s.hover.push(node);
+      const ringM = new T.Mesh(new T.TorusGeometry(0.38, 0.05, 12, 48), flat(C.green));
+      ringM.position.copy(pos); s.spin.add(ringM); rings.push(ringM);
+      const lb = label(name, { color: '#17211b', size: 30, scale: 0.0045 });
+      lb.position.copy(pos).add(new T.Vector3(0, -0.6, 0.1)); s.spin.add(lb);
+      s.spin.add(line(pos.clone().multiplyScalar(0.27), pos.clone().multiplyScalar(0.85), C.mint2));
+      const p = new T.Mesh(new T.SphereGeometry(0.045, 12, 8), flat(C.teal));
+      p.userData = { from: pos.clone(), o: k / 6 }; s.spin.add(p); pulses.push(p);
+    });
+    const inc = label('Off after 3 failures, logged for the doctor', { bg: '#ffffff', border: '#c2412d', color: '#c2412d', size: 28, scale: 0.0042 });
+    inc.center.set(0, 0.5);
+    inc.position.set(0.5, 2.3, 0.4); inc.material.opacity = 0; s.spin.add(inc);
+    const cG = new T.Color(C.green), cA = new T.Color(C.amber), cR = new T.Color(C.alert);
+    s.update = (t, dt, lt) => {
+      const c = reduce ? 0 : lt % 11;
+      const state = c < 3 ? 0 : c < 6 ? 1 : c < 9 ? 2 : 0;
+      rings.forEach((r, k) => {
+        r.material.color.copy(k === 0 ? [cG, cA, cR][state] : cG);
+        r.scale.setScalar(k === 0 && state === 1 ? 1 + 0.08 * Math.sin(t * 8) : 1);
+        r.lookAt(camera.position);
+      });
+      inc.material.opacity = damp(inc.material.opacity, state === 2 ? 1 : 0, 6, dt);
+      pulses.forEach((p, k) => {
+        const f = reduce ? 0.5 : (t * 0.5 + p.userData.o) % 1;
+        p.visible = !(k === 0 && state === 2);
+        p.position.copy(p.userData.from).multiplyScalar(0.85 - f * 0.58);
+      });
+    };
+  }
+
+  // 8. Results as tiles
+  {
+    const s = station({ cy: 0, w: 2.85, h: 1.35 });
+    const data = [
+      ['13 of 14', 'French fiche fields read exactly, 12 s', 'Synthetic fiche, Qwen3-VL-4B on a GTX 1660 Ti, 3.6 GB. The one miss, "Prednison", went to the doctor.'],
+      ['10 of 14', 'French and Arabic fiche', 'Character error 12.6%. Every wrong Arabic or medicine value went to the doctor.'],
+      ['0.77', 'AUC, low tonight', '5 folds grouped by person on ShanghaiT2DM, 108 low nights.'],
+      ['0.83', 'AUC, high in 12 hours', '183 events. Not yet checked on Tunisian patients.'],
+      ['2.3 s', '15 s of Darija, on the CPU', 'LinTO ar-TN on Vosk. Reported word error 16 to 38%.'],
+      ['60', 'automated tests', '50 app, 6 OCR, 4 trainer.'],
+    ];
+    const side = std(0xe4eee8, { roughness: 0.5 });
+    const tiles = data.map(([big, small, tip], k) => {
+      const face = tex(520, 336, (g, w, h) => {
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+        g.fillStyle = '#2f5d46'; g.font = `800 104px ${HEAD}`; g.fillText(big, 36, 150);
+        g.fillStyle = '#4f6157'; g.font = `400 32px ${FONT}`; wrap(g, small, 36, 222, 450, 42);
+      });
+      const fm = flat(0xffffff, { map: face });
+      const m = new T.Mesh(new T.BoxGeometry(1.7, 1.1, 0.1), [side, side, side, side, fm, side]);
+      const c = k % 3, r = Math.floor(k / 3);
+      m.position.set((c - 1) * 1.88, (0.5 - r) * 1.28, 0);
+      m.userData.tip = `<b>${big}</b> ${small}. ${tip}`;
+      s.spin.add(m); s.hover.push(m);
+      return m;
+    });
+    s.update = (t, dt, lt) => {
+      tiles.forEach((m, k) => {
+        const k2 = reduce ? 1 : ease((lt - 0.3 - k * 0.08) / 0.7);
+        m.position.z = (1 - k2) * -2 + (reduce ? 0 : Math.sin(t * 1.2 + k) * 0.05);
+        m.scale.setScalar(0.6 + 0.4 * k2);
+        m.rotation.y = damp(m.rotation.y, P.x * 0.18, 4, dt);
+        m.rotation.x = damp(m.rotation.x, -P.y * 0.12, 4, dt);
+      });
+    };
+  }
+
+  // 9. Close: the mascot again
+  {
+    const s = station({ cy: 0, w: 2.9, h: 2.0 });
+    const pill = makePill();
+    setPillScale(pill, 1.1);
+    pill.userData.onClick = () => { pill.userData.bounce = 1; };
+    s.spin.add(pill); s.click.push(pill);
+    s.g.add(blob(2.0, -1.7));
+    const chips = ['Patient', 'Family', 'Doctor'].map((t) => {
+      const l = label(t, { bg: '#ffffff', border: '#b9dcc7', color: '#2f5d46', size: 34 });
+      s.g.add(l); return l;
+    });
+    s.update = (t, dt) => {
+      animPill(pill, t, dt);
+      if (!reduce) pill.rotation.z = Math.sin(t * 2.2) * 0.08;
+      chips.forEach((l, k) => {
+        const a = (reduce ? 0 : t * 0.35) + k * Math.PI * 2 / 3;
+        l.position.set(Math.cos(a) * 2.3, 0.2 + Math.sin(a) * 0.5, Math.sin(a) * 1.0);
+      });
+    };
+  }
+
+  // ---------- camera and interaction ----------
+  const camT = new T.Vector3();
+  let camD = 10, first = true;
+  const enter = new Array(S.length).fill(0);
+  const timer = new T.Timer();
+  timer.connect(document);
+
+  function goal(s) {
+    const v = s.view, asp = innerWidth / innerHeight, tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+    const narrow = innerWidth <= 760 || asp < 0.95;
+    let d, x = s.g.position.x, y = v.cy;
+    if (!narrow) { d = Math.max(1.95 * v.w / (tan * asp), 1.18 * v.h / tan); x -= 0.42 * tan * d * asp; y -= 0.07 * tan * d; }
+    else { d = Math.max(1.1 * v.w / (tan * asp), 2.3 * v.h / tan); y -= 0.5 * tan * d; }
+    return { x, y, d };
+  }
+  onGo = (i) => { enter[i] = timer.getElapsed(); };
+
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  const ray = new T.Raycaster();
+  const ndc = new T.Vector2();
+  let drag = null;
+  function pick(list) {
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(list, true)[0];
+    if (!hit) return null;
+    let o = hit.object;
+    while (o && !o.userData.tip && !o.userData.onClick) o = o.parent;
+    return o;
+  }
+  function showTip(html, x, y) {
+    tipEl.innerHTML = html;
+    tipEl.style.left = Math.max(10, Math.min(x + 16, innerWidth - tipEl.offsetWidth - 10)) + 'px';
+    tipEl.style.top = Math.max(10, Math.min(y + 18, innerHeight - tipEl.offsetHeight - 10)) + 'px';
+    tipEl.classList.add('on');
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    drag = { x: e.clientX, last: e.clientX, t: performance.now(), moved: 0 };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    P.x = (e.clientX / innerWidth) * 2 - 1;
+    P.y = -(e.clientY / innerHeight) * 2 + 1;
+    ndc.set(P.x, P.y);
+    const s = S[cur];
+    if (drag) {
+      const dx = e.clientX - drag.last;
+      drag.last = e.clientX;
+      drag.moved += Math.abs(dx);
+      s.spin.rotation.y += dx * 0.01;
+      s.vel = dx * 0.01;
+      if (drag.moved > 6) tipEl.classList.remove('on');
+      return;
+    }
+    const o = pick([...s.hover, ...s.click]);
+    canvas.classList.toggle('point', !!(o && o.userData.onClick));
+    if (o && o.userData.tip) showTip(o.userData.tip, e.clientX, e.clientY); else tipEl.classList.remove('on');
+  });
+  canvas.addEventListener('pointerleave', () => { tipEl.classList.remove('on'); });
+  const endDrag = (e) => {
+    if (!drag) return;
+    const quick = performance.now() - drag.t < 350 && drag.moved < 6;
+    drag = null;
+    canvas.classList.remove('dragging');
+    if (!quick) return;
+    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    const o = pick(S[cur].click);
+    if (o && o.userData.onClick) { o.userData.onClick(); return; }
+    if (e.pointerType === 'touch') {
+      const o2 = pick(S[cur].hover);
+      if (o2 && o2.userData.tip) showTip(o2.userData.tip, e.clientX, e.clientY); else tipEl.classList.remove('on');
+    }
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  go(start);
+  enter[start] = 0;
+
+  renderer.setAnimationLoop(() => {
+    timer.update();
+    const dt = Math.min(timer.getDelta(), 0.1), t = timer.getElapsed();
+    const gl = goal(S[cur]);
+    if (first || reduce) { camT.set(gl.x, gl.y, 0); camD = gl.d; first = false; }
+    else {
+      camT.x = damp(camT.x, gl.x, 2.4, dt);
+      camT.y = damp(camT.y, gl.y, 2.4, dt);
+      camD = damp(camD, gl.d, 2.4, dt);
+    }
+    const lift = Math.min(3.5, Math.abs(camT.x - gl.x) * 0.14);
+    camera.position.set(camT.x + P.x * 0.3, camT.y + camD * 0.08 + P.y * 0.18 + lift, camD + lift * 1.2);
+    camera.lookAt(camT.x, camT.y + camD * 0.02, 0);
+    scene.fog.near = camD + 2;
+    scene.fog.far = camD + 20;
+    for (const s of S) {
+      if (Math.abs(s.g.position.x - camT.x) > SPACING * 1.4) continue;
+      if (s !== S[cur] || !drag) {
+        if (Math.abs(s.vel) > 1e-4) { s.spin.rotation.y += s.vel; s.vel *= Math.exp(-dt * 5); }
+        else if (s !== S[cur]) s.spin.rotation.y = damp(s.spin.rotation.y, 0, 2, dt);
+      }
+      s.update(t, dt, t - enter[s.i]);
+    }
+    renderer.render(scene, camera);
+  });
+})();
+</script>
+</body>
+</html>
