@@ -57,6 +57,15 @@ export interface Prediction {
 export const TRAINED: boolean = MODEL.trained
 export const THRESHOLDS = MODEL.thresholds
 
+/** How the trained model did on people it never saw (cross-validation grouped by person). */
+export interface Metrics {
+  nights: number
+  patients: number
+  events: number
+  auroc_cv_by_patient: number
+}
+export const METRICS = ((MODEL as { metrics?: Record<Target, Metrics> }).metrics ?? null) as Record<Target, Metrics> | null
+
 /** What the app logged today, as model inputs. */
 export function features(d: {
   readings: number[]

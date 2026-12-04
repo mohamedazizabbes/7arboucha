@@ -150,7 +150,7 @@ function predictionHealth(): Status {
   const problems = modelProblems()
   if (problems.length) return { part: 'prediction', health: 'down', note: `Model hidden: ${problems[0]} The glucose rules still alert.` }
   if (!MODEL.trained) return { part: 'prediction', health: 'degraded', note: 'Weights set by hand until training. The glucose rules still alert.' }
-  return { part: 'prediction', health: 'ok', note: 'Trained model. The glucose rules still alert.' }
+  return { part: 'prediction', health: 'ok', note: 'Trained on ShanghaiT2DM. The glucose rules still alert.' }
 }
 
 export async function checkAll(recordStatus: 'none' | 'review' | 'confirmed'): Promise<Status[]> {

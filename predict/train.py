@@ -12,7 +12,8 @@ Labels come from the full CGM:
   hypoTonight   two readings in a row under 70 mg/dL between 21:00 and 07:00
   hyperNext12h  any reading over 250 mg/dL between 21:00 and 09:00
 
-Features the dataset does not hold (prednisone, missed metformin, portion size) keep
+Features the dataset does not hold or cannot teach (prednisone, missed metformin, portion
+size, insulin without dinner) keep
 their hand-set weights and are marked "prior" in the JSON.
 
 Run:  python predict/train.py            (needs pandas, numpy, scikit-learn, openpyxl)
@@ -37,7 +38,10 @@ HYPO = 70
 HYPER = 250
 
 LEARNED = {
-    "hypoTonight": ["lowestToday", "fasting", "daytimeLow", "insulinTonight", "noDinner"],
+    # insulinTonight and noDinner stay clinical priors: the data is mostly hospital stays with
+    # served meals (2% of nights skip dinner), and fitted on it they came out near 0 or negative,
+    # the opposite of the known mechanism (basal insulin with no food lowers sugar overnight).
+    "hypoTonight": ["lowestToday", "fasting", "daytimeLow"],
     "hyperNext12h": ["highestToday", "fasting", "eveningMean3d"],
 }
 
@@ -151,19 +155,29 @@ def fit(table: pd.DataFrame, target: str, prior: dict) -> tuple[dict, dict]:
     return {**prior, "bias": round(float(lr.intercept_[0]), 3), "features": feats}, metrics
 
 
+def wanted(p: Path) -> bool:
+    """Type 2 files only (the app's patients), no summary sheet, no macOS resource forks."""
+    return "T1DM" not in str(p) and "__MACOSX" not in p.parts and not p.name.startswith("._") and "summary" not in p.name.lower()
+
+
+def patient_id(p: Path) -> str:
+    """2001_0_20201102.xlsx and 2001_1_20201117.xlsx are the same person: cross-validation must keep them together."""
+    return p.name.split("_")[0]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=DATA)
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
-    files = sorted(p for p in args.data.rglob("*.xls*") if "summary" not in p.name.lower())
+    files = sorted(p for p in args.data.rglob("*.xls*") if wanted(p))
     if not files:
         sys.exit(f"No Excel files in {args.data}. Download ShanghaiT2DM first, see the top of this file.")
     rows = []
-    for i, f in enumerate(files):
+    for f in files:
         try:
-            rows += [{**r, "patient": i} for r in nights(load_patient(f))]
+            rows += [{**r, "patient": patient_id(f)} for r in nights(load_patient(f))]
         except ValueError as e:
             print(f"skip {e}")
     table = pd.DataFrame(rows)
