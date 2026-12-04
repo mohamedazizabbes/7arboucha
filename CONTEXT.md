@@ -80,6 +80,7 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-04 | Meal photo analysis dropped: the Meal tab, the fake carb and sodium estimate and its doctor summary line are removed. The "Did you eat dinner?" question stays because the low-sugar rule needs it. QR phone scan (from the `alternative` branch) merged. README rewritten with screenshots. `ui-design` merged to `main` | User: the meal photo is useless and carbs from a photo are unsafe next to insulin. Jury opens `main` |
 | 2026-12-04 | `frontend/vercel.json` added: Vite build, `dist` output, every path falls back to `index.html` (so `/scan/...` links open), `sw.js` never cached so updates reach installed copies, manifest served with its own type | Hosting on Vercel gives the `https://` the phone install and offline mode need. The hosted copy has no OCR or speech: those stay on the laptop |
 | 2026-12-04 | `frontend/vercel.json` added: Vite build, `dist` output, every path falls back to `index.html` (so `/scan/...` links open), `sw.js` never cached so updates reach installed copies, manifest served with its own type | Hosting on Vercel gives the `https://` the phone install and offline mode need. The hosted copy has no OCR or speech: those stay on the laptop |
+| 2026-12-04 | `docs/pitch.html` now embeds three.js (800 KB, one file, works alone). `docs/vendor/three.min.js` stays as the source of the bundle | The downloaded pitch showed no 3D when opened without its `vendor/` folder. One file cannot lose its library |
 
 ## Features vs the original idea
 
