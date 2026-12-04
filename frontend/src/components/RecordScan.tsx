@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useStore } from '../state/store'
 import { buildGraph, FICHE, fromOcr, NEEDS_CHECK, PATIENT_NODE, toObsidian } from '../rules/record'
 import type { FieldRead, FieldState, ScanInfo } from '../rules/record'
-import { createMobileScan, deleteMobileScan, mobileScanState, ocrHealth, scanPhoto } from '../lib/ocr'
+import { createMobileScan, deleteMobileScan, mobileScanState, ocrBase, ocrHealth, scanPhoto, setOcrBase } from '../lib/ocr'
 import type { Backend, OcrHealth } from '../lib/ocr'
 import { logIncident } from '../lib/supervisor'
 import { zip } from '../lib/zip'
@@ -166,6 +166,7 @@ function StartScan() {
   const [secs, setSecs] = useState(0)
   const [error, setError] = useState('')
   const [sessionId, setSessionId] = useState('')
+  const [address, setAddress] = useState(ocrBase() === '/ocr' ? '' : ocrBase())
   const [qrError, setQrError] = useState('')
   const [mobileStatus, setMobileStatus] = useState<'waiting' | 'processing'>('waiting')
   const loadScanRef = useRef(st.loadScan)
@@ -262,6 +263,7 @@ function StartScan() {
     ? (() => {
         const url = new URL(`/scan/${sessionId}`, window.location.origin)
         if (import.meta.env.DEV && import.meta.env.VITE_LAN_HOST) url.hostname = import.meta.env.VITE_LAN_HOST
+        if (ocrBase() !== '/ocr') url.searchParams.set('ocr', ocrBase())
         return url.toString()
       })()
     : ''
@@ -321,6 +323,25 @@ function StartScan() {
         {!error && !qrError && !health && <span className="text-muted">{tr(health === null ? 'OCR service is not running. Start it with: python ocr/server.py' : 'Checking scanner…')}</span>}
         {!error && !qrError && health && !health.backends.ollama.ok && <span className="text-muted">{tr('Local OCR is unavailable. Check that Ollama is running with the fiche model.')}</span>}
       </p>
+      <form
+        className="mt-3 flex flex-wrap items-center gap-2 text-sm"
+        onSubmit={(e) => {
+          e.preventDefault()
+          setOcrBase(address)
+          setHealth(undefined)
+          void ocrHealth().then(setHealth)
+        }}
+      >
+        <label htmlFor="ocr-url" className="text-muted">{tr('OCR server address')}</label>
+        <input
+          id="ocr-url"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          placeholder="https://….trycloudflare.com"
+          className="min-w-64 flex-1 rounded-xl border border-line px-3 py-2"
+        />
+        <button className="rounded-xl border-2 border-forest px-3 py-1.5 font-semibold text-forest">{tr('Connect')}</button>
+      </form>
     </Card>
   )
 }

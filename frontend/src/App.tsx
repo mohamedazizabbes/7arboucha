@@ -1,13 +1,20 @@
 import { useState } from 'react'
 import { StoreProvider } from './state/store'
-import { ROLES, type Role } from './roles'
+import { ROLES, loadProfile, saveProfile, type Profile } from './roles'
 import { WelcomePage } from './views/WelcomePage'
 import { Mascot } from './components/Mascot'
 import { PatientApp } from './views/PatientApp'
 import { FamilyApp } from './views/FamilyApp'
 import { DoctorDashboard } from './views/DoctorDashboard'
-import { LangProvider, LangSwitch, useLang } from './i18n'
+import { LangProvider, LangSwitch, useLang, type Key } from './i18n'
 import { MobileFicheScan } from './components/MobileFicheScan'
+import { setOcrBase } from './lib/ocr'
+
+// A phone opened from the doctor's QR code learns where the OCR service is.
+if (typeof window !== 'undefined') {
+  const ocr = new URLSearchParams(window.location.search).get('ocr')
+  if (ocr && /^https:\/\/[a-z0-9.-]+$/i.test(ocr)) setOcrBase(ocr)
+}
 
 export default function App() {
   const sessionId = typeof window === 'undefined' ? undefined : window.location.pathname.match(/^\/scan\/([A-Za-z0-9_-]+)\/?$/)?.[1]
@@ -20,44 +27,43 @@ export default function App() {
 
 function Shell() {
   const { t, dir } = useLang()
-  const [showWelcome, setShowWelcome] = useState(true)
-  const [role, setRole] = useState<Role>('patient')
+  const [profile, setProfile] = useState<Profile | null>(loadProfile)
+  const role = profile?.role
 
-  const choose = (r: Role) => {
-    setRole(r)
-    setShowWelcome(false)
+  const done = (p: Profile) => {
+    saveProfile(p)
+    setProfile(p)
+  }
+  const signOut = () => {
+    saveProfile(null)
+    setProfile(null)
   }
 
   return (
     <StoreProvider>
-      {showWelcome ? (
-        <WelcomePage roles={ROLES} onChoose={choose} />
+      {!profile ? (
+        <WelcomePage roles={ROLES} onDone={done} />
       ) : (
         <div className="mx-auto max-w-[1400px] px-4 py-4 sm:px-5 sm:py-5">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <nav aria-label={t('viewAs')} className="flex w-fit items-center gap-1 rounded-full bg-white p-1">
-            <button
-              type="button"
-              onClick={() => setShowWelcome(true)}
-              className="inline-flex items-center gap-1.5 rounded-full py-1 pr-2 pl-2 text-sm font-semibold text-muted hover:bg-mint hover:text-forest sm:pr-5"
-            >
+          <div dir={dir} className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex w-fit flex-wrap items-center gap-2 rounded-full bg-white py-1 ps-2 pe-1">
               <Mascot size={28} animated={false} />
-              <span className="sr-only sm:not-sr-only">{t('brand')}</span>
-            </button>
-            <div className="mx-1 h-5 w-px bg-line" />
-            {ROLES.map((r) => (
+              <span className="text-sm font-semibold text-ink">
+                {t('hello')} {profile.name}
+              </span>
+              <span className="rounded-full bg-mint px-3 py-1 text-xs font-semibold text-forest">
+                {t(`role.${profile.role}`)}
+                {profile.detail ? ` · ${t(profile.detail as Key)}` : ''}
+              </span>
               <button
-                key={r.id}
                 type="button"
-                onClick={() => setRole(r.id)}
-                aria-pressed={role === r.id}
-                className={`rounded-full px-3.5 py-2 text-sm font-semibold sm:px-5 ${role === r.id ? 'bg-forest text-white' : 'text-forest'}`}
+                onClick={signOut}
+                className="rounded-full px-3 py-1.5 text-sm font-semibold text-muted hover:bg-mint hover:text-forest"
               >
-                {t(`role.${r.id}`)}
+                {t('changeRole')}
               </button>
-            ))}
-          </nav>
-          <LangSwitch />
+            </div>
+            <LangSwitch />
           </div>
           {role === 'patient' && <PatientApp />}
           {role === 'family' && (

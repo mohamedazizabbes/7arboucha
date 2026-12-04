@@ -6,3 +6,27 @@ export const ROLES: { id: Role; label: string }[] = [
   { id: 'family', label: 'Family' },
   { id: 'doctor', label: 'Doctor' },
 ]
+
+/** Who is using this device: chosen once on the welcome page, kept in this browser only. */
+export interface Profile {
+  role: Role
+  name: string
+  /** Family: relation key. Doctor: specialty key. */
+  detail?: string
+}
+
+const KEY = 'profile'
+
+export function loadProfile(): Profile | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Profile | null
+    return p && ROLES.some((r) => r.id === p.role) && typeof p.name === 'string' ? p : null
+  } catch {
+    return null
+  }
+}
+
+export function saveProfile(p: Profile | null) {
+  if (p) localStorage.setItem(KEY, JSON.stringify(p))
+  else localStorage.removeItem(KEY)
+}

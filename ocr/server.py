@@ -391,7 +391,25 @@ def _process_mobile_photo(session_id: str, image: bytes) -> None:
                 session["error"] = message
 
 
+# The hosted app may call this service through a tunnel; only these pages may read its answers.
+ALLOWED_ORIGINS = {o.strip() for o in os.environ.get("OCR_ORIGINS", "https://harboucha.vercel.app").split(",") if o.strip()}
+
+
 class Handler(BaseHTTPRequestHandler):
+    def end_headers(self) -> None:
+        origin = self.headers.get("Origin", "")
+        if origin in ALLOWED_ORIGINS or re.fullmatch(r"https?://(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+)(:\d+)?", origin):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        super().end_headers()
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.end_headers()
+
     def _send(self, code: int, body: dict) -> None:
         raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
         self.send_response(code)

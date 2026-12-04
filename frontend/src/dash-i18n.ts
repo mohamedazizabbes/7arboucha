@@ -332,6 +332,8 @@ const DICT: Record<string, FrAr> = {
   'Local OCR is unavailable. Check that Ollama is running with the fiche model.': { fr: "L'OCR local est indisponible. Vérifiez qu'Ollama tourne avec le modèle de fiche.", ar: 'القراءة المحلية غير متاحة. تحقق من أن Ollama يعمل بنموذج الملف.' },
   'Cannot reach the OCR computer. Check that it is still running and both devices are on the same Wi-Fi.': { fr: "Ordinateur OCR injoignable. Vérifiez qu'il tourne et que les deux appareils sont sur le même Wi-Fi.", ar: 'تعذر الوصول إلى حاسوب القراءة. تحقق من أنه يعمل وأن الجهازين على نفس الواي فاي.' },
   'The photo could not be read. Start a new scan.': { fr: 'La photo n’a pas pu être lue. Lancez un nouveau scan.', ar: 'تعذرت قراءة الصورة. ابدأ مسحا جديدا.' },
+  'OCR server address': { fr: 'Adresse du serveur OCR', ar: 'عنوان خادم القراءة' },
+  Connect: { fr: 'Connecter', ar: 'اتصال' },
   'Record graph': { fr: 'Graphe du dossier', ar: 'مخطط الملف' },
   'Download as Obsidian vault': { fr: 'Télécharger en coffre Obsidian', ar: 'نزّل كخزنة Obsidian' },
 }
