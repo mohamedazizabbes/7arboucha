@@ -14,7 +14,7 @@ Run:  python ocr/server.py                      (http://localhost:8002)
 
 Settings (environment or ocr/.env):
   OLLAMA_URL       default http://127.0.0.1:11434
-  OCR_MODEL        default qwen3-vl:4b
+  OCR_MODEL        default qwen3-vl:4b-instruct (the plain 4b tag is the thinking model and ignores think: false)
   OPENROUTER_API_KEY, OPENROUTER_MODEL (default google/gemma-4-31b-it:free)
 
 Every value is checked before it is returned: known medicine names, plausible doses and units,
@@ -52,7 +52,7 @@ def load_env() -> None:
 load_env()
 PORT = int(os.environ.get("OCR_PORT", "8002"))
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-MODEL = os.environ.get("OCR_MODEL", "qwen3-vl:4b")
+MODEL = os.environ.get("OCR_MODEL", "qwen3-vl:4b-instruct")
 OR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OR_MODEL = os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
 MAX_BYTES = 12 * 1024 * 1024
@@ -185,8 +185,8 @@ def span_confidence(content: str, logprobs: list[dict], value: str, after: int) 
 # ---------- backends ----------
 
 
-def shrink(image: bytes, side: int = 1280) -> bytes:
-    """Large phone photos make the model slow; 1280 px keeps handwriting readable."""
+def shrink(image: bytes, side: int = 1024) -> bytes:
+    """Large phone photos make the model slow; 1024 px keeps handwriting readable (about 1,100 image tokens)."""
     try:
         from PIL import Image, ImageOps
 
@@ -222,10 +222,13 @@ def read_ollama(image: bytes) -> tuple[dict, str, list[dict]]:
             "stream": False,
             "think": False,
             "logprobs": True,
-            "options": {"temperature": 0, "num_ctx": 8192},
+            "options": {"temperature": 0, "num_ctx": 4096},  # 4k keeps the 4B model fully on a 6 GB GPU
         },
     )
     content = resp["message"]["content"]
+    if not content.strip():
+        why = "it spent the whole budget thinking; use an instruct model" if resp["message"].get("thinking") else "it returned nothing"
+        raise RuntimeError(f"{MODEL} gave no answer ({why})")
     logprobs = resp.get("logprobs") or resp["message"].get("logprobs") or []
     return json.loads(content), content, logprobs
 
@@ -338,7 +341,13 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, scan(body, backend))
         except urllib.error.HTTPError as e:
             self._send(502, {"error": f"{backend} answered {e.code}: {e.read()[:300].decode(errors='replace')}"})
+        except TimeoutError:
+            self._send(504, {"error": f"{backend} took longer than 4 minutes. Try a smaller or clearer photo."})
         except (urllib.error.URLError, OSError, RuntimeError) as e:
+            reason = getattr(e, "reason", None)
+            if isinstance(reason, TimeoutError):
+                self._send(504, {"error": f"{backend} took longer than 4 minutes. Try a smaller or clearer photo."})
+                return
             why = "Ollama is not running. Start Ollama, then try again." if backend == "ollama" and not isinstance(e, RuntimeError) else str(e)
             self._send(503, {"error": why})
         except (json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
