@@ -27,7 +27,7 @@ export function MoodCheckIn() {
   const { t, lang } = useLang()
   const [step, setStep] = useState<Step>('mood')
   const [mood, setMood] = useState<Mood | null>(null)
-  const [voiceOn, setVoiceOn] = useState(true)
+  const [voiceOn, setVoiceOn] = useState(false)
   const [worry, setWorry] = useState<Worry | null>(null)
   // Personal: yesterday's check-in shapes today's greeting and the thanks.
   const yesterday = st.moods.filter((m) => m.day !== 'Wed').at(-1)

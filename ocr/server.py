@@ -195,7 +195,7 @@ def span_confidence(content: str, logprobs: list[dict], value: str, after: int) 
 
 
 def shrink(image: bytes, side: int = 1024) -> bytes:
-    """Large phone photos make the model slow; 1024 px keeps handwriting readable (about 1,100 image tokens)."""
+    """Large phone photos make the model slow; 1024 px keeps handwriting readable (Ollama still makes about 2,000 image tokens)."""
     try:
         from PIL import Image, ImageOps
 
@@ -231,6 +231,7 @@ def read_ollama(image: bytes) -> tuple[dict, str, list[dict]]:
             "stream": False,
             "think": False,
             "logprobs": True,
+            "keep_alive": "2h",  # Ollama unloads after 5 min by default; reloading costs about 9 s
             "options": {"temperature": 0, "num_ctx": 4096},  # 4k keeps the 4B model fully on a 6 GB GPU
         },
     )
@@ -367,6 +368,17 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def warm_up() -> None:
+    """Load the model at start so the doctor's first scan does not pay the load time (about 9 s)."""
+    try:
+        post(f"{OLLAMA}/api/generate", {"model": MODEL, "prompt": "", "keep_alive": "2h", "options": {"num_ctx": 4096}})
+    except Exception as e:  # Ollama may not be running yet: the first scan then loads it
+        print(f"warm-up skipped: {e}", flush=True)
+
+
 if __name__ == "__main__":
+    import threading
+
+    threading.Thread(target=warm_up, daemon=True).start()
     print(f"OCR ready on http://localhost:{PORT} (local model {MODEL}, cloud {'on' if OR_KEY else 'off'})", flush=True)
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

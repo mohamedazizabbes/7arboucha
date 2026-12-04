@@ -4,6 +4,7 @@ import { EMERGENCY, PATIENTS } from '../data/mock'
 import { useStore } from '../state/store'
 import { PhoneFrame } from '../components/PhoneFrame'
 import { Card } from '../components/ui'
+import { useTr } from '../dash-i18n'
 
 const levelCls = {
   high: 'bg-alert-soft',
@@ -13,6 +14,7 @@ const levelCls = {
 
 export function FamilyApp() {
   const st = useStore()
+  const tr = useTr()
   const open = st.alerts.filter((a) => a.level !== 'info').length
   const taken = Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length
   const total = Object.keys(st.today).length
@@ -22,33 +24,33 @@ export function FamilyApp() {
 
   if (card)
     return (
-      <PhoneFrame title="Emergency card" initials="NB" alerts={open}>
+      <PhoneFrame title={tr('Emergency card')} initials="NB" alerts={open}>
         <div className="flex flex-col gap-3 text-[17px]">
           <Card>
             <div className="text-2xl font-bold">{p.name}</div>
             <div className="text-muted">
-              {p.age} years, blood group {EMERGENCY.bloodGroup}
+              {tr('{age} years, blood group {g}', { age: p.age, g: EMERGENCY.bloodGroup })}
             </div>
-            <div className="mt-3 font-bold">Conditions</div>
-            <div>{p.conditions}</div>
-            <div className="mt-3 font-bold">Allergies</div>
-            <div className="text-alert">{EMERGENCY.allergies}</div>
+            <div className="mt-3 font-bold">{tr('Conditions')}</div>
+            <div>{tr(p.conditions)}</div>
+            <div className="mt-3 font-bold">{tr('Allergies')}</div>
+            <div className="text-alert">{tr(EMERGENCY.allergies)}</div>
           </Card>
           <div className="rounded-3xl bg-warn-soft p-4">
             <ul className="flex flex-col gap-2 font-bold">
               {EMERGENCY.alerts.map((a) => (
-                <li key={a}>{a}</li>
+                <li key={a}>{tr(a)}</li>
               ))}
             </ul>
           </div>
           <Card>
-            <div className="font-bold">Medicines</div>
+            <div className="font-bold">{tr('Medicines')}</div>
             <ul className="mt-1">
               {p.meds.map((m) => (
                 <li key={m.id} className="flex justify-between border-b border-line py-1.5 last:border-0">
-                  <span>{m.name}</span>
+                  <span>{tr(m.name)}</span>
                   <span className="text-muted">
-                    {m.dose}, {m.time}
+                    {tr(m.dose)}, {m.time}
                   </span>
                 </li>
               ))}
@@ -56,42 +58,42 @@ export function FamilyApp() {
           </Card>
           <Card>
             <div className="flex justify-between gap-2">
-              <span>{EMERGENCY.doctor.name}</span>
+              <span>{tr(EMERGENCY.doctor.name)}</span>
               <span className="text-muted">{EMERGENCY.doctor.phone}</span>
             </div>
             <div className="mt-2 flex justify-between gap-2">
-              <span>{EMERGENCY.contact.name}</span>
+              <span>{tr(EMERGENCY.contact.name)}</span>
               <span className="text-muted">{EMERGENCY.contact.phone}</span>
             </div>
           </Card>
           <a href="tel:190" className="flex items-center justify-center gap-2 rounded-2xl bg-alert py-4 text-xl font-bold text-white">
-            <Phone size={22} aria-hidden /> Call SAMU 190
+            <Phone size={22} aria-hidden /> {tr('Call SAMU 190')}
           </a>
           <p className="px-1 text-[15px] text-muted">
-            Fatma approved sharing this card with her family and emergency services on {EMERGENCY.approved}. It holds no other records.
+            {tr('Fatma approved sharing this card with her family and emergency services on {d}. It holds no other records.', { d: EMERGENCY.approved })}
           </p>
           <button onClick={() => setCard(false)} className="rounded-2xl border-2 border-forest py-3 font-bold text-forest">
-            Back
+            {tr('Back')}
           </button>
         </div>
       </PhoneFrame>
     )
 
   return (
-    <PhoneFrame title="Mum's care" initials="NB" alerts={open}>
+    <PhoneFrame title={tr("Mum's care")} initials="NB" alerts={open}>
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3">
           <Card pad="p-4">
-            <div className="text-[15px] text-muted">Today</div>
+            <div className="text-[15px] text-muted">{tr('Today')}</div>
             <div className="mt-1 text-2xl font-bold">
-              {taken} of {total}
+              {tr('{a} of {b}', { a: taken, b: total })}
             </div>
-            <div className="text-[15px] text-muted">medicines taken</div>
+            <div className="text-[15px] text-muted">{tr('medicines taken')}</div>
           </Card>
           <Card pad="p-4">
-            <div className="text-[15px] text-muted">Last sugar</div>
+            <div className="text-[15px] text-muted">{tr('Last sugar')}</div>
             <div className={`mt-1 text-2xl font-bold ${st.isLow ? 'text-alert' : ''}`}>{st.reading.value}</div>
-            <div className="text-[15px] text-muted">mg/dL at {st.reading.time}</div>
+            <div className="text-[15px] text-muted">{tr('mg/dL at {t}', { t: st.reading.time })}</div>
           </Card>
         </div>
 
@@ -99,31 +101,31 @@ export function FamilyApp() {
           onClick={() => setCard(true)}
           className="rounded-2xl border-2 border-alert bg-white py-3 text-[17px] font-bold text-alert"
         >
-          Emergency card
+          {tr('Emergency card')}
         </button>
 
-        <h2 className="mt-2 px-1 text-xl font-bold">Alerts</h2>
-        {st.alerts.length === 0 && <Card className="text-center text-muted">No alerts.</Card>}
+        <h2 className="mt-2 px-1 text-xl font-bold">{tr('Alerts')}</h2>
+        {st.alerts.length === 0 && <Card className="text-center text-muted">{tr('No alerts.')}</Card>}
         {st.alerts.map((a) => (
           <div key={a.id} className={`rounded-3xl p-4 ${levelCls[a.level]}`}>
             <div className="flex items-start justify-between gap-3">
-              <strong className="text-[17px]">{a.title}</strong>
-              <time className="whitespace-nowrap text-sm text-muted">{a.time}</time>
+              <strong className="text-[17px]">{tr(a.title)}</strong>
+              <time className="whitespace-nowrap text-sm text-muted">{tr(a.time)}</time>
             </div>
-            <p className="mt-1 text-[15px] text-muted">{a.text}</p>
+            <p className="mt-1 text-[15px] text-muted">{tr(a.text)}</p>
             {a.actionable && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button onClick={() => st.takeMorning('family')} className="rounded-2xl bg-forest px-2 py-3 text-[15px] font-bold text-white">
-                  I saw her take them
+                  {tr('I saw her take them')}
                 </button>
                 <a href={tel} className="flex items-center justify-center gap-2 rounded-2xl border-2 border-forest py-3 font-bold text-forest">
-                  <Phone size={18} aria-hidden /> Call her
+                  <Phone size={18} aria-hidden /> {tr('Call her')}
                 </a>
               </div>
             )}
             {a.call && (
               <a href={tel} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-forest py-3 font-bold text-white">
-                <Phone size={18} aria-hidden /> Call her
+                <Phone size={18} aria-hidden /> {tr('Call her')}
               </a>
             )}
           </div>

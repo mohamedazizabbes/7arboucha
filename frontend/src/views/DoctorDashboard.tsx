@@ -15,6 +15,10 @@ import { moodInsight } from '../rules/mood'
 import { RecordScan } from '../components/RecordScan'
 import { RiskForecast } from '../components/RiskForecast'
 import { AiChecks } from '../components/AiChecks'
+import { useTr } from '../dash-i18n'
+import { useLang } from '../i18n'
+
+type Tr = ReturnType<typeof useTr>
 
 // three.js is large, so the 3D body loads only when the doctor view needs it.
 const Body3D = lazy(() => import('../components/Body3D'))
@@ -23,9 +27,9 @@ const reviewTone: Record<Review, 'alert' | 'warn' | 'ok'> = { review: 'alert', w
 const alertCls = { high: 'bg-alert-soft', mid: 'bg-warn-soft', info: 'bg-page' }
 
 /** A clinic or video appointment tomorrow is the next visit; a phone call is not. */
-function nextVisit(p: Patient) {
+function nextVisit(p: Patient, tr: Tr) {
   const a = APPOINTMENTS.find((x) => x.patientId === p.id && x.kind !== 'Phone call')
-  return a ? `Tomorrow, ${a.time}` : p.nextVisit
+  return a ? tr('Tomorrow, {t}', { t: a.time }) : tr(p.nextVisit)
 }
 
 function todayFor(p: Patient, storeToday: Record<string, DoseStatus>) {
@@ -48,42 +52,43 @@ function summary(
   checks: { done: number; planned: number } | null,
   mood: string | null = null,
   predictions: Prediction[] = [],
+  tr: Tr = (s) => s,
 ) {
   const items: { text: string; src: string }[] = []
   const trend = cgmTrend(p)
   if (trend?.alert)
     items.push({
-      text: `CGM falling ${Math.abs(trend.rate).toFixed(1)} mg/dL per minute, now ${trend.now}. Under ${p.target.hypo} in about ${trend.minsToHypo} min at this rate.`,
-      src: 'CGM (simulated), trend rule',
+      text: tr('CGM falling {r} mg/dL per minute, now {now}. Under {h} in about {m} min at this rate.', { r: Math.abs(trend.rate).toFixed(1), now: trend.now, h: p.target.hypo, m: trend.minsToHypo ?? '' }),
+      src: tr('CGM (simulated), trend rule'),
     })
   for (const r of risks)
     items.push({
-      text: `${r.title} at ${r.time}. ${r.text}`,
-      src: r.id === 'reading' ? 'Glucose log, alert rule' : 'Dose and meal logs, risk rule',
+      text: tr('{title} at {time}. {text}', { title: tr(r.title), time: r.time, text: tr(r.text) }),
+      src: tr(r.id === 'reading' ? 'Glucose log, alert rule' : 'Dose and meal logs, risk rule'),
     })
   if (checks)
     items.push({
-      text: `Sugar checks today: ${checks.done} of ${checks.planned} done${reading ? `, latest ${reading.value} mg/dL at ${reading.time}` : ''}.`,
-      src: 'Glucose log, check plan',
+      text: `${tr('Sugar checks today: {d} of {p} done', { d: checks.done, p: checks.planned })}${reading ? tr(', latest {v} mg/dL at {t}', { v: reading.value, t: reading.time }) : ''}.`,
+      src: tr('Glucose log, check plan'),
     })
   for (const m of predictions)
     if (m.modelTier !== 'green')
       items.push({
-        text: `${m.target === 'hypoTonight' ? 'Risk of a low tonight' : 'Risk of a high in the next 12 hours'}: ${Math.round(m.p * 100)}%. ${m.drivers.map((d, i) => (i ? d.text[0].toLowerCase() + d.text.slice(1) : d.text)).join(', ')}.`,
-        src: m.trained ? 'Risk model' : 'Risk model, weights not trained yet',
+        text: tr('{label}: {p}%. {drivers}.', { label: tr(m.target === 'hypoTonight' ? 'Risk of a low tonight' : 'Risk of a high in the next 12 hours'), p: Math.round(m.p * 100), drivers: m.drivers.map((d, i) => (i ? d.text[0].toLowerCase() + d.text.slice(1) : d.text)).join(', ') }),
+        src: tr(m.trained ? 'Risk model' : 'Risk model, weights not trained yet'),
       })
-  if (mood) items.push({ text: mood, src: 'Daily check-in, mood rule' })
+  if (mood) items.push({ text: tr(mood), src: tr('Daily check-in, mood rule') })
   const high = p.glucose.evening.filter((v) => v > p.target.high).length
   if (high)
     items.push({
-      text: `Evening glucose above ${p.target.high} on ${high} of 14 days${p.shadedWeek ? ', highest during the 20 mg prednisone days' : ''}.`,
-      src: p.shadedWeek ? 'Glucose log, taper plan' : 'Glucose log',
+      text: `${tr('Evening glucose above {h} on {n} of 14 days', { h: p.target.high, n: high })}${p.shadedWeek ? tr(', highest during the 20 mg prednisone days') : ''}.`,
+      src: tr(p.shadedWeek ? 'Glucose log, taper plan' : 'Glucose log'),
     })
   const fastHigh = p.glucose.fasting.filter((v) => v > p.target.fastingHigh).length
   if (fastHigh)
-    items.push({ text: `Fasting glucose above ${p.target.fastingHigh} on ${fastHigh} of 14 days.`, src: 'Glucose log' })
+    items.push({ text: tr('Fasting glucose above {h} on {n} of 14 days.', { h: p.target.fastingHigh, n: fastHigh }), src: tr('Glucose log') })
   const missed = [...Object.values(p.history).flat(), ...Object.values(today)].filter((s) => s === 'missed').length
-  if (missed) items.push({ text: `${missed} missed doses in 7 days.`, src: 'Dose log' })
+  if (missed) items.push({ text: tr('{n} missed doses in 7 days.', { n: missed }), src: tr('Dose log') })
   // How much of the record a sensor saw, versus what people reported.
   const taken = p.meds.flatMap((m) =>
     [...p.history[m.id], today[m.id] ?? 'due'].filter((s) => s === 'ok' || s === 'family').map((s) => ({ s, m })),
@@ -92,39 +97,41 @@ function summary(
     const pen = taken.filter((x) => x.m.injection && x.s === 'ok').length
     const fam = taken.filter((x) => x.s === 'family').length
     items.push({
-      text: `${taken.length} doses taken: ${pen} verified by pen cap, ${taken.length - pen - fam} self-reported, ${fam} confirmed by family.`,
-      src: 'Dose log',
+      text: tr('{n} doses taken: {pen} verified by pen cap, {self} self-reported, {fam} confirmed by family.', { n: taken.length, pen, self: taken.length - pen - fam, fam }),
+      src: tr('Dose log'),
     })
   }
   const total = Object.values(sites).reduce((a, b) => a + b, 0)
   const top = (Object.keys(sites) as ZoneId[]).sort((a, b) => sites[b] - sites[a])[0]
   if (total && sites[top] / total > 0.4)
     items.push({
-      text: `${ZONES.find((z) => z.id === top)!.label} used for ${sites[top]} of ${total} injections. Consider examining that zone.`,
-      src: 'Pen cap and site log',
+      text: tr('{zone} used for {a} of {b} injections. Consider examining that zone.', { zone: tr(ZONES.find((z) => z.id === top)!.label), a: sites[top], b: total }),
+      src: tr('Pen cap and site log'),
     })
   if (meal) {
     const k = PORTION[meal]
     const carbs = Math.round((MEAL_DEMO.items.reduce((a, i) => a + i.carbs, 0) * k) / 5) * 5
     const na = Math.round((MEAL_DEMO.items.reduce((a, i) => a + i.sodium, 0) * k) / 50) * 50
     items.push({
-      text: `Dinner photo at ${MEAL_DEMO.time}: about ${carbs} g carbs and ${na} mg sodium, portion confirmed by her.`,
-      src: 'Meal log (simulated)',
+      text: tr('Dinner photo at {t}: about {c} g carbs and {na} mg sodium, portion confirmed by her.', { t: MEAL_DEMO.time, c: carbs, na }),
+      src: tr('Meal log (simulated)'),
     })
   }
   if (p.id === 'fatma' && questions.some((q) => q.startsWith('Wed') && q.includes('no dose given')))
-    items.push({ text: 'She asked whether to raise her insulin. The assistant gave the care plan and no dose.', src: 'Question log' })
+    items.push({ text: tr('She asked whether to raise her insulin. The assistant gave the care plan and no dose.'), src: tr('Question log') })
   if (p.review === 'watch')
     items.push({
-      text: `Pregnancy targets: fasting under ${p.target.fastingHigh}, 1 hour after meals under ${p.target.high} mg/dL, set by ${p.target.setBy}.`,
-      src: 'Care plan',
+      text: tr('Pregnancy targets: fasting under {f}, 1 hour after meals under {h} mg/dL, set by {by}.', { f: p.target.fastingHigh, h: p.target.high, by: tr(p.target.setBy) }),
+      src: tr('Care plan'),
     })
-  if (!items.length) items.push({ text: 'No changes since the last visit.', src: 'All logs' })
+  if (!items.length) items.push({ text: tr('No changes since the last visit.'), src: tr('All logs') })
   return items
 }
 
 export function DoctorDashboard() {
   const st = useStore()
+  const tr = useTr()
+  const { days } = useLang()
   const [selectedId, setSelectedId] = useState('fatma')
   const [query, setQuery] = useState('')
   const p = PATIENTS.find((x) => x.id === selectedId)!
@@ -137,8 +144,8 @@ export function DoctorDashboard() {
   const topAlert = alerts.find((a) => a.level === 'high') ?? alerts[0]
   const status = (x: Patient) =>
     x.id === 'fatma' && topAlert
-      ? { tone: topAlert.level === 'high' ? ('alert' as const) : ('warn' as const), text: topAlert.title }
-      : { tone: reviewTone[x.review], text: x.reviewReason }
+      ? { tone: topAlert.level === 'high' ? ('alert' as const) : ('warn' as const), text: tr(topAlert.title) }
+      : { tone: reviewTone[x.review], text: tr(x.reviewReason) }
   const rows = PATIENTS.filter((x) => x.name.toLowerCase().includes(query.toLowerCase()))
   const needReview = PATIENTS.filter((x) => status(x).tone === 'alert').length // same rule as the status pills
   const avgAdherence = Math.round(
@@ -154,16 +161,16 @@ export function DoctorDashboard() {
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-muted">Wednesday 9 December, 21:30</p>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Good evening, Dr. Trabelsi</h1>
+            <p className="text-muted">{tr('Wednesday 9 December, 21:30')}</p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tr('Good evening, Dr. Trabelsi')}</h1>
           </div>
           <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm">
             <Search size={16} className="text-muted" aria-hidden />
-            <span className="sr-only">Search patients</span>
+            <span className="sr-only">{tr('Search patients')}</span>
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search patients"
+              placeholder={tr('Search patients')}
               className="w-44 bg-transparent outline-none placeholder:text-muted"
             />
           </label>
@@ -171,38 +178,38 @@ export function DoctorDashboard() {
 
         <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <Card pad="p-3 sm:p-5">
-            <div className="text-xs text-muted sm:text-sm">Need review</div>
+            <div className="text-xs text-muted sm:text-sm">{tr('Need review')}</div>
             <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{needReview}</div>
-            <div className="text-xs text-muted sm:text-sm">of {PATIENTS.length} patients</div>
+            <div className="text-xs text-muted sm:text-sm">{tr('of {n} patients', { n: PATIENTS.length })}</div>
           </Card>
           <Card pad="p-3 sm:p-5">
-            <div className="text-xs text-muted sm:text-sm">Doses reported</div>
+            <div className="text-xs text-muted sm:text-sm">{tr('Doses reported')}</div>
             <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{avgAdherence}%</div>
-            <div className="text-xs text-muted sm:text-sm">average, last 7 days</div>
+            <div className="text-xs text-muted sm:text-sm">{tr('average, last 7 days')}</div>
           </Card>
           <Card pad="p-3 sm:p-5">
-            <div className="text-xs text-muted sm:text-sm">Evening readings above target</div>
+            <div className="text-xs text-muted sm:text-sm">{tr('Evening readings above target')}</div>
             <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{highReadings}</div>
-            <div className="text-xs text-muted sm:text-sm">last 7 days</div>
+            <div className="text-xs text-muted sm:text-sm">{tr('last 7 days')}</div>
           </Card>
         </div>
 
         <Card>
-          <h2 className="text-lg font-semibold">Alerts</h2>
+          <h2 className="text-lg font-semibold">{tr('Alerts')}</h2>
           {alerts.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">No alerts tonight.</p>
+            <p className="mt-2 text-sm text-muted">{tr('No alerts tonight.')}</p>
           ) : (
             <ul className="mt-3 flex flex-col gap-2">
               {alerts.map((a) => (
                 <li key={a.id} className={`rounded-2xl p-3 ${alertCls[a.level]}`}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <strong className="text-sm">Fatma Ben Salah: {a.title}</strong>
-                    <time className="text-xs text-muted">{a.time}</time>
+                    <strong className="text-sm">Fatma Ben Salah: {tr(a.title)}</strong>
+                    <time className="text-xs text-muted">{tr(a.time)}</time>
                   </div>
-                  <p className="mt-0.5 text-sm text-muted">{a.text}</p>
+                  <p className="mt-0.5 text-sm text-muted">{tr(a.text)}</p>
                   {selectedId !== 'fatma' && (
                     <button onClick={() => setSelectedId('fatma')} className="mt-2 text-sm font-semibold text-forest underline">
-                      Open her file
+                      {tr('Open her file')}
                     </button>
                   )}
                 </li>
@@ -213,17 +220,17 @@ export function DoctorDashboard() {
 
         <Card pad="p-0">
           <div className="flex items-center justify-between px-5 pt-5">
-            <h2 className="text-lg font-semibold">Patients</h2>
+            <h2 className="text-lg font-semibold">{tr('Patients')}</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="mt-3 w-full whitespace-nowrap text-sm">
               <thead>
-                <tr className="text-left text-muted">
-                  <th className="px-5 py-2 font-medium">Patient</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">Next visit</th>
-                  <th className="px-3 py-2 font-medium">Doses (7 d)</th>
-                  <th className="px-5 py-2 text-right font-medium">Evening glucose</th>
+                <tr className="text-start text-muted">
+                  <th className="px-5 py-2 font-medium">{tr('Patient')}</th>
+                  <th className="px-3 py-2 font-medium">{tr('Status')}</th>
+                  <th className="px-3 py-2 font-medium">{tr('Next visit')}</th>
+                  <th className="px-3 py-2 font-medium">{tr('Doses (7 d)')}</th>
+                  <th className="px-5 py-2 text-end font-medium">{tr('Evening glucose')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -236,21 +243,21 @@ export function DoctorDashboard() {
                         <button
                           onClick={() => setSelectedId(x.id)}
                           aria-pressed={sel}
-                          className="flex items-center gap-3 text-left"
+                          className="flex items-center gap-3 text-start"
                         >
                           <Avatar initials={x.initials} />
                           <span>
                             <span className="block font-semibold">{x.name}</span>
-                            <span className="block text-xs text-muted">{x.age} years</span>
+                            <span className="block text-xs text-muted">{tr('{n} years', { n: x.age })}</span>
                           </span>
                         </button>
                       </td>
                       <td className="px-3 py-3">
                         <Pill tone={status(x).tone}>{status(x).text}</Pill>
                       </td>
-                      <td className="px-3 py-3">{nextVisit(x)}</td>
+                      <td className="px-3 py-3">{nextVisit(x, tr)}</td>
                       <td className="px-3 py-3">{adherence(x, todayFor(x, st.today))}%</td>
-                      <td className={`px-5 py-3 text-right font-semibold ${last > x.target.high ? 'text-alert' : ''}`}>
+                      <td className={`px-5 py-3 text-end font-semibold ${last > x.target.high ? 'text-alert' : ''}`}>
                         {last} mg/dL
                       </td>
                     </tr>
@@ -259,7 +266,7 @@ export function DoctorDashboard() {
                 {!rows.length && (
                   <tr>
                     <td colSpan={5} className="px-5 py-6 text-center text-muted">
-                      No patient matches "{query}".
+                      {tr('No patient matches "{q}".', { q: query })}
                     </td>
                   </tr>
                 )}
@@ -274,10 +281,10 @@ export function DoctorDashboard() {
               <h2 className="text-2xl font-semibold">
                 {p.name}, {p.age}
               </h2>
-              <p className="text-muted">{p.conditions}</p>
+              <p className="text-muted">{tr(p.conditions)}</p>
               {p.bp && (
                 <p className="text-sm text-muted">
-                  Blood pressure {p.bp.value} mmHg, {p.bp.when}
+                  {tr('Blood pressure {v} mmHg, {w}', { v: p.bp.value, w: tr(p.bp.when) })}
                 </p>
               )}
             </div>
@@ -286,19 +293,19 @@ export function DoctorDashboard() {
 
           <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-[1.6fr_1fr]">
             <Card>
-              <h3 className="mb-3 font-semibold">Glucose, last 14 days (mg/dL)</h3>
+              <h3 className="mb-3 font-semibold">{tr('Glucose, last 14 days (mg/dL)')}</h3>
               <GlucoseChart patient={p} />
             </Card>
             <Card>
-              <h3 className="mb-3 font-semibold">Pre-visit summary</h3>
-              <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-sm leading-relaxed">
-                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null, p.id === 'fatma' ? moodInsight(st.moods) : null, p.id === 'fatma' ? st.predictions : []).map((s) => (
+              <h3 className="mb-3 font-semibold">{tr('Pre-visit summary')}</h3>
+              <ol className="flex list-decimal flex-col gap-2.5 ps-5 text-sm leading-relaxed">
+                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null, p.id === 'fatma' ? moodInsight(st.moods) : null, p.id === 'fatma' ? st.predictions : [], tr).map((s) => (
                   <li key={s.text}>
                     {s.text} <span className="text-xs text-teal">{s.src}</span>
                   </li>
                 ))}
               </ol>
-              <p className="mt-4 text-xs text-muted">Drafted automatically from the logs. Check before use.</p>
+              <p className="mt-4 text-xs text-muted">{tr('Drafted automatically from the logs. Check before use.')}</p>
             </Card>
           </div>
 
@@ -313,11 +320,11 @@ export function DoctorDashboard() {
 
           <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
             <Card>
-              <h3 className="mb-3 font-semibold">Doses, last 7 days</h3>
+              <h3 className="mb-3 font-semibold">{tr('Doses, last 7 days')}</h3>
               <AdherenceGrid patient={p} today={today} />
             </Card>
             <Card>
-              <h3 className="mb-3 font-semibold">Injection sites, last 14 days</h3>
+              <h3 className="mb-3 font-semibold">{tr('Injection sites, last 14 days')}</h3>
               {hasInjections ? (
                 <Suspense
                   fallback={
@@ -329,7 +336,7 @@ export function DoctorDashboard() {
                   <Body3D counts={sites} />
                 </Suspense>
               ) : (
-                <p className="text-sm text-muted">No insulin in this care plan.</p>
+                <p className="text-sm text-muted">{tr('No insulin in this care plan.')}</p>
               )}
             </Card>
           </div>
@@ -339,20 +346,20 @@ export function DoctorDashboard() {
           {p.lifestyle && (
             <Card>
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-semibold">Activity and stress, last 7 days</h3>
+                <h3 className="font-semibold">{tr('Activity and stress, last 7 days')}</h3>
                 <Sim />
               </div>
               <dl className="grid grid-cols-3 gap-4 text-sm">
                 <div>
-                  <dt className="text-muted">Steps per day</dt>
+                  <dt className="text-muted">{tr('Steps per day')}</dt>
                   <dd className="text-2xl font-semibold">{p.lifestyle.steps.toLocaleString('en')}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Resting heart rate</dt>
+                  <dt className="text-muted">{tr('Resting heart rate')}</dt>
                   <dd className="text-2xl font-semibold">{p.lifestyle.restingHr} bpm</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">High-stress days, estimated from heart rate variability</dt>
+                  <dt className="text-muted">{tr('High-stress days, estimated from heart rate variability')}</dt>
                   <dd className="text-2xl font-semibold">{p.lifestyle.stressHighDays}</dd>
                 </div>
               </dl>
@@ -363,15 +370,15 @@ export function DoctorDashboard() {
             <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
               {p.taper && (
                 <Card>
-                  <h3 className="mb-2 font-semibold">Prednisone taper</h3>
+                  <h3 className="mb-2 font-semibold">{tr('Prednisone taper')}</h3>
                   <table className="w-full text-sm">
                     <tbody>
                       {p.taper.map((r) => (
                         <tr key={r.days} className={`border-b border-line last:border-0 ${r.now ? 'font-semibold text-forest' : ''}`}>
-                          <td className="py-2">{r.days}</td>
-                          <td className="py-2 text-right">
+                          <td className="py-2">{days(r.days)}</td>
+                          <td className="py-2 text-end">
                             {r.dose}
-                            {r.now ? ' (now)' : ''}
+                            {r.now ? tr(' (now)') : ''}
                           </td>
                         </tr>
                       ))}
@@ -381,7 +388,7 @@ export function DoctorDashboard() {
               )}
               {p.id === 'fatma' && (
                 <Card>
-                  <h3 className="mb-2 font-semibold">Her questions</h3>
+                  <h3 className="mb-2 font-semibold">{tr('Her questions')}</h3>
                   <ul className="flex flex-col gap-2 text-sm">
                     {st.questions.map((q, i) => (
                       <li key={i}>{q}</li>
@@ -395,8 +402,8 @@ export function DoctorDashboard() {
       </div>
 
       <aside className="h-fit rounded-3xl bg-gradient-to-b from-forest to-teal p-5 text-white lg:sticky lg:top-5">
-        <h2 className="text-lg font-semibold">Appointments</h2>
-        <p className="mt-1 text-sm text-white/75">December 2026</p>
+        <h2 className="text-lg font-semibold">{tr('Appointments')}</h2>
+        <p className="mt-1 text-sm text-white/75">{tr('December 2026')}</p>
         <div className="mt-4 grid grid-cols-6 gap-1.5">
           {WEEK.map((d) => {
             const shown = d.date === APPOINTMENT_DAY
@@ -406,13 +413,13 @@ export function DoctorDashboard() {
                 aria-current={d.date === TODAY ? 'date' : undefined}
                 className={`rounded-xl py-2 text-center text-xs ${shown ? 'bg-white text-forest' : d.date === TODAY ? 'bg-white/10 ring-1 ring-white/60' : 'bg-white/10'}`}
               >
-                <div>{d.day}</div>
+                <div>{tr(d.day)}</div>
                 <div className="text-base font-semibold">{d.date}</div>
               </div>
             )
           })}
         </div>
-        <h3 className="mt-5 text-sm font-semibold">Tomorrow, Thursday {APPOINTMENT_DAY}</h3>
+        <h3 className="mt-5 text-sm font-semibold">{tr('Tomorrow, Thursday {d}', { d: APPOINTMENT_DAY })}</h3>
         <ul className="mt-3 flex flex-col gap-3">
           {APPOINTMENTS.map((a) => {
             const x = PATIENTS.find((y) => y.id === a.patientId)!
@@ -422,13 +429,13 @@ export function DoctorDashboard() {
                 <span className="pt-3 text-xs text-white/75">{a.time}</span>
                 <button
                   onClick={() => setSelectedId(x.id)}
-                  className={`flex items-center gap-3 rounded-2xl p-3 text-left ${sel ? 'bg-white text-ink' : 'bg-white/12 hover:bg-white/20'}`}
+                  className={`flex items-center gap-3 rounded-2xl p-3 text-start ${sel ? 'bg-white text-ink' : 'bg-white/12 hover:bg-white/20'}`}
                 >
                   <Avatar initials={x.initials} size={34} />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{x.name}</span>
                     <span className={`block text-xs ${sel ? 'text-muted' : 'text-white/75'}`}>
-                      {a.kind}, until {a.end}
+                      {tr('{kind}, until {end}', { kind: tr(a.kind), end: a.end })}
                     </span>
                   </span>
                 </button>

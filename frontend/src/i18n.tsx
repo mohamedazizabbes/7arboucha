@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 /**
  * English, French and Arabic for the patient side (welcome page, view switcher, patient phone).
- * The family and doctor views stay in English for now. Arabic is written right to left.
+ * The family and doctor views use dash-i18n.ts. Arabic is written right to left.
  */
 export type Lang = 'en' | 'fr' | 'ar'
 
@@ -360,12 +360,6 @@ export function LangProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang
   }, [lang])
   return <Ctx.Provider value={make(lang, setLang)}>{children}</Ctx.Provider>
-}
-
-/** Keeps the family and doctor views in English while they are not translated. */
-export function EnglishOnly({ children }: { children: ReactNode }) {
-  const outer = useContext(Ctx)
-  return <Ctx.Provider value={make('en', outer.setLang)}>{children}</Ctx.Provider>
 }
 
 export const useLang = () => useContext(Ctx)

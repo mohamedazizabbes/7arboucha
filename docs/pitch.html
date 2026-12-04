@@ -126,7 +126,7 @@
     <h2>The paper record, read on the laptop</h2>
     <p>The doctor photographs the fiche. Qwen3-VL-4B runs locally through Ollama and returns 14 fields, each with a box and a confidence.</p>
     <ul>
-      <li>French fiche: <b class="n">13 of 14</b> fields exact, 12 s.</li>
+      <li>French fiche: <b class="n">13 of 14</b> fields exact, under a minute on a laptop GPU.</li>
       <li>French and Arabic: <b class="n">10 of 14</b> exact. Every wrong value was sent to the doctor.</li>
       <li>Medicines and Arabic text always wait for the doctor. The app answers Fatma only from fields the doctor confirmed.</li>
     </ul>
@@ -890,7 +890,7 @@
   {
     const s = station({ cy: 0, w: 2.85, h: 1.35 });
     const data = [
-      ['13 of 14', 'French fiche fields read exactly, 12 s', 'Synthetic fiche, Qwen3-VL-4B on a GTX 1660 Ti, 3.6 GB. The one miss, "Prednison", went to the doctor.'],
+      ['13 of 14', 'French fiche fields read exactly, 25 to 65 s', 'Synthetic fiche, Qwen3-VL-4B on a GTX 1660 Ti, 3.6 GB. The one miss, "Prednison", went to the doctor.'],
       ['10 of 14', 'French and Arabic fiche', 'Character error 12.6%. Every wrong Arabic or medicine value went to the doctor.'],
       ['0.77', 'AUC, low tonight', '5 folds grouped by person on ShanghaiT2DM, 108 low nights.'],
       ['0.83', 'AUC, high in 12 hours', '183 events. Not yet checked on Tunisian patients.'],

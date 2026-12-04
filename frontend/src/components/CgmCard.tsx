@@ -1,5 +1,6 @@
 import type { Patient } from '../data/mock'
 import { Card, Sim } from './ui'
+import { useTr } from '../dash-i18n'
 
 /**
  * CGM trend rule (rules engine, not AI): slope over the last 15 minutes, and a
@@ -17,6 +18,7 @@ export function cgmTrend(p: Patient) {
 }
 
 export function CgmCard({ patient: p }: { patient: Patient }) {
+  const tr = useTr()
   const t = cgmTrend(p)
   if (!t || !p.cgm) return null
   const W = 520, H = 140, L = 30, R = 10, T = 10, B = 22
@@ -28,7 +30,7 @@ export function CgmCard({ patient: p }: { patient: Patient }) {
   return (
     <Card>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="font-semibold">CGM, last 3 hours</h3>
+        <h3 className="font-semibold">{tr('CGM, last 3 hours')}</h3>
         <Sim />
       </div>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
@@ -37,11 +39,11 @@ export function CgmCard({ patient: p }: { patient: Patient }) {
           <span className="text-2xl" aria-label={`trend ${t.rate.toFixed(1)} mg/dL per minute`}>
             {t.arrow}
           </span>
-          <div className="text-sm text-muted">mg/dL, {t.rate.toFixed(1)} per minute</div>
+          <div className="text-sm text-muted">{tr('mg/dL, {r} per minute', { r: t.rate.toFixed(1) })}</div>
         </div>
         {t.alert && (
           <div role="alert" className="rounded-2xl bg-alert-soft px-4 py-2 text-sm text-alert">
-            <b>Falling fast.</b> At this rate, under {p.target.hypo} in about {t.minsToHypo} min. {p.name.split(' ')[0]} and her family can see this alert.
+            <b>{tr('Falling fast.')}</b> {tr('At this rate, under {h} in about {m} min. {name} and her family can see this alert.', { h: p.target.hypo, m: t.minsToHypo ?? '', name: p.name.split(' ')[0] })}
           </div>
         )}
       </div>

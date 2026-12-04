@@ -6,6 +6,7 @@ import { Color, MathUtils, Spherical, Vector3 } from 'three'
 import { ZONES } from '../data/mock'
 import type { ZoneId } from '../data/mock'
 import { buildBody, ZONE_IDS } from './bodyMesh'
+import { useTr } from '../dash-i18n'
 
 /**
  * Doctor-side 3D injection heatmap. The body is generated in code (see bodyMesh.ts);
@@ -72,6 +73,7 @@ let cached: ReturnType<typeof buildBody> | null = null
 const getBody = () => (cached ??= buildBody())
 
 export default function Body3D({ counts }: { counts: Record<ZoneId, number> }) {
+  const tr = useTr()
   const [selected, setSelected] = useState<ZoneId | null>(null)
   const [mode, setMode] = useState<'surface' | 'points'>('surface')
   const body = getBody()
@@ -121,7 +123,7 @@ export default function Body3D({ counts }: { counts: Record<ZoneId, number> }) {
               aria-pressed={mode === m}
               className={`rounded-full px-2.5 py-1 capitalize ${mode === m ? 'bg-forest text-white' : 'text-muted'}`}
             >
-              {m}
+              {tr(m)}
             </button>
           ))}
         </div>
@@ -157,19 +159,19 @@ export default function Body3D({ counts }: { counts: Record<ZoneId, number> }) {
             <button
               onClick={() => setSelected(z.id)}
               aria-pressed={selected === z.id}
-              className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left ${
+              className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-start ${
                 selected === z.id ? 'bg-mint font-semibold' : ''
               }`}
             >
               <span className="inline-flex items-center gap-2">
                 <i className="inline-block h-3 w-3 rounded" style={{ background: `#${colors[z.id].getHexString()}` }} />
-                {z.label}
+                {tr(z.label)}
               </span>
               <span>{counts[z.id]}</span>
             </button>
           </li>
         ))}
-        <li className="mt-1 px-2.5 text-xs text-muted">{total} injections logged by the pen cap. Drag to turn the body.</li>
+        <li className="mt-1 px-2.5 text-xs text-muted">{tr('{n} injections logged by the pen cap. Drag to turn the body.', { n: total })}</li>
       </ul>
     </div>
   )

@@ -1,4 +1,5 @@
 import { DAYS } from '../data/mock'
+import { useTr } from '../dash-i18n'
 import type { DoseStatus, Med, Patient } from '../data/mock'
 
 /**
@@ -16,6 +17,7 @@ const cell: Record<Kind, { cls: string; sym: string; name: string }> = {
 const kindOf = (s: DoseStatus, m: Med): Kind => (s === 'ok' && m.injection ? 'pen' : s)
 
 export function AdherenceGrid({ patient, today }: { patient: Patient; today: Record<string, DoseStatus> }) {
+  const tr = useTr()
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-sm">
@@ -24,7 +26,7 @@ export function AdherenceGrid({ patient, today }: { patient: Patient; today: Rec
             <th />
             {DAYS.map((d) => (
               <th key={d} className="pb-2 text-center font-normal text-muted">
-                {d}
+                {tr(d)}
               </th>
             ))}
           </tr>
@@ -33,15 +35,15 @@ export function AdherenceGrid({ patient, today }: { patient: Patient; today: Rec
           {patient.meds.map((m) => (
             <tr key={m.id}>
               <td className="whitespace-nowrap py-1 pr-3">
-                {m.name} <span className="text-muted">{m.time}</span>
+                {tr(m.name)} <span className="text-muted">{m.time}</span>
               </td>
               {[...patient.history[m.id], today[m.id] ?? 'due'].map((st, i) => {
                 const s = kindOf(st, m)
                 return (
                 <td key={i} className="py-1 text-center">
                   <span
-                    title={`${DAYS[i]}: ${cell[s].name}`}
-                    aria-label={`${DAYS[i]}: ${cell[s].name}`}
+                    title={`${tr(DAYS[i])}: ${tr(cell[s].name)}`}
+                    aria-label={`${tr(DAYS[i])}: ${tr(cell[s].name)}`}
                     className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-bold ${cell[s].cls}`}
                   >
                     {cell[s].sym}
@@ -57,7 +59,7 @@ export function AdherenceGrid({ patient, today }: { patient: Patient; today: Rec
         {(Object.keys(cell) as Kind[]).filter((k) => k !== 'pen' || patient.meds.some((m) => m.injection)).map((k) => (
           <span key={k} className="inline-flex items-center gap-1.5">
             <i className={`inline-block h-3 w-3 rounded ${cell[k].cls}`} />
-            {cell[k].name[0].toUpperCase() + cell[k].name.slice(1)}
+            {((n) => n[0].toUpperCase() + n.slice(1))(tr(cell[k].name))}
           </span>
         ))}
       </div>

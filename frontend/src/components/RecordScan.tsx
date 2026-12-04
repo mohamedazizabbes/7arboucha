@@ -8,6 +8,7 @@ import type { Backend, OcrHealth } from '../lib/ocr'
 import { logIncident } from '../lib/supervisor'
 import { zip } from '../lib/zip'
 import { Card, Sim } from './ui'
+import { useTr } from '../dash-i18n'
 
 const BOX: Record<FieldState, { stroke: string; fill: string }> = {
   pending: { stroke: 'var(--color-warn)', fill: 'rgba(154,100,16,0.10)' },
@@ -90,6 +91,7 @@ function Photo({ scan }: { scan: ScanInfo }) {
 /** The confirmed record as a graph: the patient in the middle, one node per fact. */
 function Graph() {
   const st = useStore()
+  const tr = useTr()
   const g = buildGraph(st.record)
   const [picked, setPicked] = useState<string | null>(null)
   const cx = 360
@@ -146,7 +148,7 @@ function Graph() {
           : `${others.length} facts linked to ${PATIENT_NODE}. Select one to see where it was read.`}
       </p>
       <button onClick={download} className="mt-2 rounded-xl border-2 border-forest px-4 py-2 text-sm font-semibold text-forest">
-        Download as Obsidian vault
+        {tr('Download as Obsidian vault')}
       </button>
     </div>
   )
@@ -157,6 +159,7 @@ const WHERE: Record<Backend, string> = { ollama: 'on this computer', openrouter:
 /** Before a scan: photograph the fiche, choose where it is read, or use the sample. */
 function StartScan() {
   const st = useStore()
+  const tr = useTr()
   const [health, setHealth] = useState<OcrHealth | null | undefined>(undefined)
   const [backend, setBackend] = useState<Backend>('ollama')
   const [busy, setBusy] = useState(false)
@@ -197,8 +200,8 @@ function StartScan() {
       <label className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-sm ${backend === b ? 'border-forest bg-mint/40' : 'border-line'} ${info?.ok ? '' : 'opacity-60'}`}>
         <input type="radio" name="ocr-backend" checked={backend === b} disabled={!info?.ok} onChange={() => setBackend(b)} className="mt-1" />
         <span>
-          <span className="block font-semibold">{label}</span>
-          <span className="block text-muted">{info ? `${info.model}, ${info.note}` : health === null ? 'OCR service not running' : 'Checking…'}</span>
+          <span className="block font-semibold">{tr(label)}</span>
+          <span className="block text-muted">{info ? `${info.model}, ${info.note}` : tr(health === null ? 'OCR service not running' : 'Checking…')}</span>
         </span>
       </label>
     )
@@ -207,8 +210,8 @@ function StartScan() {
   const ready = Boolean(health?.backends[backend]?.ok) && !busy
   return (
     <Card>
-      <h3 className="font-semibold">Paper record</h3>
-      <p className="mt-2 text-sm text-muted">Not scanned. The app cannot answer her questions about her treatment until you scan and check it.</p>
+      <h3 className="font-semibold">{tr('Paper record')}</h3>
+      <p className="mt-2 text-sm text-muted">{tr('Not scanned. The app cannot answer her questions about her treatment until you scan and check it.')}</p>
       <fieldset className="mt-3 grid gap-2 sm:grid-cols-2" disabled={busy}>
         <legend className="sr-only">Where the photo is read</legend>
         {option('ollama', 'This computer')}
@@ -219,7 +222,7 @@ function StartScan() {
           className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold focus-within:outline-2 focus-within:outline-forest ${ready ? 'cursor-pointer bg-forest text-white' : 'bg-line text-muted'}`}
         >
           <Camera size={18} aria-hidden />
-          {busy ? `Reading ${WHERE[backend]}, ${secs} s` : 'Photograph the fiche'}
+          {busy ? tr('Reading {where}, {s} s', { where: tr(WHERE[backend]), s: secs }) : tr('Photograph the fiche')}
           <input
             type="file"
             accept="image/jpeg,image/png"
@@ -233,12 +236,12 @@ function StartScan() {
           />
         </label>
         <button onClick={st.scanRecord} disabled={busy} className="rounded-xl border-2 border-forest px-4 py-2 text-sm font-semibold text-forest disabled:opacity-50">
-          Use the sample scan
+          {tr('Use the sample scan')}
         </button>
       </div>
       <p aria-live="polite" className="mt-2 text-sm">
-        {error && <span className="text-alert">{error} You can use the sample scan instead.</span>}
-        {!error && health === null && <span className="text-muted">Start the OCR with: python ocr/server.py</span>}
+        {error && <span className="text-alert">{tr('{e} You can use the sample scan instead.', { e: error })}</span>}
+        {!error && health === null && <span className="text-muted">{tr('Start the OCR with: python ocr/server.py')}</span>}
       </p>
     </Card>
   )
@@ -253,6 +256,7 @@ function confText(f: (typeof FICHE)[number], s: FieldRead, real: boolean) {
 /** Doctor side: scan the paper record, check what the OCR read, then add it to the record graph. */
 export function RecordScan() {
   const st = useStore()
+  const tr = useTr()
   const r = st.record
   const pending = FICHE.filter((f) => r.fields[f.id]?.state === 'pending').length
 
@@ -261,10 +265,10 @@ export function RecordScan() {
   return (
     <Card>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-semibold">Paper record</h3>
+        <h3 className="font-semibold">{tr('Paper record')}</h3>
         {r.scan ? (
           <span className="text-sm text-muted">
-            Read by {r.scan.model} {WHERE[r.scan.backend]} in {Math.round(r.scan.ms / 1000)} s
+            {tr('Read by {m} {where} in {s} s', { m: r.scan.model, where: tr(WHERE[r.scan.backend]), s: Math.round(r.scan.ms / 1000) })}
           </span>
         ) : (
           <Sim />
@@ -274,7 +278,7 @@ export function RecordScan() {
         {r.scan ? <Photo scan={r.scan} /> : <Fiche />}
         <div>
           <p className="mb-2 text-sm text-muted">
-            Check every field under {Math.round(NEEDS_CHECK * 100)}%{r.scan ? ', every medicine and every Arabic field' : ''}. Correct the text if it is wrong.
+            {tr('Check every field under {p}%', { p: Math.round(NEEDS_CHECK * 100) })}{r.scan ? tr(', every medicine and every Arabic field') : ''}{tr('. Correct the text if it is wrong.')}
           </p>
           <ul className="flex flex-col">
             {FICHE.map((f) => {
@@ -304,14 +308,14 @@ export function RecordScan() {
                       onClick={() => st.setField(f.id, 'ok')}
                       className={`rounded-lg px-2.5 text-sm font-semibold disabled:opacity-40 ${s.state === 'ok' ? 'bg-ok-soft text-ok' : 'border border-forest text-forest'}`}
                     >
-                      Correct
+                      {tr('Correct')}
                     </button>
                     <button
                       aria-pressed={s.state === 'wrong'}
                       onClick={() => st.setField(f.id, 'wrong')}
                       className={`rounded-lg px-2.5 text-sm font-semibold ${s.state === 'wrong' ? 'bg-alert-soft text-alert' : 'border border-line text-muted'}`}
                     >
-                      Leave out
+                      {tr('Leave out')}
                     </button>
                   </div>
                   {notes.length > 0 && s.state === 'pending' && <p className="mt-1 text-xs text-warn">{notes.join(' ')}</p>}
@@ -321,17 +325,17 @@ export function RecordScan() {
           </ul>
           {r.status === 'review' && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-sm text-muted">{pending ? `${pending} fields to check` : 'All fields checked'}</span>
+              <span className="text-sm text-muted">{pending ? tr('{n} fields to check', { n: pending }) : tr('All fields checked')}</span>
               <div className="flex gap-2">
                 <button onClick={st.resetRecord} className="rounded-xl border border-line px-4 py-2.5 text-sm font-semibold text-muted">
-                  Scan again
+                  {tr('Scan again')}
                 </button>
                 <button
                   disabled={pending > 0}
                   onClick={st.confirmRecord}
                   className="rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-white disabled:bg-line disabled:text-muted"
                 >
-                  Add to her record
+                  {tr('Add to her record')}
                 </button>
               </div>
             </div>
@@ -340,7 +344,7 @@ export function RecordScan() {
       </div>
       {r.status === 'confirmed' && (
         <div className="mt-5 border-t border-line pt-4">
-          <h3 className="font-semibold">Record graph</h3>
+          <h3 className="font-semibold">{tr('Record graph')}</h3>
           <p className="mb-2 text-sm text-muted">Checked {r.confirmedOn}. Her questions in the app are answered only from these facts.</p>
           <Graph />
         </div>

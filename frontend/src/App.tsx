@@ -6,7 +6,7 @@ import { Mascot } from './components/Mascot'
 import { PatientApp } from './views/PatientApp'
 import { FamilyApp } from './views/FamilyApp'
 import { DoctorDashboard } from './views/DoctorDashboard'
-import { EnglishOnly, LangProvider, LangSwitch, useLang } from './i18n'
+import { LangProvider, LangSwitch, useLang } from './i18n'
 
 export default function App() {
   return (
@@ -17,7 +17,7 @@ export default function App() {
 }
 
 function Shell() {
-  const { t } = useLang()
+  const { t, dir } = useLang()
   const [showWelcome, setShowWelcome] = useState(true)
   const [role, setRole] = useState<Role>('patient')
 
@@ -55,18 +55,18 @@ function Shell() {
               </button>
             ))}
           </nav>
-          {role === 'patient' && <LangSwitch />}
+          <LangSwitch />
           </div>
           {role === 'patient' && <PatientApp />}
           {role === 'family' && (
-            <EnglishOnly>
+            <div dir={dir}>
               <FamilyApp />
-            </EnglishOnly>
+            </div>
           )}
           {role === 'doctor' && (
-            <EnglishOnly>
+            <div dir={dir}>
               <DoctorDashboard />
-            </EnglishOnly>
+            </div>
           )}
         </div>
       )}
