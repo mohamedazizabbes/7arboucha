@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { APPOINTMENTS, MEAL_DEMO, PATIENTS, PORTION, WEEK, ZONES } from '../data/mock'
 import type { DoseStatus, Patient, Portion, Review, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
@@ -10,6 +10,7 @@ import { GlucoseChart } from '../components/GlucoseChart'
 import { Avatar, Card, Pill, Sim } from '../components/ui'
 import type { Reading } from '../state/store'
 import type { Risk } from '../rules/glucose'
+import type { Prediction } from '../rules/predict'
 import { moodInsight } from '../rules/mood'
 import { RecordScan } from '../components/RecordScan'
 import { RiskForecast } from '../components/RiskForecast'
@@ -19,6 +20,13 @@ import { AiChecks } from '../components/AiChecks'
 const Body3D = lazy(() => import('../components/Body3D'))
 
 const reviewTone: Record<Review, 'alert' | 'warn' | 'ok'> = { review: 'alert', watch: 'warn', stable: 'ok' }
+const alertCls = { high: 'bg-alert-soft', mid: 'bg-warn-soft', info: 'bg-page' }
+
+/** A clinic or video appointment today is the next visit; a phone call is not. */
+function nextVisit(p: Patient) {
+  const a = APPOINTMENTS.find((x) => x.patientId === p.id && x.kind !== 'Phone call')
+  return a ? `Today, ${a.time}` : p.nextVisit
+}
 
 function todayFor(p: Patient, storeToday: Record<string, DoseStatus>) {
   return p.id === 'fatma' ? storeToday : Object.fromEntries(p.meds.map((m) => [m.id, 'due' as DoseStatus]))
@@ -39,6 +47,7 @@ function summary(
   risks: Risk[],
   checks: { done: number; planned: number } | null,
   mood: string | null = null,
+  predictions: Prediction[] = [],
 ) {
   const items: { text: string; src: string }[] = []
   const trend = cgmTrend(p)
@@ -57,6 +66,12 @@ function summary(
       text: `Sugar checks today: ${checks.done} of ${checks.planned} done${reading ? `, latest ${reading.value} mg/dL at ${reading.time}` : ''}.`,
       src: 'Glucose log, check plan',
     })
+  for (const m of predictions)
+    if (m.modelTier !== 'green')
+      items.push({
+        text: `${m.target === 'hypoTonight' ? 'Risk of a low tonight' : 'Risk of a high in the next 12 hours'}: ${Math.round(m.p * 100)}%. ${m.drivers.map((d, i) => (i ? d.text[0].toLowerCase() + d.text.slice(1) : d.text)).join(', ')}.`,
+        src: m.trained ? 'Risk model' : 'Risk model, weights not trained yet',
+      })
   if (mood) items.push({ text: mood, src: 'Daily check-in, mood rule' })
   const high = p.glucose.evening.filter((v) => v > p.target.high).length
   if (high)
@@ -117,6 +132,13 @@ export function DoctorDashboard() {
   const sites = p.id === 'fatma' ? st.sites : p.sites
   const hasInjections = Object.values(sites).some((v) => v > 0)
 
+  // Live alerts belong to Fatma, the only patient with a live app in the demo.
+  const alerts = st.alerts.filter((a) => a.level !== 'info')
+  const topAlert = alerts.find((a) => a.level === 'high') ?? alerts[0]
+  const status = (x: Patient) =>
+    x.id === 'fatma' && topAlert
+      ? { tone: topAlert.level === 'high' ? ('alert' as const) : ('warn' as const), text: topAlert.title }
+      : { tone: reviewTone[x.review], text: x.reviewReason }
   const rows = PATIENTS.filter((x) => x.name.toLowerCase().includes(query.toLowerCase()))
   const needReview = PATIENTS.filter((x) => x.review === 'review').length
   const avgAdherence = Math.round(
@@ -132,8 +154,8 @@ export function DoctorDashboard() {
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-muted">Wednesday 9 December</p>
-            <h1 className="text-3xl font-semibold tracking-tight">Good morning, Dr. Trabelsi</h1>
+            <p className="text-muted">Wednesday 9 December, 21:30</p>
+            <h1 className="text-3xl font-semibold tracking-tight">Good evening, Dr. Trabelsi</h1>
           </div>
           <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm">
             <Search size={16} className="text-muted" aria-hidden />
@@ -164,6 +186,30 @@ export function DoctorDashboard() {
             <div className="text-sm text-muted">last 7 days</div>
           </Card>
         </div>
+
+        <Card>
+          <h2 className="text-lg font-semibold">Alerts</h2>
+          {alerts.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">No alerts tonight.</p>
+          ) : (
+            <ul className="mt-3 flex flex-col gap-2">
+              {alerts.map((a) => (
+                <li key={a.id} className={`rounded-2xl p-3 ${alertCls[a.level]}`}>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <strong className="text-sm">Fatma Ben Salah: {a.title}</strong>
+                    <time className="text-xs text-muted">{a.time}</time>
+                  </div>
+                  <p className="mt-0.5 text-sm text-muted">{a.text}</p>
+                  {selectedId !== 'fatma' && (
+                    <button onClick={() => setSelectedId('fatma')} className="mt-2 text-sm font-semibold text-forest underline">
+                      Open her file
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
 
         <Card pad="p-0">
           <div className="flex items-center justify-between px-5 pt-5">
@@ -200,9 +246,9 @@ export function DoctorDashboard() {
                         </button>
                       </td>
                       <td className="px-3 py-3">
-                        <Pill tone={reviewTone[x.review]}>{x.reviewReason}</Pill>
+                        <Pill tone={status(x).tone}>{status(x).text}</Pill>
                       </td>
-                      <td className="px-3 py-3">{x.nextVisit}</td>
+                      <td className="px-3 py-3">{nextVisit(x)}</td>
                       <td className="px-3 py-3">{adherence(x, todayFor(x, st.today))}%</td>
                       <td className={`px-5 py-3 text-right font-semibold ${last > x.target.high ? 'text-alert' : ''}`}>
                         {last} mg/dL
@@ -235,7 +281,7 @@ export function DoctorDashboard() {
                 </p>
               )}
             </div>
-            <Pill tone={reviewTone[p.review]}>{p.reviewReason}</Pill>
+            <Pill tone={status(p).tone}>{status(p).text}</Pill>
           </div>
 
           <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
@@ -246,7 +292,7 @@ export function DoctorDashboard() {
             <Card>
               <h3 className="mb-3 font-semibold">Pre-visit summary</h3>
               <ol className="flex list-decimal flex-col gap-2.5 pl-5 text-sm leading-relaxed">
-                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null, p.id === 'fatma' ? moodInsight(st.moods) : null).map((s) => (
+                {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.meal : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null, p.id === 'fatma' ? moodInsight(st.moods) : null, p.id === 'fatma' ? st.predictions : []).map((s) => (
                   <li key={s.text}>
                     {s.text} <span className="text-xs text-teal">{s.src}</span>
                   </li>
@@ -337,8 +383,8 @@ export function DoctorDashboard() {
                 <Card>
                   <h3 className="mb-2 font-semibold">Her questions</h3>
                   <ul className="flex flex-col gap-2 text-sm">
-                    {st.questions.map((q) => (
-                      <li key={q}>{q}</li>
+                    {st.questions.map((q, i) => (
+                      <li key={i}>{q}</li>
                     ))}
                   </ul>
                 </Card>
@@ -350,15 +396,7 @@ export function DoctorDashboard() {
 
       <aside className="h-fit rounded-3xl bg-gradient-to-b from-forest to-teal p-5 text-white lg:sticky lg:top-5">
         <h2 className="text-lg font-semibold">Appointments</h2>
-        <div className="mt-4 flex items-center justify-between">
-          <button aria-label="Previous week" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
-            <ChevronLeft size={16} aria-hidden />
-          </button>
-          <span className="font-medium">December 2026</span>
-          <button aria-label="Next week" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
-            <ChevronRight size={16} aria-hidden />
-          </button>
-        </div>
+        <p className="mt-1 text-sm text-white/75">December 2026</p>
         <div className="mt-4 grid grid-cols-6 gap-1.5">
           {WEEK.map((d) => {
             const on = d.date === 9
