@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { PATIENTS, ROTATION, ZONES } from '../data/mock'
 import type { DoseStatus, Portion, ZoneId } from '../data/mock'
@@ -104,6 +104,8 @@ interface State {
 }
 
 interface Store extends State {
+  /** time of the last change, here or from another tab (HH:MM:SS); null before any */
+  live: string | null
   takeMorning: (how: 'ok' | 'family') => void
   skipMorning: () => void
   toggleCap: () => void
@@ -170,6 +172,50 @@ const PRESCRIBED = Number.parseInt(insulin?.dose ?? '0', 10)
 
 const StoreContext = createContext<Store | null>(null)
 
+type LiveMsg = { from: string; type: 'hello' } | { from: string; type: 'state'; rev: number; s: State }
+
+/** Keeps the store the same in every tab of this browser, through a BroadcastChannel. */
+function useLiveSync(s: State, setS: (s: State) => void): string | null {
+  const me = useRef(Math.random().toString(36).slice(2))
+  const first = useRef(s)
+  const fromRemote = useRef<State | null>(null)
+  const rev = useRef(0)
+  const latest = useRef(s)
+  const chan = useRef<BroadcastChannel | null>(null)
+  const [at, setAt] = useState<string | null>(null)
+  const stamp = () => setAt(new Date().toTimeString().slice(0, 8))
+
+  useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return
+    const ch = new BroadcastChannel('harboucha-live')
+    chan.current = ch
+    ch.onmessage = (e: MessageEvent<LiveMsg>) => {
+      const m = e.data
+      if (m.from === me.current) return
+      if (m.type === 'hello') {
+        if (rev.current) ch.postMessage({ from: me.current, type: 'state', rev: rev.current, s: latest.current } satisfies LiveMsg)
+      } else if (m.rev > rev.current) {
+        rev.current = m.rev
+        fromRemote.current = m.s
+        setS(m.s)
+        stamp()
+      }
+    }
+    ch.postMessage({ from: me.current, type: 'hello' } satisfies LiveMsg)
+    return () => ch.close()
+  }, [setS])
+
+  useEffect(() => {
+    latest.current = s
+    if (s === first.current || s === fromRemote.current) return
+    rev.current = Date.now()
+    chan.current?.postMessage({ from: me.current, type: 'state', rev: rev.current, s } satisfies LiveMsg)
+    stamp()
+  }, [s])
+
+  return at
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<State>({
     today: Object.fromEntries(fatma.meds.map((m) => [m.id, 'due' as DoseStatus])),
@@ -211,6 +257,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     voiceNote: null,
     consent: loadConsent(),
   })
+
+  // Live between tabs of this browser (patient phone view in one window, doctor in another):
+  // every change is sent to the other tabs, newest wins. No server: nothing leaves this computer.
+  const live = useLiveSync(s, setS)
 
   const setMorning = (how: DoseStatus) =>
     setS((p) => ({
@@ -319,6 +369,7 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
 
   const store: Store = {
     ...s,
+    live,
     alerts: [...mentalAlerts, ...riskAlerts, ...modelAlerts, ...s.alerts],
     reading,
     suggestedZone,

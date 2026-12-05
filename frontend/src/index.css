@@ -67,6 +67,66 @@ body {
   animation: mascot-blink 4s infinite;
 }
 
+/* Live dashboard: new items pop in, the live dot blinks and pings on each update. */
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.015);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes flash {
+  from {
+    box-shadow: 0 0 0 3px var(--color-teal);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+@keyframes live-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes live-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+.pop-in {
+  animation: pop-in 0.45s ease-out both;
+}
+.flash {
+  animation: flash 1.4s ease-out;
+}
+/* Both at once: one animation property, two animations. */
+.pop-in.flash {
+  animation:
+    pop-in 0.45s ease-out both,
+    flash 1.4s ease-out;
+}
+.live-blink {
+  animation: live-blink 1.6s ease-in-out infinite;
+}
+.live-ping {
+  animation: live-ping 1s ease-out 1 forwards;
+}
+
 :focus-visible {
   outline: 3px solid var(--color-teal);
   outline-offset: 2px;

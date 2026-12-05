@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import { APPOINTMENT_DAY, APPOINTMENTS, PATIENTS, TODAY, WEEK, ZONES } from '../data/mock'
 import type { DoseStatus, Patient, Review, ZoneId } from '../data/mock'
@@ -120,6 +120,64 @@ function summary(
   return items
 }
 
+/** Keys that appeared after the first render stay "new" for 8 seconds. */
+function useNew(keys: string[]): Set<string> {
+  const known = useRef<Set<string> | null>(null)
+  const [fresh, setFresh] = useState<Set<string>>(() => new Set())
+  const joined = keys.join('|')
+  useEffect(() => {
+    const list = joined ? joined.split('|') : []
+    if (!known.current) {
+      known.current = new Set(list)
+      return
+    }
+    const added = list.filter((k) => !known.current!.has(k))
+    added.forEach((k) => known.current!.add(k))
+    if (!added.length) return
+    setFresh((f) => new Set([...f, ...added]))
+    window.setTimeout(() => setFresh((f) => new Set([...f].filter((k) => !added.includes(k)))), 8000)
+  }, [joined])
+  return fresh
+}
+
+/** True for a moment after the value changes (not on the first render). */
+function useFlash(value: unknown): boolean {
+  const prev = useRef(value)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    if (Object.is(prev.current, value)) return
+    prev.current = value
+    setOn(true)
+    const t = window.setTimeout(() => setOn(false), 1400)
+    return () => window.clearTimeout(t)
+  }, [value])
+  return on
+}
+
+/** A number on the dashboard that flashes when it changes. */
+function LiveCard({ label, value, note }: { label: string; value: string | number; note: string }) {
+  const flash = useFlash(value)
+  return (
+    <Card pad="p-3 sm:p-5" className={flash ? 'flash' : ''}>
+      <div className="text-xs text-muted sm:text-sm">{label}</div>
+      <div key={String(value)} className={`${flash ? 'pop-in' : ''} mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl`}>
+        {value}
+      </div>
+      <div className="text-xs text-muted sm:text-sm">{note}</div>
+    </Card>
+  )
+}
+
+/** Status pill that pops only when the status changes. */
+function StatusPill({ tone, text }: { tone: Parameters<typeof Pill>[0]['tone']; text: string }) {
+  const changed = useFlash(text)
+  return (
+    <span className={`inline-block rounded-full ${changed ? 'pop-in flash' : ''}`}>
+      <Pill tone={tone}>{text}</Pill>
+    </span>
+  )
+}
+
 export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; doctorName?: string } = {}) {
   const st = useStore()
   const tr = useTr()
@@ -145,6 +203,9 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
   const avgAdherence = Math.round(
     mine.reduce((a, x) => a + adherence(x, todayFor(x, st.today)), 0) / mine.length,
   )
+  const fresh = useNew(alerts.map((a) => `${a.id}@${a.time}`))
+  const liveSugar = st.shared ? st.reading.value : null
+  const sugarFlash = useFlash(liveSugar)
   const highReadings = mine.reduce(
     (a, x) => a + x.glucose.evening.slice(-7).filter((v) => v > x.target.high).length,
     0,
@@ -155,7 +216,16 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-muted">{tr('Wednesday 9 December, 21:30')}</p>
+            <p className="flex flex-wrap items-center gap-3 text-muted">
+              {tr('Wednesday 9 December, 21:30')}
+              <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm text-ink">
+                <span className="relative flex h-2.5 w-2.5">
+                  {st.live && <span key={st.live} className="live-ping absolute inline-flex h-full w-full rounded-full bg-ok" />}
+                  <span className="live-blink relative inline-flex h-2.5 w-2.5 rounded-full bg-ok" />
+                </span>
+                {st.live ? tr('Live, updated {t}', { t: st.live }) : tr('Live')}
+              </span>
+            </p>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tr('Good evening, {name}', { name: doctorName ?? 'Dr. Trabelsi' })}</h1>
           </div>
           <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm">
@@ -171,21 +241,9 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
         </div>
 
         <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          <Card pad="p-3 sm:p-5">
-            <div className="text-xs text-muted sm:text-sm">{tr('Need review')}</div>
-            <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{needReview}</div>
-            <div className="text-xs text-muted sm:text-sm">{tr('of {n} patients', { n: mine.length })}</div>
-          </Card>
-          <Card pad="p-3 sm:p-5">
-            <div className="text-xs text-muted sm:text-sm">{tr('Doses reported')}</div>
-            <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{avgAdherence}%</div>
-            <div className="text-xs text-muted sm:text-sm">{tr('average, last 7 days')}</div>
-          </Card>
-          <Card pad="p-3 sm:p-5">
-            <div className="text-xs text-muted sm:text-sm">{tr('Evening readings above target')}</div>
-            <div className="mt-2 text-2xl font-semibold sm:mt-3 sm:text-4xl">{highReadings}</div>
-            <div className="text-xs text-muted sm:text-sm">{tr('last 7 days')}</div>
-          </Card>
+          <LiveCard label={tr('Need review')} value={needReview} note={tr('of {n} patients', { n: mine.length })} />
+          <LiveCard label={tr('Doses reported')} value={`${avgAdherence}%`} note={tr('average, last 7 days')} />
+          <LiveCard label={tr('Evening readings above target')} value={highReadings} note={tr('last 7 days')} />
         </div>
 
         <Card>
@@ -195,9 +253,17 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
           ) : (
             <ul className="mt-3 flex flex-col gap-2">
               {alerts.map((a) => (
-                <li key={a.id} className={`rounded-2xl p-3 ${alertCls[a.level]}`}>
+                <li
+                  key={`${a.id}@${a.time}`}
+                  className={`rounded-2xl p-3 ${alertCls[a.level]} ${fresh.has(`${a.id}@${a.time}`) ? 'pop-in flash' : ''}`}
+                >
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <strong className="text-sm">Fatma Ben Salah: {tr(a.title)}</strong>
+                    <strong className="text-sm">
+                      {fresh.has(`${a.id}@${a.time}`) && (
+                        <span className="me-2 rounded-full bg-forest px-2 py-0.5 text-xs font-semibold text-white">{tr('New')}</span>
+                      )}
+                      Fatma Ben Salah: {tr(a.title)}
+                    </strong>
                     <time className="text-xs text-muted">{tr(a.time)}</time>
                   </div>
                   <p className="mt-0.5 text-sm text-muted">{tr(a.text)}</p>
@@ -243,7 +309,8 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
               <tbody>
                 {rows.map((x) => {
                   const sel = x.id === selectedId
-                  const last = x.glucose.evening[x.glucose.evening.length - 1]
+                  const isLive = x.id === 'fatma' && liveSugar !== null
+                  const last = isLive ? liveSugar : x.glucose.evening[x.glucose.evening.length - 1]
                   return (
                     <tr key={x.id} className={`border-t border-line ${sel ? 'bg-mint/50' : ''}`}>
                       <td className="px-5 py-3">
@@ -260,12 +327,14 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
                         </button>
                       </td>
                       <td className="px-3 py-3">
-                        <Pill tone={status(x).tone}>{status(x).text}</Pill>
+                        <StatusPill {...status(x)} />
                       </td>
                       <td className="px-3 py-3">{nextVisit(x, tr)}</td>
                       <td className="px-3 py-3">{adherence(x, todayFor(x, st.today))}%</td>
-                      <td className={`px-5 py-3 text-end font-semibold ${last > x.target.high ? 'text-alert' : ''}`}>
-                        {last} mg/dL
+                      <td className={`px-5 py-3 text-end font-semibold ${last > x.target.high || (isLive && st.isLow) ? 'text-alert' : ''}`}>
+                        <span key={last} className={`inline-block rounded-lg px-1 ${isLive && sugarFlash ? 'pop-in flash' : ''}`}>
+                          {last} mg/dL
+                        </span>
                       </td>
                     </tr>
                   )
@@ -408,7 +477,7 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
         </section>
       </div>
 
-      <aside className="h-fit rounded-3xl bg-gradient-to-b from-forest to-teal p-5 text-white lg:sticky lg:top-5">
+      <aside className="h-fit rounded-3xl bg-forest p-5 text-white lg:sticky lg:top-5">
         <h2 className="text-lg font-semibold">{tr('Appointments')}</h2>
         <p className="mt-1 text-sm text-white/75">{tr('December 2026')}</p>
         <div className="mt-4 grid grid-cols-6 gap-1.5">
