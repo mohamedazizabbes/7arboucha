@@ -3,7 +3,7 @@
  * It caches only the app's own code, icons and fonts. Never patient data, and never the speech
  * (/asr) or record OCR (/ocr) requests: those always go to the network.
  */
-const CACHE = 'harboucha-v1'
+const CACHE = 'harboucha-v2'
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png']
 const FONTS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com']
 
@@ -30,7 +30,7 @@ async function cacheFirst(req) {
 
 async function networkFirst(req) {
   try {
-    const res = await fetch(req)
+    const res = await fetch(req, { cache: 'no-store' })
     if (res.ok) (await caches.open(CACHE)).put('/', res.clone())
     return res
   } catch {
