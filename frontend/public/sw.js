@@ -50,3 +50,11 @@ self.addEventListener('fetch', (e) => {
   if ((own && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/'))) || FONTS.includes(url.origin))
     return e.respondWith(cacheFirst(req))
 })
+
+// A tap on a reminder opens the app, or brings it to the front.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((all) => (all[0] ? all[0].focus() : self.clients.openWindow('/'))),
+  )
+})

@@ -15,7 +15,9 @@ const levelCls = {
 export function FamilyApp() {
   const st = useStore()
   const tr = useTr()
-  const open = st.alerts.filter((a) => a.level !== 'info').length
+  // Mental health alerts stay between the patient and the doctor.
+  const alerts = st.alerts.filter((a) => !a.doctorOnly)
+  const open = alerts.filter((a) => a.level !== 'info').length
   const taken = Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length
   const total = Object.keys(st.today).length
   const [card, setCard] = useState(false)
@@ -105,8 +107,8 @@ export function FamilyApp() {
         </button>
 
         <h2 className="mt-2 px-1 text-xl font-bold">{tr('Alerts')}</h2>
-        {st.alerts.length === 0 && <Card className="text-center text-muted">{tr('No alerts.')}</Card>}
-        {st.alerts.map((a) => (
+        {alerts.length === 0 && <Card className="text-center text-muted">{tr('No alerts.')}</Card>}
+        {alerts.map((a) => (
           <div key={a.id} className={`rounded-3xl p-4 ${levelCls[a.level]}`}>
             <div className="flex items-start justify-between gap-3">
               <strong className="text-[17px]">{tr(a.title)}</strong>

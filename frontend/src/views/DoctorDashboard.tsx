@@ -12,6 +12,7 @@ import type { Reading } from '../state/store'
 import type { Risk } from '../rules/glucose'
 import type { Prediction } from '../rules/predict'
 import { moodInsight } from '../rules/mood'
+import { phq2Positive, REVIEWED as MENTAL_REVIEWED } from '../rules/mental'
 import { REVIEWED } from '../rules/lifestyle'
 import { RecordScan } from '../components/RecordScan'
 import { RiskForecast } from '../components/RiskForecast'
@@ -219,6 +220,7 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
             </ul>
           )}
           {mine.some((x) => x.id === 'fatma') && <LifestyleToday />}
+          {mine.some((x) => x.id === 'fatma') && <MentalToday />}
         </Card>
 
         <Card pad="p-0">
@@ -481,6 +483,37 @@ function LifestyleToday() {
         <p className="mt-1 text-sm text-muted">{tr('No answers yet today.')}</p>
       )}
       {!REVIEWED && <p className="mt-2 text-xs text-muted">{tr('Lifestyle rules waiting for medical review')}</p>}
+    </div>
+  )
+}
+
+/** PHQ-2 and the voice note, for the doctor only. A flag asks you to look; it is not a diagnosis. */
+function MentalToday() {
+  const st = useStore()
+  const tr = useTr()
+  const n = st.voiceNote
+  const score = st.phq ? st.phq[0] + st.phq[1] : null
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <h3 className="text-sm font-semibold">Fatma Ben Salah: {tr('Mental health')}</h3>
+      <p className="mt-1 text-sm">
+        {score === null
+          ? tr('PHQ-2 not asked yet.')
+          : tr('PHQ-2: {n} of 6 ({r})', { n: String(score), r: tr(phq2Positive(...st.phq!) ? 'positive, follow up' : 'negative') })}
+      </p>
+      {n && (
+        <div className={`mt-2 rounded-xl p-3 text-sm ${n.flag === 'urgent' ? 'bg-alert-soft' : n.flag === 'distress' ? 'bg-warn-soft' : 'bg-mint'}`}>
+          <p>
+            <strong>{tr('Voice note at {t}', { t: n.at })}:</strong> “{n.text}”
+          </p>
+          {n.flag !== 'none' && (
+            <p className="mt-1 text-muted">
+              {tr(n.flag === 'urgent' ? 'Urgent words' : 'Signs of distress')}: {n.matched.join(', ')}
+            </p>
+          )}
+        </div>
+      )}
+      {!MENTAL_REVIEWED && <p className="mt-2 text-xs text-muted">{tr('Word lists waiting for medical review')}</p>}
     </div>
   )
 }

@@ -1,12 +1,13 @@
 import { patientName } from '../roles'
 const initialsOf = (n: string) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Home, Mic, Syringe } from 'lucide-react'
 import { PATIENTS } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { validReading } from '../lib/supervisor'
 import { cleanNumber, toMgdl, type SugarUnit } from '../lib/units'
+import { allowNotifications, schedule, testReminder, type Reminder } from '../lib/reminders'
 import { BodyMap } from '../components/BodyMap'
 import { MoodCheckIn } from '../components/MoodCheckIn'
 import { AskTab } from '../components/AskTab'
@@ -190,6 +191,8 @@ export function PatientApp() {
 
         <LifestyleCard />
 
+        <Reminders />
+
         <Card className="text-center">
           {waiting.length ? (
             <>
@@ -333,5 +336,52 @@ export function PatientApp() {
         {tab === 'ask' && <AskTab />}
       </div>
     </PhoneFrame>
+  )
+}
+
+/** Phone reminders: medicines, sugar checks still to do, and one evening check-in. */
+function Reminders() {
+  const st = useStore()
+  const { t } = useLang()
+  const [on, setOn] = useState(() => localStorage.getItem('remindersOn') === '1')
+  const [blocked, setBlocked] = useState(false)
+  const list: Reminder[] = [
+    ...fatma.meds.map((m) => ({ id: `med-${m.id}`, time: m.time, title: t('rem.meds'), body: `${m.name} ${m.dose}` })),
+    ...st.plan.filter((c) => !c.done).map((c) => ({ id: `check-${c.id}`, time: c.time, title: t('rem.sugar'), body: t(`check.${c.id}` as Key) })),
+    { id: 'my-day', time: '20:30', title: t('rem.day'), body: t('rem.dayBody') },
+  ]
+  const key = list.map((r) => `${r.id}@${r.time}`).join()
+  useEffect(() => (on ? schedule(list) : undefined), [on, key])
+  const toggle = async () => {
+    if (on) {
+      setOn(false)
+      localStorage.setItem('remindersOn', '0')
+      return
+    }
+    const ok = await allowNotifications()
+    setBlocked(!ok)
+    setOn(ok)
+    localStorage.setItem('remindersOn', ok ? '1' : '0')
+  }
+  return (
+    <Card>
+      <h2 className="text-xl font-bold">{t('rem.title')}</h2>
+      <p className="mt-1 text-[15px] text-muted">{on ? t('rem.onNote') : t('rem.offNote')}</p>
+      {blocked && <p className="mt-2 text-[15px] text-alert">{t('rem.blocked')}</p>}
+      <div className="mt-3 flex gap-2">
+        <button
+          aria-pressed={on}
+          onClick={toggle}
+          className={`flex-1 rounded-2xl py-3 text-lg font-bold ${on ? 'border-2 border-forest text-forest' : 'bg-forest text-white'}`}
+        >
+          {on ? t('rem.off') : t('rem.on')}
+        </button>
+        {on && (
+          <button onClick={() => void testReminder(list[list.length - 1])} className="rounded-2xl border border-line px-4 text-[15px] text-muted">
+            {t('rem.test')}
+          </button>
+        )}
+      </div>
+    </Card>
   )
 }

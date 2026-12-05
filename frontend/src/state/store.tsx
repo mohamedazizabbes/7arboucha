@@ -2,13 +2,14 @@ import { createContext, useContext, useState } from 'react'
 import type { ReactNode } from 'react'
 import { PATIENTS, ROTATION, ZONES } from '../data/mock'
 import type { DoseStatus, Portion, ZoneId } from '../data/mock'
-import { checks, dayRisks, readingRisk } from '../rules/glucose'
+import { checks, dayRisks, isCorticoid, readingRisk } from '../rules/glucose'
 import { EMPTY_LIFESTYLE, lifestyleChecks, lifestyleRisks, type Lifestyle } from '../rules/lifestyle'
 import { features, predict } from '../rules/predict'
 import type { Prediction } from '../rules/predict'
 import { modelProblems } from '../lib/supervisor'
 import type { Check, Risk } from '../rules/glucose'
 import { MOOD_HISTORY } from '../rules/mood'
+import { phq2Positive, voiceFlag, type Flag, type Phq } from '../rules/mental'
 import type { Mood, MoodEntry, Worry } from '../rules/mood'
 import { EMPTY_RECORD, scanned } from '../rules/record'
 import type { FieldState, RecordState, ScanInfo } from '../rules/record'
@@ -23,6 +24,15 @@ export interface Alert {
   actionable?: boolean
   /** shows only "Call her" */
   call?: boolean
+  /** mental health: the doctor sees it, the family does not */
+  doctorOnly?: boolean
+}
+
+export interface VoiceNote {
+  text: string
+  at: string
+  flag: Flag
+  matched: string[]
 }
 
 export interface Reading {
@@ -56,6 +66,10 @@ interface State {
   lifestyle: Lifestyle
   /** alerts the doctor has seen: alert id → time; until then family and patient see "waiting for the doctor" */
   seen: Record<string, string>
+  /** PHQ-2 answers (last two weeks), null until asked */
+  phq: [Phq, Phq] | null
+  /** what she said in her own words, written down by the speech service */
+  voiceNote: VoiceNote | null
 }
 
 interface Store extends State {
@@ -88,6 +102,10 @@ interface Store extends State {
   setLifestyle: (patch: Partial<Lifestyle>) => void
   /** the doctor confirms they saw an alert */
   markSeen: (alertId: string) => void
+  /** the two PHQ-2 answers */
+  setPhq: (a: Phq, b: Phq) => void
+  /** a voice note, already written down; returns its flag */
+  addVoiceNote: (text: string) => Flag
   /** a patient question the record could not answer goes to the doctor */
   addQuestion: (text: string, note: string) => void
   /** latest reading */
@@ -145,6 +163,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     record: EMPTY_RECORD,
     lifestyle: EMPTY_LIFESTYLE,
     seen: {},
+    phq: null,
+    voiceNote: null,
   })
 
   const setMorning = (how: DoseStatus) =>
@@ -170,7 +190,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
   const plan = checks({
     ...day,
-    onSteroid: Boolean(fatma.taper),
+    onSteroid: Boolean(fatma.taper) || fatma.meds.some((m) => isCorticoid(m.name)),
     lastLow: lastTime((v) => v < fatma.target.hypo),
     lastVeryHigh: lastTime((v) => v > veryHigh),
   })
@@ -208,6 +228,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       text: `${p.drivers.map((d) => d.text).join('. ')}.${p.trained ? '' : ' Model not trained yet.'}`,
     }))
 
+  // Mental health: doctor only. A flag asks the doctor to look; it is not a diagnosis.
+  const mentalAlerts: Alert[] = []
+  if (s.voiceNote?.flag === 'urgent')
+    mentalAlerts.push({
+      id: 'mental-urgent',
+      level: 'high',
+      time: `Wed ${s.voiceNote.at}`,
+      title: 'Voice note: words about wanting to die',
+      text: `She said: "${s.voiceNote.text}". Please call her today. She was shown SAMU 190.`,
+      call: true,
+      doctorOnly: true,
+    })
+  else if (s.voiceNote?.flag === 'distress')
+    mentalAlerts.push({
+      id: 'mental-distress',
+      level: 'info',
+      time: `Wed ${s.voiceNote.at}`,
+      title: 'Voice note: signs of distress',
+      text: `She said: "${s.voiceNote.text}".`,
+      doctorOnly: true,
+    })
+  if (s.phq && phq2Positive(...s.phq))
+    mentalAlerts.push({
+      id: 'mental-phq2',
+      level: 'mid',
+      time: 'Wed 21:30',
+      title: `Mood screen positive: PHQ-2 ${s.phq[0] + s.phq[1]} of 6`,
+      text: 'Low mood or loss of interest on most days for two weeks. Follow up with a PHQ-9 or at the visit.',
+      doctorOnly: true,
+    })
+
   const addReading = (value: number, time: string, checkId?: string) =>
     setS((p) => ({
       ...p,
@@ -217,7 +268,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     ...s,
-    alerts: [...riskAlerts, ...modelAlerts, ...s.alerts],
+    alerts: [...mentalAlerts, ...riskAlerts, ...modelAlerts, ...s.alerts],
     reading,
     suggestedZone,
     isLow: reading.value < fatma.target.hypo,
@@ -230,6 +281,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLifestyle: (patch) => setS((p) => ({ ...p, lifestyle: { ...p.lifestyle, ...patch } })),
     markSeen: (alertId) =>
       setS((p) => ({ ...p, seen: { ...p.seen, [alertId]: new Date().toTimeString().slice(0, 5) } })),
+    setPhq: (a, b) => setS((p) => ({ ...p, phq: [a, b] })),
+    addVoiceNote: (text) => {
+      const { flag, matched } = voiceFlag(text)
+      setS((p) => ({ ...p, voiceNote: { text, at: new Date().toTimeString().slice(0, 5), flag, matched } }))
+      return flag
+    },
     enterReading: (value) =>
       addReading(value, nextCheck?.time ?? DEMO_NOW, nextCheck ? `${nextCheck.id}@${nextCheck.time}` : undefined),
     simulateLow: () => addReading(62, '16:10'),

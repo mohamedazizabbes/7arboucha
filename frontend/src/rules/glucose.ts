@@ -162,13 +162,17 @@ export function dayRisks(d: Day): Risk[] {
   return out
 }
 
+/** Corticosteroids taken by mouth or injection raise sugar, mostly in the afternoon and evening. */
+const CORTICOIDS = /predni|methylpred|dexameth|hydrocort|betameth|cortanc|solupred|medrol|celestene|cortisone/i
+export const isCorticoid = (name: string) => CORTICOIDS.test(name)
+
 /** When to check sugar today, from the day's events. Fasting check is always first. */
 export function checks(d: Day & { onSteroid: boolean; lastLow: string | null; lastVeryHigh: string | null }): Check[] {
   const out: Check[] = [{ id: 'fasting', time: '07:30', why: 'Fasting, before breakfast' }]
   if (d.missedMetformin) out.push({ id: 'lunch', time: '12:30', why: 'Morning metformin missed' })
   if (d.lastLow) out.push({ id: 'recheck-low', time: addMin(d.lastLow, 15), why: 'Again after a low' })
   if (d.lastVeryHigh) out.push({ id: 'recheck-high', time: addMin(d.lastVeryHigh, 120), why: 'Again after a very high reading' })
-  if (d.onSteroid) out.push({ id: 'dinner', time: '19:30', why: 'Before dinner. Prednisone raises sugar later in the day' })
+  if (d.onSteroid) out.push({ id: 'dinner', time: '19:30', why: 'Before dinner. Corticosteroids raise sugar later in the day' })
   if (d.meal === 'large') out.push({ id: 'after-dinner', time: '22:05', why: '2 hours after a big dinner' })
   if (d.injected && (d.skippedDinner || d.meal === 'small'))
     out.push({ id: 'bedtime', time: '22:30', why: 'Before bed, after insulin with little or no dinner' })
