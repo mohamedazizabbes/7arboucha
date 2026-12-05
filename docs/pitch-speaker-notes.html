@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harboucha pitch notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Figtree:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, a speaker's crib sheet: what to say and what to answer.
+   IDEA: the deck itself as a strip of 14 slides, coloured by who presents each one.
+   PICTURE: the slide strip at the top, then one card per slide in deck order.
+   COLOUR and TYPE: Harboucha forest green and mint, amber for the teammate; Figtree titles, Atkinson Hyperlegible text.
+   LAYOUT: one column of slide cards; Q and A under each; money answers in a full band at the end. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1712);--ink:light-dark(#17211b,#e6eee9);--mute:light-dark(#55665c,#a3b3aa);--line:light-dark(#dfe7e2,#24332b);--forest:light-dark(#2f5d46,#7cc39c);--mint:light-dark(#e3f1e9,#173126);--amber:light-dark(#b7791f,#f0b45a);--sand:light-dark(#fbf1e0,#2b2215);--card:light-dark(#ffffff,#141f19);--chip:light-dark(#ffffff,#0f1712)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:980px;margin:0 auto}
+h1,h2,h3{font-family:Figtree,system-ui,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:800;color:var(--forest)}
+h2{font-size:26px;font-weight:800;margin-bottom:14px}
+h3{font-size:20px;font-weight:600}
+p{margin:.4em 0}
+.lead{color:var(--mute);max-width:66ch;margin-top:10px}
+.strip{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;margin:26px 0 12px}
+.strip a{display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:3/4;border-radius:8px;padding:6px;text-decoration:none;font:600 13px Figtree,sans-serif;color:var(--chip)}
+.strip a span{font-size:11px;font-weight:600;opacity:.92;line-height:1.15}
+.strip .t{background:var(--amber)}.strip .m{background:var(--forest)}
+.strip a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:18px;color:var(--mute);font-size:14px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.slides{display:grid;gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--card)}
+.card header{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:8px}
+.no{font:800 15px Figtree,sans-serif;color:var(--mute)}
+.who{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.who.t{background:var(--sand);color:var(--amber)}.who.m{background:var(--mint);color:var(--forest)}
+.say{margin:0;padding-left:20px}
+.say li{margin:3px 0}
+details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:700;color:var(--forest);min-height:32px;display:flex;align-items:center}
+summary:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+dl{margin:6px 0 0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0}
+.money{background:var(--mint)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-top:14px}
+.box{background:var(--card);border-radius:12px;padding:16px 18px;border:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.n{text-align:right;white-space:nowrap}
+.small{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.strip{grid-template-columns:repeat(7,minmax(0,1fr))}.strip a span{display:none}}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+.card:target{border-color:var(--forest)}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>Harboucha pitch: who says what</h1>
+  <p class="lead">One card per slide: what to say, then the questions the jury is likely to ask and short answers. Numbers match the deck and the code.</p>
+  <nav class="strip" aria-label="Slides by speaker" id="strip"></nav>
+  <div class="key"><span><i style="background:var(--amber)"></i>Teammate, bio-engineering: 1 to 4, 10 to 14</span><span><i style="background:var(--forest)"></i>You, tech: 5 to 9</span></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap slides" id="slides"></div></section>
+
+<section class="band money" id="money"><div class="wrap">
+  <h2>If they ask about prices and paid services</h2>
+  <p><b>The honest line:</b> "Everything in the prototype is free and open source. The price doesn't pay for an AI licence. It pays for what it costs to run this safely for real patients."</p>
+  <div class="cols">
+    <div class="box">
+      <h3>What the prototype costs today</h3>
+      <table>
+        <tr><th>Part</th><th class="n">Cost</th></tr>
+        <tr><td>Qwen3-VL (reads the fiche)</td><td class="n">free, open</td></tr>
+        <tr><td>LinTO ar-TN (Darija speech)</td><td class="n">free, open</td></tr>
+        <tr><td>Risk model (Shanghai data)</td><td class="n">free, public data</td></tr>
+        <tr><td>Vercel hosting, Cloudflare tunnel</td><td class="n">free tier</td></tr>
+      </table>
+      <p class="small">Don't say we use a paid service: we don't, and a jury can check the repository.</p>
+    </div>
+    <div class="box">
+      <h3>What real use would cost</h3>
+      <ul class="say">
+        <li>Servers in Tunisia with backups and security: health data can't sit on a free foreign tier.</li>
+        <li>SMS to relatives: the operator charges per message.</li>
+        <li>Clinical study and INPDP approval before any real patient.</li>
+        <li>Support in Darija, updates, keeping the models accurate.</li>
+        <li>Later, the pen-cap hardware.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Why each price</h3>
+      <dl>
+        <dt>Famille, 15 TND a month</dt><dd>Pays for SMS, voice and support. The children save worry and trips.</dd>
+        <dt>Cabinet, 79 TND a month</dt><dd>Same model, not a better one. It runs on the clinic's own computer. The doctor pays for time saved: no retyping the fiche, a summary ready before the visit.</dd>
+        <dt>Free for the patient</dt><dd>Every safety alert stays free.</dd>
+      </dl>
+      <p class="small">All prices are proposals to test with families and doctors. Say so.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <p class="small">All patients in the deck and the app are fictional. Not validated for clinical use. Repository: github.com/mohamedazizabbes/7arboucha</p>
+</div></section>
+
+<script>
+{
+const S = [
+  {n:1,w:'t',title:'Harboucha',short:'Title',say:['A care circle for older Tunisians diagnosed with diabetes, on insulin and oral antidiabetics.','One daily screen in her language, a record of what she really did, early warnings for her family and her doctor.','Harboucha means a pill in Darija.'],qa:[['Who is it for?','The patient uses it. Her family and her doctor see what they need.']]},
+  {n:2,w:'t',title:'The problem',short:'Problem',say:['Between visits nobody can show where she injected, which prednisone step she is on, or whether her evening sugar rose.','Reusing one injection spot damages the skin: 49% of insulin users with type 2 (Deng 2018).','A morning steroid raises the evening sugar while the fasting reading looks normal (Clore and Thurber 2009).'],qa:[['Did you talk to patients?','Not yet. The persona is a composite from published evidence. Interviews are our next step.']]},
+  {n:3,w:'t',title:'Fatma, 68',short:'Fatma',say:['Diabetes on insulin, high blood pressure, polymyalgia treated with a prednisone taper.','Speaks Darija, shares a phone with her daughter.','She is fictional, built from the situation in the specification.'],qa:[['Why an older patient?','Several medicines, a taper and limited reading make her the hardest case. If it works for her, it works for simpler cases.']]},
+  {n:4,w:'t',title:'One record, three views',short:'Care circle',say:['Fatma logs a dose with one tap or her voice.','Each event keeps its source: self-reported or confirmed by family.','Nour, her daughter, sees alerts she can act on. Dr. Trabelsi gets a summary where every line names its log.','The pen cap is simulated with a button in this version.'],qa:[['Is the pen cap real?','No. A button does what the cap would do. The plan is an ESP32 with a magnetic sensor; the firmware is not built.'],['Does a reading reach the doctor on another phone?','Not yet: there is no server database. Each browser keeps its own data. It is the next build step.']]},
+  {n:5,w:'m',title:'Paper record',short:'Fiche OCR',say:['The doctor scans a QR code with a phone and photographs the paper fiche.','Qwen3-VL-4B reads 14 fields on the laptop, with a box and a confidence on each value.','Nothing enters the record until the doctor checks it. Medicines and Arabic are always checked.','Synthetic fiches: French 13 of 14 fields right, Arabic 12 of 14. A new photo takes 25 to 65 s.'],qa:[['Why Qwen3-VL-4B-Instruct?','VL reads images. 4B is the largest that fits our 6 GB graphics card (it uses 3.6 GB). Instruct answers directly and follows our fixed format. Open licence, runs offline.'],['Why not Tesseract or Google?','Plain OCR gives raw text, not fields, and is weak on handwriting and Arabic. Google or GPT would send the record abroad, which needs INPDP approval (law 2004-63, art. 52).'],['Is it accurate?','On synthetic fiches, yes, with errors we show: a handwritten Arabic allergy read at 54% confidence went to the doctor. Not tested on real handwriting yet.'],['How does the hosted app reach the laptop?','A free Cloudflare tunnel gives the laptop a temporary https address. Only the photo crosses it; the model stays on the laptop. In a clinic, the clinic computer runs it on its own Wi-Fi.']]},
+  {n:6,w:'m',title:'The steroid shows up in the evening',short:'Glucose',say:['Fatma\'s 14 days: evening sugar above 180 on 12 of 14 days, highest during the 20 mg prednisone days.','Her doctor sets separate targets: fasting 80 to 130 mg/dL, evening under 180.','The alerts are fixed rules on the limits her doctor sets, not AI.'],qa:[['Who sets the limits?','The doctor, per patient. Salma, who is pregnant, has pregnancy targets.'],['What happens on a very low reading?','Under 54 the family is asked to call her and SAMU 190 is shown.']]},
+  {n:7,w:'m',title:'A risk model trained on 100 people',short:'Risk model',say:['Public dataset ShanghaiT2DM: 100 people with type 2 diabetes, 1,077 nights of sensor glucose.','We kept only readings at fingerstick times, so it learns from what Fatma really has.','Logistic regression: a weighted score of clues. Insulin without dinner keeps a clinical weight, because hospital patients always ate.','Tested on people it never saw: AUC 0.77 for a low tonight, 0.83 for a high in 12 hours.','It can raise an alert, never lower one.'],qa:[['Show an example','Fatma takes insulin and eats: 9%, nothing shown. She says "No" to dinner: 33%, amber. No dinner and a 65 earlier: 85%, red, family and doctor alerted.'],['What does AUC 0.77 mean?','Take a night with a low and a night without: 77 times in 100 the model ranks the low night as riskier. 0.5 is a coin flip.'],['Why not deep learning?','100 people is too few. A small model shows every weight and runs in the browser.'],['Is it valid for Tunisia?','Not checked yet. It needs Tunisian data and ethics approval. The fixed rules always apply.']]},
+  {n:8,w:'m',title:'Safety',short:'Safety',say:['No diagnosis and no dose change, ever.','Answers come only from the record her doctor checked. "Can I change my dose?" gets the plan and "only your doctor can change a dose".','A supervisor in plain code watches every AI part.'],qa:[['What is the supervisor?','Ordinary code, not an AI. It switches speech off when it fails, blocks any number in an answer that is not in her record, rejects impossible readings, turns prediction off if the model file is broken, and logs it all for the doctor.'],['Why not an AI to check the AI?','It can fail the same way. Code behaves the same every time, and we test it.'],['Why not a chatbot?','It could invent a dose. Ours looks answers up in the checked record.']]},
+  {n:9,w:'m',title:'What works and what is simulated',short:'Status',say:['Built: three views, glucose rules, record answers, real fiche OCR, Darija speech to text, trained risk model, supervisor, installable app in English, French and Arabic, 63 tests.','Simulated: pen cap, glucose sensor stream, heart-rate stress, SMS. Each is labelled in the app.','Not built: server database and logins, pen-cap firmware.','Live at harboucha.vercel.app.'],qa:[['Why LinTO for speech?','Its ar-TN model is trained on Tunisian Darija, it is free and runs offline on the processor (15 s of speech in 2.3 s). Paid services like Google or Azure list Arabic (Tunisia) but send her voice abroad. Word error is 16 to 38%, so the app shows "I heard: ..." first.'],['Why a web app?','One code base for phone and computer, installable, works offline, no app store.']]},
+  {n:10,w:'t',title:'The market in Tunisia',short:'Market',say:['1.39 million adults with diabetes, 16% of adults; about 950,000 diagnosed (IDF).','2.02 million Tunisians aged 60 or more, 16.9% (INS census 2024).','Year-3 goal: 5,000 people on insulin.'],qa:[['How many use insulin?','The slide assumes 8 to 15%. A national inventory reports about 22% of treated patients on insulin, so the market is likely bigger than we show.']]},
+  {n:11,w:'t',title:'Others cover one piece',short:'Competitors',say:['mySugr, Medisafe and MyTherapy log glucose or remind doses, for everyone, not for Darija.','Med.tn and DabaDoc book visits; Sok\'ari tracks habits; Almouneer runs diabetes care in Egypt.','The real competitor is the notebook and WhatsApp.'],qa:[['What do you do that they don\'t?','Patient, family and doctor around one checked record, in Darija, with the paper fiche read on site.']]},
+  {n:12,w:'t',title:'Packs and prices',short:'Packs',say:['Free for the patient, every safety alert included.','Famille 15 TND a month: Darija voice, the whole family, SMS.','Cabinet 79 TND a month per doctor: fiche reading and a summary before each visit.','Clinique from 30 TND per patient a year, once the database exists.'],qa:[['Why would they pay if your tools are free?','The price pays for running it safely, not for a licence: see the money section at the end.']]},
+  {n:13,w:'t',title:'Business model canvas',short:'Model',say:['Older patients use it; their children and their doctors pay; later clinics and insurers.','Doctors bring patients in at the visit, then the family is invited.','Year-3 goal: about 0.8 million TND a year. A goal, not a result.','The first big cost is trust: clinical validation and INPDP approval.'],qa:[['How did you get 0.8 million?','5,000 families x 150 TND a year = 750,000, plus 60 doctors x 79 TND x 12 = 56,880.']]},
+  {n:14,w:'t',title:'What comes next',short:'Next',say:['Clinician review of the rules, targets and summary wording.','Price tests with families and doctors, a first talk with CNAM.','A native Arabic and Darija review.','OCR on real, consented fiches and the model on Tunisian patients, with ethics and INPDP approval.','Pen-cap firmware and a server database with role-based access.'],qa:[['What do you need?','Clinical partners, approval to test on real fiches, and funding for the study and servers in Tunisia.']]}
+];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const who = (w) => w === 't' ? 'Teammate' : 'You';
+document.getElementById('strip').innerHTML = S.map((s) => `<a class="${s.w}" href="#s${s.n}" aria-label="Slide ${s.n}, ${esc(s.title)}, ${who(s.w)}">${s.n}<span>${esc(s.short)}</span></a>`).join('');
+document.getElementById('slides').innerHTML = S.map((s) => `
+  <article class="card" id="s${s.n}">
+    <header><span class="no">${s.n}</span><h3>${esc(s.title)}</h3><span class="who ${s.w}">${who(s.w)}</span></header>
+    <ul class="say">${s.say.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+    <details${s.w === 'm' ? ' open' : ''}><summary>If they ask</summary><dl>${s.qa.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join('')}</dl></details>
+  </article>`).join('');
+}
+</script>
+</body>
+</html>
