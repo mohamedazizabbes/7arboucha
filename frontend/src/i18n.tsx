@@ -94,11 +94,12 @@ const STR = {
   checksTitle: { en: 'Sugar checks today', fr: 'Glycémies du jour', ar: 'قياسات السكر اليوم' },
   done: { en: 'Done', fr: 'Fait', ar: 'تم' },
   next: { en: 'Next', fr: 'Prochain', ar: 'التالي' },
-  sugarNow: { en: 'My sugar now (mg/dL)', fr: 'Ma glycémie maintenant (mg/dL)', ar: 'سكري الآن (ملغ/دل)' },
+  sugarNow: { en: 'My sugar now', fr: 'Ma glycémie maintenant', ar: 'سكري الآن' },
+  sugarUnit: { en: 'Unit on my meter', fr: 'Unité de mon lecteur', ar: 'وحدة جهازي' },
   sugarError: {
-    en: 'Enter the number on your meter, between 20 and 600.',
-    fr: 'Entrez le chiffre affiché sur votre lecteur, entre 20 et 600.',
-    ar: 'أدخل الرقم الظاهر على جهازك، بين 20 و600.',
+    en: 'Enter the number on your meter and pick its unit (20 to 600 mg/dL, 0.2 to 6 g/L, 1.1 to 33 mmol/L).',
+    fr: 'Entrez le chiffre de votre lecteur et choisissez son unité (20 à 600 mg/dL, 0,2 à 6 g/L, 1,1 à 33 mmol/L).',
+    ar: 'أدخل الرقم الظاهر على جهازك واختر وحدته (20 إلى 600 ملغ/دل، 0.2 إلى 6 غ/ل، 1.1 إلى 33 ملمول/ل).',
   },
   simLow: { en: 'Simulate: low sugar reading', fr: 'Simulation : glycémie basse', ar: 'محاكاة: قراءة سكر منخفضة' },
 

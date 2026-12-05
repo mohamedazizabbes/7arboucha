@@ -9,8 +9,20 @@ Backends
               probabilities, so every field is marked for the doctor to check.
 
 Run:  python ocr/server.py                      (http://localhost:8002)
-      POST /scan?backend=ollama|openrouter      body = JPEG or PNG
+      POST /jobs?backend=ollama|openrouter      body = JPEG or PNG; answers 202 {jobId, position, etaSeconds}
+      GET  /jobs/<id>                           queued | running | done | failed (+ result or error)
+      DELETE /jobs/<id>                         cancel a job still waiting in the queue
+      POST /scan?backend=...                    same, but waits for the answer (up to OCR_WAIT_TIMEOUT)
+      GET  /metrics                             queue length, latency p50/p95, throughput
       GET  /health
+
+Queue: the GPU reads one fiche at a time, so requests wait in a bounded queue (OCR_QUEUE_MAX). A full
+queue answers 503 with Retry-After instead of piling up; a job that waits or runs too long fails with 504.
+
+Auth: set OCR_TOKEN and send "Authorization: Bearer <token>" on /scan, /jobs, /metrics and when a
+computer opens or closes a phone scan. Without OCR_TOKEN only requests from this laptop are served:
+anything that comes through the Cloudflare tunnel is refused. The phone only needs its scan link
+(an unguessable one-time session id that expires after 15 minutes).
 
 Settings (environment or ocr/.env):
   OLLAMA_URL       default http://127.0.0.1:11434
@@ -28,8 +40,10 @@ import io
 import json
 import math
 import os
+import queue
 import re
 import secrets
+from collections import deque
 import time
 import threading
 import urllib.error
@@ -58,6 +72,14 @@ MODEL = os.environ.get("OCR_MODEL", "qwen3-vl:4b-instruct")
 OR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OR_MODEL = os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
 MAX_BYTES = 12 * 1024 * 1024
+OCR_TOKEN = os.environ.get("OCR_TOKEN", "").strip()
+QUEUE_MAX = int(os.environ.get("OCR_QUEUE_MAX", "8"))  # jobs waiting, not counting the one running
+WORKERS = int(os.environ.get("OCR_WORKERS", "1"))  # one per model copy the GPU can hold
+MODEL_TIMEOUT = float(os.environ.get("OCR_MODEL_TIMEOUT", "150"))  # one model call
+WAIT_TIMEOUT = float(os.environ.get("OCR_WAIT_TIMEOUT", "300"))  # whole job: queue + model
+IMAGE_SIDE = int(os.environ.get("OCR_IMAGE_SIDE", "1024"))  # longest side sent to the model
+PROMPT_LAYOUT = os.environ.get("OCR_PROMPT_LAYOUT", "system")  # "system" (cacheable prefix) or "user" (old)
+JOB_TTL = 10 * 60
 NEEDS_CHECK = 0.85
 MOBILE_SESSION_TTL = 15 * 60
 MOBILE_SESSIONS: dict[str, dict] = {}
@@ -226,26 +248,38 @@ def get(url: str, timeout: float = 3) -> dict:
         return json.loads(r.read())
 
 
-def read_ollama(image: bytes) -> tuple[dict, str, list[dict]]:
+def read_ollama(image: bytes) -> tuple[dict, str, list[dict], dict]:
     resp = post(
         f"{OLLAMA}/api/chat",
         {
             "model": MODEL,
-            "messages": [{"role": "user", "content": PROMPT, "images": [base64.b64encode(image).decode()]}],
+            # The long instructions never change, so they go first as the system message: Ollama keeps
+            # that prefix in its cache between scans and only has to process the new image tokens.
+            "messages": [
+                {"role": "system", "content": PROMPT},
+                {"role": "user", "content": "Read the fields from this fiche.", "images": [base64.b64encode(image).decode()]},
+            ] if PROMPT_LAYOUT == "system" else [
+                {"role": "user", "content": PROMPT, "images": [base64.b64encode(image).decode()]},
+            ],
             "format": SCHEMA,
             "stream": False,
             "think": False,
             "logprobs": True,
             "keep_alive": "2h",  # Ollama unloads after 5 min by default; reloading costs about 9 s
-            "options": {"temperature": 0, "num_ctx": 4096},  # 4k keeps the 4B model fully on a 6 GB GPU
+            "options": {"temperature": 0, "num_ctx": 4096,  # 4k keeps the 4B model fully on a 6 GB GPU
+                        "num_batch": int(os.environ.get("OCR_NUM_BATCH", "1024"))},  # bigger prefill batches
         },
+        timeout=MODEL_TIMEOUT,
     )
     content = resp["message"]["content"]
     if not content.strip():
         why = "it spent the whole budget thinking; use an instruct model" if resp["message"].get("thinking") else "it returned nothing"
         raise RuntimeError(f"{MODEL} gave no answer ({why})")
     logprobs = resp.get("logprobs") or resp["message"].get("logprobs") or []
-    return json.loads(content), content, logprobs
+    ns = lambda k: int(resp.get(k, 0) / 1e6)  # noqa: E731  Ollama reports nanoseconds
+    timings = {"loadMs": ns("load_duration"), "promptMs": ns("prompt_eval_duration"), "promptTokens": resp.get("prompt_eval_count", 0),
+               "generateMs": ns("eval_duration"), "generatedTokens": resp.get("eval_count", 0)}
+    return json.loads(content), content, logprobs, timings
 
 
 def read_openrouter(image: bytes) -> tuple[dict, str, list[dict]]:
@@ -270,6 +304,7 @@ def read_openrouter(image: bytes) -> tuple[dict, str, list[dict]]:
             "response_format": {"type": "json_object"},
         },
         headers={"Authorization": f"Bearer {OR_KEY}", "X-Title": "Harboucha OCR test"},
+        timeout=MODEL_TIMEOUT,
     )
     content = resp["choices"][0]["message"]["content"]
     m = re.search(r"\{.*\}", content, re.S)
@@ -278,12 +313,13 @@ def read_openrouter(image: bytes) -> tuple[dict, str, list[dict]]:
 
 def scan(image: bytes, backend: str) -> dict:
     t0 = time.time()
-    image = shrink(image)
+    image = shrink(image, IMAGE_SIDE)
+    timings: dict = {}
     if backend == "openrouter":
         data, content, logprobs = read_openrouter(image)
         model = OR_MODEL
     else:
-        data, content, logprobs = read_ollama(image)
+        data, content, logprobs, timings = read_ollama(image)
         model = MODEL
     fields, after = [], 0
     for fid, _, _ in FIELDS:
@@ -303,7 +339,7 @@ def scan(image: bytes, backend: str) -> dict:
             conf = min(conf, 0.5)  # a failed check outranks a confident model
         fields.append({"id": fid, "read": value, "confidence": None if conf is None else round(conf, 3),
                        "box": box, "warnings": warnings, "needsCheck": needs_check})
-    return {"backend": backend, "model": model, "ms": int((time.time() - t0) * 1000),
+    return {"backend": backend, "model": model, "ms": int((time.time() - t0) * 1000), "timings": timings,
             "confidence": "token probabilities" if logprobs else "none: check every field", "fields": fields}
 
 
@@ -359,7 +395,7 @@ def _scan_error(e: Exception, backend: str) -> tuple[int, str]:
     if isinstance(e, urllib.error.HTTPError):
         return 502, f"{backend} answered {e.code}: {e.read()[:300].decode(errors='replace')}"
     if isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError):
-        return 504, f"{backend} took longer than 4 minutes. Try a smaller or clearer photo."
+        return 504, f"{backend} took longer than {int(MODEL_TIMEOUT)} s. Try a smaller or clearer photo."
     if isinstance(e, (urllib.error.URLError, OSError)):
         if backend == "ollama":
             return 503, "Ollama is not running. Start Ollama, then try again."
@@ -371,24 +407,179 @@ def _scan_error(e: Exception, backend: str) -> tuple[int, str]:
     raise e
 
 
-def _process_mobile_photo(session_id: str, image: bytes) -> None:
-    try:
-        result = scan(image, "ollama")
-        mime = "image/png" if image.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg"
-        result["image"] = f"data:{mime};base64,{base64.b64encode(image).decode('ascii')}"
+def _mobile_done(session_id: str, image: bytes):
+    """Called by the queue worker when the phone's photo has been read."""
+    def done(job: dict) -> None:
         with MOBILE_SESSIONS_LOCK:
             session = MOBILE_SESSIONS.get(session_id)
-            if session:
-                session["result"] = result
+            if not session:
+                return
+            if job["status"] == "done":
+                mime = "image/png" if image.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg"
+                session["result"] = {**job["result"], "image": f"data:{mime};base64,{base64.b64encode(image).decode('ascii')}"}
                 session["status"] = "ready"
-    except (urllib.error.HTTPError, TimeoutError, urllib.error.URLError, OSError, RuntimeError,
-            json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
-        _, message = _scan_error(e, "ollama")
-        with MOBILE_SESSIONS_LOCK:
-            session = MOBILE_SESSIONS.get(session_id)
-            if session:
+            else:
                 session["status"] = "failed"
-                session["error"] = message
+                session["error"] = job["error"]
+    return done
+
+
+# ---------- job queue ----------
+# One GPU reads one fiche at a time. Requests wait here instead of all hitting Ollama at once,
+# so each user gets a place in line, an estimate, and a clear answer when the line is full.
+
+JOBS: dict[str, dict] = {}
+JOBS_LOCK = threading.Lock()
+QUEUE: "queue.Queue[str]" = queue.Queue(maxsize=QUEUE_MAX)
+STATS = {"accepted": 0, "done": 0, "failed": 0, "rejected": 0, "timedOut": 0, "cancelled": 0}
+TIMINGS: deque = deque(maxlen=500)  # (finished_at, wait_ms, model_ms, total_ms)
+_workers_started = False
+
+
+class QueueFull(Exception):
+    pass
+
+
+def _percentile(values: list[float], q: float) -> float | None:
+    if not values:
+        return None
+    v = sorted(values)
+    return v[min(len(v) - 1, int(round(q * (len(v) - 1))))]
+
+
+def _avg_model_s() -> float:
+    with JOBS_LOCK:
+        recent = [t[2] for t in list(TIMINGS)[-20:]]
+    return (sum(recent) / len(recent) / 1000) if recent else 45.0
+
+
+def _position(job_id: str) -> int:
+    with QUEUE.mutex:
+        waiting = list(QUEUE.queue)
+    return waiting.index(job_id) + 1 if job_id in waiting else 0
+
+
+def _public(job: dict) -> dict:
+    out = {"jobId": job["id"], "status": job["status"]}
+    if job["status"] == "queued":
+        pos = _position(job["id"])
+        out.update(position=pos, etaSeconds=int((pos + WORKERS - 1) // max(1, WORKERS) * _avg_model_s() + _avg_model_s()))
+    if job["status"] == "done":
+        out["result"] = job["result"]
+    if job["status"] == "failed":
+        out["error"] = job["error"]
+    return out
+
+
+def _purge_jobs() -> None:
+    now = time.time()
+    with JOBS_LOCK:
+        for jid in [j for j, job in JOBS.items() if job["finished"] and now - job["finished"] > JOB_TTL]:
+            del JOBS[jid]
+
+
+def _finish(job: dict, status: str, result: dict | None = None, error: str = "", code: int = 200) -> None:
+    with JOBS_LOCK:
+        job.update(status=status, result=result, error=error, code=code, finished=time.time(), image=b"")
+        if status == "done":
+            STATS["done"] += 1
+            started = job["started"] or job["finished"]
+            TIMINGS.append((job["finished"], (started - job["created"]) * 1000,
+                            (job["finished"] - started) * 1000, (job["finished"] - job["created"]) * 1000))
+        elif code == 504:
+            STATS["timedOut"] += 1
+        else:
+            STATS["failed"] += 1
+    job["event"].set()
+    if job.get("on_done"):
+        job["on_done"](job)
+
+
+def _worker() -> None:
+    while True:
+        jid = QUEUE.get()
+        with JOBS_LOCK:
+            job = JOBS.get(jid)
+            if not job or job["status"] != "queued":
+                continue  # cancelled while waiting
+            if time.time() - job["created"] > WAIT_TIMEOUT:
+                job["status"] = "expired"
+            else:
+                job["status"], job["started"] = "running", time.time()
+        if job["status"] == "expired":
+            _finish(job, "failed", error=f"Waited more than {int(WAIT_TIMEOUT)} s in the queue. Try again.", code=504)
+            continue
+        try:
+            _finish(job, "done", result=scan(job["image"], job["backend"]))
+        except (urllib.error.HTTPError, TimeoutError, urllib.error.URLError, OSError, RuntimeError,
+                json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
+            code, message = _scan_error(e, job["backend"])
+            _finish(job, "failed", error=message, code=code)
+        except Exception as e:  # noqa: BLE001  never let one bad photo stop the worker
+            _finish(job, "failed", error=f"Unexpected error: {type(e).__name__}", code=500)
+
+
+def _start_workers() -> None:
+    global _workers_started
+    with JOBS_LOCK:
+        if _workers_started:
+            return
+        _workers_started = True
+    for _ in range(max(1, WORKERS)):
+        threading.Thread(target=_worker, daemon=True).start()
+
+
+def submit(image: bytes, backend: str, on_done=None) -> dict:
+    """Puts a photo in line. Raises QueueFull when the line is full."""
+    _start_workers()
+    _purge_jobs()
+    jid = secrets.token_urlsafe(12)
+    job = {"id": jid, "status": "queued", "backend": backend, "image": image, "created": time.time(),
+           "started": None, "finished": None, "result": None, "error": "", "code": 200,
+           "event": threading.Event(), "on_done": on_done}
+    with JOBS_LOCK:
+        JOBS[jid] = job
+    try:
+        QUEUE.put_nowait(jid)
+    except queue.Full:
+        with JOBS_LOCK:
+            del JOBS[jid]
+            STATS["rejected"] += 1
+        raise QueueFull from None
+    with JOBS_LOCK:
+        STATS["accepted"] += 1
+    return job
+
+
+def cancel(job_id: str) -> bool:
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+        if not job or job["status"] != "queued":
+            return False
+        job.update(status="failed", error="Cancelled.", code=499, finished=time.time(), image=b"")
+        STATS["cancelled"] += 1
+    job["event"].set()
+    return True
+
+
+def metrics() -> dict:
+    now = time.time()
+    with JOBS_LOCK:
+        t = list(TIMINGS)
+        stats = dict(STATS)
+        running = sum(1 for j in JOBS.values() if j["status"] == "running")
+    window = [x for x in t if now - x[0] <= 600]
+    col = lambda i: [x[i] for x in t]  # noqa: E731
+    ms = lambda v: None if v is None else int(v)  # noqa: E731
+    return {
+        "queue": {"waiting": QUEUE.qsize(), "running": running, "max": QUEUE_MAX, "workers": max(1, WORKERS)},
+        "counts": stats,
+        "latencyMs": {name: {"p50": ms(_percentile(col(i), 0.5)), "p95": ms(_percentile(col(i), 0.95))}
+                      for i, name in ((1, "queueWait"), (2, "model"), (3, "total"))},
+        "throughputPerMin": round(len(window) / 10, 2),
+        "samples": len(t),
+        "settings": {"imageSide": IMAGE_SIDE, "modelTimeoutS": MODEL_TIMEOUT, "waitTimeoutS": WAIT_TIMEOUT},
+    }
 
 
 # The hosted app may call this service through a tunnel; only these pages may read its answers.
@@ -406,7 +597,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.send_header("Access-Control-Max-Age", "600")
         self.end_headers()
 
@@ -414,6 +605,42 @@ class Handler(BaseHTTPRequestHandler):
         raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _authorized(self) -> bool:
+        """With OCR_TOKEN set, the Bearer token must match. Without it, only this laptop is served."""
+        if OCR_TOKEN:
+            return secrets.compare_digest(self.headers.get("Authorization", "").encode(), f"Bearer {OCR_TOKEN}".encode())
+        return not (self.headers.get("Cf-Connecting-Ip") or self.headers.get("X-Forwarded-For"))
+
+    def _deny(self) -> None:
+        self.send_response(401)
+        raw = json.dumps({"error": "Wrong or missing OCR key. Paste the key shown in the OCR window."
+                          if OCR_TOKEN else "Set OCR_TOKEN on the laptop before using the OCR through a tunnel."}).encode()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("WWW-Authenticate", "Bearer")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _read_photo(self) -> bytes | None:
+        size = int(self.headers.get("Content-Length") or 0)
+        if not 0 < size <= MAX_BYTES:
+            self._send(413, {"error": "Send one JPEG or PNG photo up to 12 MB."})
+            return None
+        body = self.rfile.read(size)
+        if not (body[:3] == b"\xff\xd8\xff" or body[:8] == b"\x89PNG\r\n\x1a\n"):
+            self._send(415, {"error": "Only JPEG or PNG photos."})
+            return None
+        return body
+
+    def _busy(self) -> None:
+        self.send_response(503)
+        raw = json.dumps({"error": f"The scanner is busy ({QUEUE_MAX} fiches waiting). Try again in a minute."}).encode()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Retry-After", str(int(_avg_model_s())))
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
@@ -438,6 +665,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._forward_asr()
         if path == "/health":
             self._send(200, health())
+        elif path == "/metrics":
+            self._send(200, metrics()) if self._authorized() else self._deny()
+        elif path.startswith("/jobs/"):
+            if not self._authorized():
+                return self._deny()
+            _purge_jobs()
+            with JOBS_LOCK:
+                job = JOBS.get(path.removeprefix("/jobs/"))
+            self._send(200, _public(job)) if job else self._send(404, {"error": "No such job, or it expired after 10 minutes."})
         elif path.startswith("/mobile-session/"):
             session_id = path.removeprefix("/mobile-session/")
             state = mobile_session_state(session_id)
@@ -453,17 +689,14 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.startswith("/asr/"):
             return self._forward_asr()
         if url.path.rstrip("/") == "/mobile-session":
+            if not self._authorized():
+                return self._deny()
             self._send(201, {"sessionId": create_mobile_session()})
             return
         if url.path.startswith("/mobile-session/") and url.path.endswith("/photo"):
             session_id = url.path.removeprefix("/mobile-session/").removesuffix("/photo").strip("/")
-            size = int(self.headers.get("Content-Length") or 0)
-            if not 0 < size <= MAX_BYTES:
-                self._send(413, {"error": "Send one JPEG or PNG photo up to 12 MB."})
-                return
-            image = self.rfile.read(size)
-            if not (image[:3] == b"\xff\xd8\xff" or image[:8] == b"\x89PNG\r\n\x1a\n"):
-                self._send(415, {"error": "Only JPEG or PNG photos."})
+            image = self._read_photo()
+            if image is None:
                 return
             _purge_mobile_sessions()
             with MOBILE_SESSIONS_LOCK:
@@ -475,34 +708,51 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(409, {"error": "A photo has already been sent for this scan."})
                     return
                 session["status"] = "processing"
-            threading.Thread(target=_process_mobile_photo, args=(session_id, image), daemon=True).start()
+            try:
+                submit(image, "ollama", on_done=_mobile_done(session_id, image))
+            except QueueFull:
+                with MOBILE_SESSIONS_LOCK:
+                    session["status"] = "waiting"
+                return self._busy()
             self._send(202, {"ok": True})
             return
-        if url.path.rstrip("/") != "/scan":
+        route = url.path.rstrip("/")
+        if route not in {"/scan", "/jobs"}:
             self._send(404, {"error": "not found"})
             return
+        if not self._authorized():
+            return self._deny()
         backend = parse_qs(url.query).get("backend", ["ollama"])[0]
         if backend not in {"ollama", "openrouter"}:
             self._send(400, {"error": "backend must be ollama or openrouter"})
             return
-        size = int(self.headers.get("Content-Length") or 0)
-        if not 0 < size <= MAX_BYTES:
-            self._send(413, {"error": "Send one JPEG or PNG photo up to 12 MB."})
-            return
-        body = self.rfile.read(size)
-        if not (body[:3] == b"\xff\xd8\xff" or body[:8] == b"\x89PNG\r\n\x1a\n"):
-            self._send(415, {"error": "Only JPEG or PNG photos."})
+        body = self._read_photo()
+        if body is None:
             return
         try:
-            self._send(200, scan(body, backend))
-        except (urllib.error.HTTPError, TimeoutError, urllib.error.URLError, OSError, RuntimeError,
-                json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
-            code, message = _scan_error(e, backend)
-            self._send(code, {"error": message})
+            job = submit(body, backend)
+        except QueueFull:
+            return self._busy()
+        if route == "/jobs":  # asynchronous: answer at once, the client polls GET /jobs/<id>
+            return self._send(202, _public(job))
+        if not job["event"].wait(WAIT_TIMEOUT):  # synchronous /scan, kept for older clients
+            cancel(job["id"])
+            return self._send(504, {"error": f"No answer within {int(WAIT_TIMEOUT)} s. Try again."})
+        if job["status"] == "done":
+            self._send(200, job["result"])
+        else:
+            self._send(job["code"], {"error": job["error"]})
 
     def do_DELETE(self) -> None:
         path = urlparse(self.path).path.rstrip("/")
-        if path.startswith("/mobile-session/"):
+        if path.startswith("/jobs/"):
+            if not self._authorized():
+                return self._deny()
+            ok = cancel(path.removeprefix("/jobs/"))
+            self._send(200 if ok else 409, {"ok": ok})
+        elif path.startswith("/mobile-session/"):
+            if not self._authorized():
+                return self._deny()
             session_id = path.removeprefix("/mobile-session/")
             delete_mobile_session(session_id)
             self._send(200, {"ok": True})
@@ -525,5 +775,9 @@ if __name__ == "__main__":
     import threading
 
     threading.Thread(target=warm_up, daemon=True).start()
-    print(f"OCR ready on http://localhost:{PORT} (local model {MODEL}, cloud {'on' if OR_KEY else 'off'})", flush=True)
+    _start_workers()
+    print(f"OCR ready on http://localhost:{PORT} (local model {MODEL}, cloud {'on' if OR_KEY else 'off'}, "
+          f"queue {QUEUE_MAX}, workers {max(1, WORKERS)})", flush=True)
+    print("OCR key: set (paste it in the app next to the OCR address)" if OCR_TOKEN else
+          "No OCR_TOKEN: only this laptop can scan; requests through the tunnel are refused.", flush=True)
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

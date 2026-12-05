@@ -44,6 +44,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url)
   const own = url.origin === self.location.origin
   if (own && (url.pathname.startsWith('/asr') || url.pathname.startsWith('/ocr'))) return
+  // The pitch deck and its PDF are separate documents: never cache them as the app shell.
+  if (own && (url.pathname === '/pitch.html' || url.pathname.endsWith('.pdf'))) return
   if (req.mode === 'navigate') return e.respondWith(networkFirst(req))
   if ((own && (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/icons/'))) || FONTS.includes(url.origin))
     return e.respondWith(cacheFirst(req))

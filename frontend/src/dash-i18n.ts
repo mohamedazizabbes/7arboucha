@@ -333,6 +333,8 @@ const DICT: Record<string, FrAr> = {
   'Cannot reach the OCR computer. Check that it is still running and both devices are on the same Wi-Fi.': { fr: "Ordinateur OCR injoignable. Vérifiez qu'il tourne et que les deux appareils sont sur le même Wi-Fi.", ar: 'تعذر الوصول إلى حاسوب القراءة. تحقق من أنه يعمل وأن الجهازين على نفس الواي فاي.' },
   'The photo could not be read. Start a new scan.': { fr: 'La photo n’a pas pu être lue. Lancez un nouveau scan.', ar: 'تعذرت قراءة الصورة. ابدأ مسحا جديدا.' },
   'OCR server address': { fr: 'Adresse du serveur OCR', ar: 'عنوان خادم القراءة' },
+  'OCR key': { fr: 'Clé OCR', ar: 'مفتاح القراءة' },
+  'In line: {n} before you, {s} s': { fr: 'En attente : {n} avant vous, {s} s', ar: 'في الانتظار: {n} قبلك، {s} ث' },
   Connect: { fr: 'Connecter', ar: 'اتصال' },
   'Record graph': { fr: 'Graphe du dossier', ar: 'مخطط الملف' },
   'Download as Obsidian vault': { fr: 'Télécharger en coffre Obsidian', ar: 'نزّل كخزنة Obsidian' },

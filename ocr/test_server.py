@@ -141,3 +141,80 @@ class MobileScanApiTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as conflict:
             urllib.request.urlopen(upload)
         self.assertEqual(conflict.exception.code, 409)
+
+
+class QueueAndAuthTest(unittest.TestCase):
+    """The job queue, timeouts and the OCR key, with a fake model."""
+
+    def setUp(self):
+        self.original = (server.scan, server.OCR_TOKEN)
+        self.release = __import__("threading").Event()
+
+        def slow_scan(image, backend):
+            self.release.wait(2)
+            return {"backend": backend, "model": "test", "ms": 1, "confidence": "test", "fields": []}
+
+        server.scan = slow_scan
+        self.http = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.thread = Thread(target=self.http.serve_forever)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.http.server_port}"
+
+    def tearDown(self):
+        self.release.set()
+        self.http.shutdown()
+        self.thread.join()
+        self.http.server_close()
+        server.scan, server.OCR_TOKEN = self.original
+
+    def post(self, path, headers=None):
+        req = urllib.request.Request(f"{self.base}{path}", data=b"\xff\xd8\xffphoto", method="POST",
+                                     headers={"Content-Type": "image/jpeg", **(headers or {})})
+        return urllib.request.urlopen(req)
+
+    def test_async_job_is_queued_then_done(self):
+        with self.post("/jobs") as r:
+            self.assertEqual(r.status, 202)
+            job = json.loads(r.read())
+        self.assertIn(job["status"], {"queued", "running"})
+        self.release.set()
+        deadline, state = time.time() + 3, None
+        while time.time() < deadline:
+            with urllib.request.urlopen(f"{self.base}/jobs/{job['jobId']}") as r:
+                state = json.loads(r.read())
+            if state["status"] == "done":
+                break
+            time.sleep(0.02)
+        self.assertEqual(state["status"], "done")
+        with urllib.request.urlopen(f"{self.base}/metrics") as r:
+            m = json.loads(r.read())
+        self.assertGreaterEqual(m["counts"]["done"], 1)
+        self.assertIsNotNone(m["latencyMs"]["total"]["p50"])
+
+    def test_full_queue_answers_503_with_retry_after(self):
+        with self.post("/jobs"):
+            pass  # this one runs and blocks the worker
+        time.sleep(0.1)
+        for _ in range(server.QUEUE_MAX):
+            with self.post("/jobs"):
+                pass
+        with self.assertRaises(urllib.error.HTTPError) as busy:
+            self.post("/jobs")
+        self.assertEqual(busy.exception.code, 503)
+        self.assertTrue(busy.exception.headers.get("Retry-After"))
+        self.release.set()
+
+    def test_token_is_required_when_set(self):
+        server.OCR_TOKEN = "secret-test-key"
+        with self.assertRaises(urllib.error.HTTPError) as denied:
+            self.post("/jobs")
+        self.assertEqual(denied.exception.code, 401)
+        with self.post("/jobs", {"Authorization": "Bearer secret-test-key"}) as r:
+            self.assertEqual(r.status, 202)
+        self.release.set()
+
+    def test_tunnel_requests_refused_without_a_token(self):
+        server.OCR_TOKEN = ""
+        with self.assertRaises(urllib.error.HTTPError) as denied:
+            self.post("/jobs", {"Cf-Connecting-Ip": "203.0.113.5"})
+        self.assertEqual(denied.exception.code, 401)

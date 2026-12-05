@@ -1,0 +1,184 @@
+{
+  "model": "qwen3-vl:4b-instruct",
+  "settings": [
+    {
+      "label": "Before: instructions with the image, 1024 px",
+      "layout": "user",
+      "side": 1024,
+      "runs": [
+        {
+          "sample": "French fiche",
+          "totalMs": 28484,
+          "loadMs": 4425,
+          "promptMs": 11972,
+          "promptTokens": 1440,
+          "generateMs": 11970,
+          "generatedTokens": 678,
+          "accuracy": 1.0
+        },
+        {
+          "sample": "Arabic fiche",
+          "totalMs": 25444,
+          "loadMs": 8,
+          "promptMs": 11909,
+          "promptTokens": 1440,
+          "generateMs": 13312,
+          "generatedTokens": 714,
+          "accuracy": 0.6428571428571429
+        },
+        {
+          "sample": "French fiche",
+          "totalMs": 24634,
+          "loadMs": 12,
+          "promptMs": 11915,
+          "promptTokens": 1440,
+          "generateMs": 12481,
+          "generatedTokens": 678,
+          "accuracy": 0.9285714285714286
+        },
+        {
+          "sample": "Arabic fiche",
+          "totalMs": 24895,
+          "loadMs": 10,
+          "promptMs": 11907,
+          "promptTokens": 1440,
+          "generateMs": 12742,
+          "generatedTokens": 697,
+          "accuracy": 0.7142857142857143
+        },
+        {
+          "sample": "French fiche",
+          "totalMs": 24440,
+          "loadMs": 15,
+          "promptMs": 11959,
+          "promptTokens": 1440,
+          "generateMs": 12177,
+          "generatedTokens": 678,
+          "accuracy": 0.9285714285714286
+        },
+        {
+          "sample": "Arabic fiche",
+          "totalMs": 25057,
+          "loadMs": 10,
+          "promptMs": 11908,
+          "promptTokens": 1440,
+          "generateMs": 12912,
+          "generatedTokens": 714,
+          "accuracy": 0.6428571428571429
+        }
+      ],
+      "errors": []
+    },
+    {
+      "label": "Instructions as cached system prompt, 1024 px",
+      "layout": "system",
+      "side": 1024,
+      "runs": [
+        {
+          "sample": "French fiche",
+          "totalMs": 23975,
+          "loadMs": 9,
+          "promptMs": 11669,
+          "promptTokens": 1453,
+          "generateMs": 12096,
+          "generatedTokens": 678,
+          "accuracy": 1.0
+        },
+        {
+          "sample": "Arabic fiche",
+          "totalMs": 23059,
+          "loadMs": 10,
+          "promptMs": 10443,
+          "promptTokens": 1453,
+          "generateMs": 12359,
+          "generatedTokens": 690,
+          "accuracy": 0.6428571428571429
+        },
+        {
+          "sample": "French fiche",
+          "totalMs": 22914,
+          "loadMs": 5,
+          "promptMs": 10424,
+          "promptTokens": 1453,
+          "generateMs": 12227,
+          "generatedTokens": 680,
+          "accuracy": 0.9285714285714286
+        },
+        {
+          "sample": "Arabic fiche",
+          "totalMs": 23283,
+          "loadMs": 10,
+          "promptMs": 10509,
+          "promptTokens": 1453,
+          "generateMs": 12459,
+          "generatedTokens": 690,
+          "accuracy": 0.6428571428571429
+        },
+        {
+          "sample": "French fiche",
+          "totalMs": 22919,
+          "loadMs": 8,
+          "promptMs": 10499,
+          "promptTokens": 1453,
+          "generateMs": 12173,
+          "generatedTokens": 678,
+          "accuracy": 1.0
+        },
+        {
+          "sample": "Arabic fiche",
+          "totalMs": 23446,
+          "loadMs": 11,
+          "promptMs": 10493,
+          "promptTokens": 1453,
+          "generateMs": 12690,
+          "generatedTokens": 690,
+          "accuracy": 0.6428571428571429
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "burst": {
+    "jobs": 4,
+    "wallS": 95.2,
+    "throughputPerMin": 2.52,
+    "done": 4,
+    "metrics": {
+      "queue": {
+        "waiting": 0,
+        "running": 0,
+        "max": 8,
+        "workers": 1
+      },
+      "counts": {
+        "accepted": 4,
+        "done": 4,
+        "failed": 0,
+        "rejected": 0,
+        "timedOut": 0,
+        "cancelled": 0
+      },
+      "latencyMs": {
+        "queueWait": {
+          "p50": 47319,
+          "p95": 70393
+        },
+        "model": {
+          "p50": 23877,
+          "p95": 24748
+        },
+        "total": {
+          "p50": 70414,
+          "p95": 95141
+        }
+      },
+      "throughputPerMin": 0.4,
+      "samples": 4,
+      "settings": {
+        "imageSide": 1024,
+        "modelTimeoutS": 150.0,
+        "waitTimeoutS": 300.0
+      }
+    }
+  }
+}

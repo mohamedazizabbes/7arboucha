@@ -1,4 +1,6 @@
+import { copyFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
+import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
@@ -28,11 +30,22 @@ function lanHost() {
   )
 }
 
+/** Ships the pitch deck and its PDF with the app: harboucha.vercel.app/pitch.html and /harboucha-pitch.pdf. */
+function pitch(): Plugin {
+  return {
+    name: 'harboucha-pitch',
+    apply: 'build',
+    writeBundle(opts) {
+      for (const f of ['pitch.html', 'harboucha-pitch.pdf']) copyFileSync(new URL(`../docs/${f}`, import.meta.url), `${opts.dir}/${f}`)
+    },
+  }
+}
+
 export default defineConfig(({ command }) => ({
   define: {
     'import.meta.env.VITE_LAN_HOST': JSON.stringify(command === 'serve' ? lanHost() : ''),
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), pitch()],
   server: {
     // Tunisian speech to text runs locally (asr/server.py); audio never leaves the machine.
     // The paper-record OCR runs locally too (ocr/server.py).

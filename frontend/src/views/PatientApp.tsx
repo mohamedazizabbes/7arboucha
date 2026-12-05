@@ -6,6 +6,7 @@ import { PATIENTS } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { validReading } from '../lib/supervisor'
+import { cleanNumber, toMgdl, type SugarUnit } from '../lib/units'
 import { BodyMap } from '../components/BodyMap'
 import { MoodCheckIn } from '../components/MoodCheckIn'
 import { AskTab } from '../components/AskTab'
@@ -58,8 +59,9 @@ function SugarChecks() {
   const { t } = useLang()
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
+  const [unit, setUnit] = useState<SugarUnit>(() => (localStorage.getItem('sugarUnit') as SugarUnit) || 'mgdl')
   const save = () => {
-    const n = Number(value)
+    const n = toMgdl(value, unit)
     if (!value || !validReading(n)) {
       setError(t('sugarError'))
       return
@@ -91,14 +93,29 @@ function SugarChecks() {
       <div className="mt-2 flex gap-3">
         <input
           id="sugar"
-          inputMode="numeric"
+          inputMode="decimal"
           value={value}
           onChange={(e) => {
-            setValue(e.target.value.replace(/\D/g, ''))
+            setValue(cleanNumber(e.target.value))
             setError('')
           }}
           className="min-w-0 flex-1 rounded-2xl border-2 border-line px-4 py-3 text-2xl font-bold"
         />
+        <select
+          aria-label={t('sugarUnit')}
+          value={unit}
+          onChange={(e) => {
+            const u = e.target.value as SugarUnit
+            setUnit(u)
+            localStorage.setItem('sugarUnit', u)
+            setError('')
+          }}
+          className="rounded-2xl border-2 border-line bg-white px-2 text-base font-semibold"
+        >
+          <option value="mgdl">mg/dL</option>
+          <option value="gl">g/L</option>
+          <option value="mmol">mmol/L</option>
+        </select>
         <button onClick={save} className="rounded-2xl bg-forest px-6 text-xl font-bold text-white">
           {t('save')}
         </button>

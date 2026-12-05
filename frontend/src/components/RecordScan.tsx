@@ -4,7 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useStore } from '../state/store'
 import { buildGraph, FICHE, fromOcr, NEEDS_CHECK, PATIENT_NODE, toObsidian } from '../rules/record'
 import type { FieldRead, FieldState, ScanInfo } from '../rules/record'
-import { createMobileScan, deleteMobileScan, mobileScanState, ocrBase, ocrHealth, scanPhoto, setOcrBase } from '../lib/ocr'
+import { createMobileScan, deleteMobileScan, mobileScanState, ocrBase, ocrHealth, ocrToken, scanPhoto, setOcrBase, setOcrToken } from '../lib/ocr'
 import type { Backend, OcrHealth } from '../lib/ocr'
 import { logIncident } from '../lib/supervisor'
 import { zip } from '../lib/zip'
@@ -167,6 +167,8 @@ function StartScan() {
   const [error, setError] = useState('')
   const [sessionId, setSessionId] = useState('')
   const [address, setAddress] = useState(ocrBase() === '/ocr' ? '' : ocrBase())
+  const [key, setKey] = useState(ocrToken)
+  const [place, setPlace] = useState(0)
   const [qrError, setQrError] = useState('')
   const [mobileStatus, setMobileStatus] = useState<'waiting' | 'processing'>('waiting')
   const loadScanRef = useRef(st.loadScan)
@@ -233,7 +235,8 @@ function StartScan() {
     setSecs(0)
     setBusy(true)
     try {
-      const r = await scanPhoto(file, 'ollama')
+      setPlace(0)
+      const r = await scanPhoto(file, 'ollama', (j) => setPlace(j.status === 'queued' ? (j.position ?? 0) : 0))
       st.loadScan(fromOcr(r.fields), { backend: r.backend, model: r.model, ms: r.ms, image: URL.createObjectURL(file) })
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'The OCR failed.'
@@ -286,7 +289,11 @@ function StartScan() {
             className={`inline-flex items-center gap-2 rounded-xl border-2 border-forest px-4 py-2.5 text-sm font-semibold text-forest focus-within:outline-2 focus-within:outline-forest ${ready ? 'cursor-pointer' : 'opacity-50'}`}
           >
             <Camera size={18} aria-hidden />
-            {busy ? tr('Reading {where}, {s} s', { where: tr('on this computer'), s: secs }) : tr('Choose photo on this computer')}
+            {busy
+              ? place > 0
+                ? tr('In line: {n} before you, {s} s', { n: place, s: secs })
+                : tr('Reading {where}, {s} s', { where: tr('on this computer'), s: secs })
+              : tr('Choose photo on this computer')}
             <input
               type="file"
               accept="image/jpeg,image/png"
@@ -328,6 +335,7 @@ function StartScan() {
         onSubmit={(e) => {
           e.preventDefault()
           setOcrBase(address)
+          setOcrToken(key)
           setHealth(undefined)
           void ocrHealth().then(setHealth)
         }}
@@ -339,6 +347,15 @@ function StartScan() {
           onChange={(e) => setAddress(e.target.value)}
           placeholder="https://….trycloudflare.com"
           className="min-w-64 flex-1 rounded-xl border border-line px-3 py-2"
+        />
+        <label htmlFor="ocr-key" className="text-muted">{tr('OCR key')}</label>
+        <input
+          id="ocr-key"
+          type="password"
+          autoComplete="off"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          className="w-40 rounded-xl border border-line px-3 py-2"
         />
         <button className="rounded-xl border-2 border-forest px-3 py-1.5 font-semibold text-forest">{tr('Connect')}</button>
       </form>

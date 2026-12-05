@@ -1,5 +1,7 @@
 # Harboucha architecture
 
+Full UML (use cases, classes, sequences, job states, planned database): [uml.md](uml.md).
+
 Everything runs on one laptop. The phone and the doctor's browser load the same web app; the AI services run beside it and nothing is sent to the cloud by default (law 2004-63, art. 52: a health record sent abroad needs INPDP approval).
 
 ```mermaid

@@ -62,6 +62,8 @@
   #dots button { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; }
   #dots button::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mint2); transition: width .3s, background .3s; }
   #dots button[aria-current="true"]::after { width: 18px; border-radius: 4px; background: var(--forest); }
+  #pdf { font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; border: 1px solid currentColor; border-radius: 999px; padding: 4px 10px; }
+  #pdf:hover { color: inherit; }
   #count { font-size: 13px; color: var(--muted); min-width: 40px; text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
   button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
@@ -240,6 +242,7 @@
   <div id="dots"></div>
   <button class="step" id="next" aria-label="Next slide">›</button>
   <span id="count"></span>
+  <a id="pdf" href="harboucha-pitch.pdf" download="harboucha-pitch.pdf" aria-label="Download the slides as PDF">PDF</a>
 </nav>
 <div id="tip" role="status"></div>
 

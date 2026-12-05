@@ -57,7 +57,7 @@ The doctor starts a scan on the computer, scans the QR code with a phone, and ph
   <img src="docs/assets/pitch-fiche.png" alt="Fiche scan with a box on each value" width="100%">
 </p>
 
-Measured on a GTX 1660 Ti: a new photo takes 25 to 65 s, the same photo again about 13 s. French fiche: 13 of 14 fields exact. Arabic fiche: 12 of 14. Synthetic fiches only; no real handwriting tested.
+Measured on a GTX 1660 Ti (`reports/ocr-performance.md`): a new photo takes about 23 s once the model is loaded (10.5 s reading the image, 12 s writing the answer); several doctors at once wait in a queue, 2.5 fiches per minute. French fiche: 13 of 14 fields exact. Arabic fiche: 12 of 14. Synthetic fiches only; no real handwriting tested.
 
 ## What is real and what is simulated
 
@@ -91,7 +91,9 @@ Open http://localhost:5173. Switch views at the top left.
 | `npm run dev:phone` | Same as `dev`, reachable from a phone on the same Wi-Fi |
 | `npm run build` | Type-check and build to `frontend/dist` |
 | `npm test` | App tests |
-| `python ocr/server.py` | Record OCR on port 8002 (needs `ollama pull qwen3-vl:4b-instruct`) |
+| `python ocr/server.py` | Record OCR on port 8002 (needs `ollama pull qwen3-vl:4b-instruct`). Set `OCR_TOKEN` before using it through a tunnel |
+| `python ocr/bench.py` | OCR latency, throughput and accuracy report to `reports/ocr-performance.md` |
+| `python predict/benchmark.py` | Compares 7 ML models (AUROC, PR-AUC, recall, precision, F1, Brier) to `reports/ml-benchmark.md` |
 | `python asr/server.py` | Darija speech to text on port 8001 (see `asr/README.md`) |
 
 ### Install on a phone
@@ -113,7 +115,8 @@ The hosted copy has no AI services. Live OCR and speech need the laptop services
 
 ```
 CONTEXT.md             idea, decisions, feature map, status
-docs/                  annex A and B, architecture, pitch.html, screenshots
+docs/                  annex A and B, architecture, UML, jury answers, pitch (HTML and PDF)
+reports/               OCR performance and ML benchmark reports
 asr/, ocr/             local speech to text and record OCR services
 predict/               risk model trainer (ShanghaiT2DM)
 frontend/src/
@@ -124,7 +127,9 @@ frontend/src/
   dash-i18n.ts         French and Arabic for family and doctor views
 ```
 
-Stack: React 19, Vite 8, TypeScript, Tailwind CSS 4, three.js, Python (Vosk, Ollama). 63 automated tests (50 app, 9 OCR, 4 trainer).
+Stack: React 19, Vite 8, TypeScript, Tailwind CSS 4, three.js, Python (Vosk, Ollama). 72 automated tests (55 app, 13 OCR, 4 trainer).
+
+Pitch: [harboucha.vercel.app/pitch.html](https://harboucha.vercel.app/pitch.html), PDF: [docs/harboucha-pitch.pdf](docs/harboucha-pitch.pdf). Jury questions answered in [docs/jury-answers.md](docs/jury-answers.md), UML in [docs/uml.md](docs/uml.md).
 
 ## Working on it
 
