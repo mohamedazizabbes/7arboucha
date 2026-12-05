@@ -24,7 +24,7 @@ const DICT: Record<string, FrAr> = {
   Today: { fr: "Aujourd'hui", ar: 'اليوم' },
   '{a} of {b}': { fr: '{a} sur {b}', ar: '{a} من {b}' },
   'medicines taken': { fr: 'médicaments pris', ar: 'أدوية مأخوذة' },
-  'Last sugar': { fr: 'Dernier sucre', ar: 'آخر قياس للسكر' },
+  'Last sugar': { fr: 'Dernière glycémie', ar: 'آخر قياس للسكر' },
   'mg/dL at {t}': { fr: 'mg/dL à {t}', ar: 'mg/dL على الساعة {t}' },
   Alerts: { fr: 'Alertes', ar: 'التنبيهات' },
   'No alerts.': { fr: 'Aucune alerte.', ar: 'لا توجد تنبيهات.' },
@@ -35,7 +35,7 @@ const DICT: Record<string, FrAr> = {
   },
   'Fever today': { fr: 'Fièvre aujourd’hui', ar: 'حمى اليوم' },
   'Illness can raise sugar. Her doctor’s sick-day plan applies. Extra checks planned.': {
-    fr: 'La maladie peut faire monter le sucre. Le plan « jours de maladie » de son médecin s’applique. Contrôles en plus prévus.',
+    fr: 'La maladie peut faire monter la glycémie. Le plan « jours de maladie » de son médecin s’applique. Contrôles en plus prévus.',
     ar: 'المرض قد يرفع السكر. تطبق خطة أيام المرض من طبيبها. قياسات إضافية مبرمجة.',
   },
   'Fasting today, on insulin': { fr: 'Jeûne aujourd’hui, sous insuline', ar: 'صيام اليوم مع الأنسولين' },
@@ -109,6 +109,26 @@ const DICT: Record<string, FrAr> = {
 
   // doctor header and lists
   'Wednesday 9 December, 21:30': { fr: 'Mercredi 9 décembre, 21:30', ar: 'الأربعاء 9 ديسمبر، 21:30' },
+  'Good morning, {name}': { fr: 'Bonjour, {name}', ar: 'صباح الخير، {name}' },
+  'Good afternoon, {name}': { fr: 'Bon après-midi, {name}', ar: 'نهارك سعيد، {name}' },
+  'Glycemia checks': { fr: 'Contrôles de glycémie', ar: 'قياسات السكر' },
+  'Medicine times': { fr: 'Heures des médicaments', ar: 'أوقات الدواء' },
+  'Fasting, before eating anything': { fr: 'À jeun, avant de manger', ar: 'على الريق، قبل الأكل' },
+  '2 hours after breakfast': { fr: '2 heures après le petit-déjeuner', ar: 'ساعتين بعد فطور الصباح' },
+  '2 hours after lunch': { fr: '2 heures après le déjeuner', ar: 'ساعتين بعد الغداء' },
+  '2 hours after dinner': { fr: '2 heures après le dîner', ar: 'ساعتين بعد العشاء' },
+  'Average {v} mg/dL, target {lo} to {hi}': { fr: 'Moyenne {v} mg/dL, objectif {lo} à {hi}', ar: 'المعدل {v} mg/dL، الهدف من {lo} إلى {hi}' },
+  'No readings yet': { fr: 'Pas encore de mesures', ar: 'ما فماش قياسات بعد' },
+  'Above {h} on {n} of 7 evenings': { fr: 'Au-dessus de {h} sur {n} des 7 soirs', ar: 'فوق {h} في {n} من 7 عشيات' },
+  'Extra checks are added after a low, a very high reading, a big dinner or a steroid day.': {
+    fr: 'Des contrôles s’ajoutent après une hypo, une glycémie très haute, un grand dîner ou un jour de corticoïdes.',
+    ar: 'تتزاد قياسات بعد هبوط، قراءة مرتفعة برشا، عشاء كبير أو نهار كورتيزون.',
+  },
+  'Her phone reminders use these times.': { fr: 'Les rappels de son téléphone suivent ces heures.', ar: 'تذكيرات تليفونها تمشي بهالأوقات.' },
+  'PHQ-2: two questions on the last two weeks, low mood and loss of interest, each 0 to 3. A score of 3 or more calls for a PHQ-9.': {
+    fr: 'PHQ-2 : deux questions sur les deux dernières semaines, humeur basse et perte d’intérêt, notées de 0 à 3. Un score de 3 ou plus appelle un PHQ-9.',
+    ar: 'PHQ-2: سؤالين على الأسبوعين اللي فاتو، المزاج الهابط وفقدان الاهتمام، كل واحد من 0 إلى 3. نتيجة 3 أو أكثر تستحق PHQ-9.',
+  },
   'Good evening, {name}': { fr: 'Bonsoir, {name}', ar: 'مساء الخير، {name}' },
   'Search patients': { fr: 'Chercher un patient', ar: 'ابحث عن مريض' },
   'Need review': { fr: 'À revoir', ar: 'تحتاج مراجعة' },
@@ -180,7 +200,7 @@ const DICT: Record<string, FrAr> = {
   'Dr. Trabelsi': { fr: 'Dr Trabelsi', ar: 'الدكتور الطرابلسي' },
   'Nour, daughter': { fr: 'Nour, sa fille', ar: 'نور، ابنتها' },
   'Takes insulin: check blood sugar if confused or drowsy.': {
-    fr: 'Sous insuline : mesurer le sucre si elle est confuse ou somnolente.',
+    fr: 'Sous insuline : mesurer la glycémie si elle est confuse ou somnolente.',
     ar: 'تأخذ الأنسولين: قس السكر إذا كانت مشوشة أو نعسانة.',
   },
   'Takes prednisone daily: do not stop it suddenly.': {
@@ -235,7 +255,7 @@ const DICT: Record<string, FrAr> = {
   },
   'Morning metformin missed': { fr: 'Metformine du matin oubliée', ar: 'فاتت ميتفورمين الصباح' },
   'Sugar may run higher today. A check before lunch is planned.': {
-    fr: 'Le sucre peut être plus haut aujourd’hui. Un contrôle avant le déjeuner est prévu.',
+    fr: 'La glycémie peut être plus haute aujourd’hui. Un contrôle avant le déjeuner est prévu.',
     ar: 'قد يرتفع السكر اليوم. قياس قبل الغداء مبرمج.',
   },
   'Risk of a low tonight': { fr: "Risque d'hypo cette nuit", ar: 'خطر هبوط السكر الليلة' },
@@ -294,6 +314,22 @@ const DICT: Record<string, FrAr> = {
   'No changes since the last visit.': { fr: 'Aucun changement depuis la dernière visite.', ar: 'لا تغيير منذ الزيارة الأخيرة.' },
 
   // components
+  'Why: {r}.': { fr: 'Pourquoi : {r}.', ar: 'علاش: {r}.' },
+  'Set by her readings and today’s events, not by the model.': {
+    fr: 'Fixé par ses glycémies et les événements du jour, pas par le modèle.',
+    ar: 'حددته قراءاتها وأحداث اليوم، موش النموذج.',
+  },
+  'How this is estimated': { fr: 'Comment c’est estimé', ar: 'كيفاش يتحسب' },
+  'model {p}%': { fr: 'modèle {p} %', ar: 'النموذج {p}٪' },
+  'An estimate to plan checks. Not validated for clinical use.': {
+    fr: 'Une estimation pour planifier les contrôles. Non validée pour un usage clinique.',
+    ar: 'تقدير باش تخطط القياسات. موش مصادق عليه للاستعمال السريري.',
+  },
+  'A low earlier today': { fr: 'Une hypo plus tôt aujourd’hui', ar: 'هبوط سكر اليوم قبل' },
+  'Evening insulin taken': { fr: 'insuline du soir prise', ar: 'أنسولين العشية مأخوذ' },
+  'No dinner after insulin': { fr: 'pas de dîner après l’insuline', ar: 'ما تعشاتش بعد الأنسولين' },
+  'Small dinner': { fr: 'petit dîner', ar: 'عشاء صغير' },
+  'Big dinner': { fr: 'grand dîner', ar: 'عشاء كبير' },
   'Next 12 hours': { fr: 'Les 12 prochaines heures', ar: 'الساعات 12 القادمة' },
   'Risk model switched off by the AI checks. The glucose rules still alert.': {
     fr: 'Modèle de risque coupé par les contrôles IA. Les règles glycémiques alertent toujours.',
@@ -392,8 +428,8 @@ const DICT: Record<string, FrAr> = {
   'Evening limit {h}': { fr: 'Limite du soir {h}', ar: 'حد المساء {h}' },
   'Not scanned yet.': { fr: 'Pas encore scanné.', ar: 'لم يمسح بعد.' },
   'Scan waiting for the doctor to check.': { fr: 'Scan en attente de vérification par le médecin.', ar: 'المسح ينتظر تحقق الطبيب.' },
-  'Low sugar tonight (under 70 mg/dL, 21:00 to 07:00)': { fr: 'Sucre bas cette nuit (sous 70 mg/dL, 21:00 à 07:00)', ar: 'هبوط السكر الليلة (تحت 70 mg/dL، من 21:00 إلى 07:00)' },
-  'High sugar in the next 12 hours (over 250 mg/dL)': { fr: 'Sucre haut dans les 12 heures (au-dessus de 250 mg/dL)', ar: 'ارتفاع السكر خلال 12 ساعة (فوق 250 mg/dL)' },
+  'Low sugar tonight (under 70 mg/dL, 21:00 to 07:00)': { fr: 'Glycémie basse cette nuit (sous 70 mg/dL, 21:00 à 07:00)', ar: 'هبوط السكر الليلة (تحت 70 mg/dL، من 21:00 إلى 07:00)' },
+  'High sugar in the next 12 hours (over 250 mg/dL)': { fr: 'Glycémie haute dans les 12 heures (au-dessus de 250 mg/dL)', ar: 'ارتفاع السكر خلال 12 ساعة (فوق 250 mg/dL)' },
   'Photos stay on this clinic’s Wi-Fi. Review every field before saving.': { fr: 'Les photos restent sur le Wi-Fi du cabinet. Vérifiez chaque champ avant d’enregistrer.', ar: 'تبقى الصور على شبكة الواي فاي في العيادة. راجع كل حقل قبل الحفظ.' },
   'Scan with phone': { fr: 'Scanner avec le téléphone', ar: 'امسح بالهاتف' },
   'Choose photo on this computer': { fr: 'Choisir une photo sur cet ordinateur', ar: 'اختر صورة من هذا الحاسوب' },
@@ -418,10 +454,10 @@ const DICT: Record<string, FrAr> = {
 
 /** Dynamic alert titles and texts from the glucose rules and the store. */
 const PATTERNS: [RegExp, FrAr][] = [
-  [/^Very low sugar: (\d+) mg\/dL$/, { fr: 'Sucre très bas : $1 mg/dL', ar: 'سكر منخفض جدا: $1 mg/dL' }],
-  [/^Low sugar: (\d+) mg\/dL$/, { fr: 'Sucre bas : $1 mg/dL', ar: 'سكر منخفض: $1 mg/dL' }],
-  [/^Very high sugar: (\d+) mg\/dL$/, { fr: 'Sucre très haut : $1 mg/dL', ar: 'سكر مرتفع جدا: $1 mg/dL' }],
-  [/^High sugar: (\d+) mg\/dL$/, { fr: 'Sucre haut : $1 mg/dL', ar: 'سكر مرتفع: $1 mg/dL' }],
+  [/^Very low sugar: (\d+) mg\/dL$/, { fr: 'Glycémie très basse : $1 mg/dL', ar: 'سكر منخفض جدا: $1 mg/dL' }],
+  [/^Low sugar: (\d+) mg\/dL$/, { fr: 'Glycémie basse : $1 mg/dL', ar: 'سكر منخفض: $1 mg/dL' }],
+  [/^Very high sugar: (\d+) mg\/dL$/, { fr: 'Glycémie très haute : $1 mg/dL', ar: 'سكر مرتفع جدا: $1 mg/dL' }],
+  [/^High sugar: (\d+) mg\/dL$/, { fr: 'Glycémie haute : $1 mg/dL', ar: 'سكر مرتفع: $1 mg/dL' }],
   [/^Under (\d+)\. Call her now\. If she is confused or cannot swallow, call SAMU 190\.$/, {
     fr: 'Sous $1. Appelez-la maintenant. Si elle est confuse ou ne peut pas avaler, appelez le SAMU 190.',
     ar: 'تحت $1. اتصل بها الآن. إذا كانت مشوشة أو لا تستطيع البلع، اتصل بالإسعاف 190.',
@@ -432,6 +468,13 @@ const PATTERNS: [RegExp, FrAr][] = [
   [/^Risk of a low tonight: (\d+)%$/, { fr: "Risque d'hypo cette nuit : $1 %", ar: 'خطر هبوط السكر الليلة: $1٪' }],
   [/^Risk of a high in the next 12 hours: (\d+)%$/, { fr: "Risque d'hyper dans les 12 heures : $1 %", ar: 'خطر ارتفاع السكر خلال 12 ساعة: $1٪' }],
   [/^(.+) used for (\d+) of (\d+) injections in 14 days\.$/, { fr: '$1 utilisé pour $2 des $3 injections en 14 jours.', ar: '$1 استعمل في $2 من $3 حقنة في 14 يوما.' }],
+  [/^Today (\d\d:\d\d)$/, { fr: 'Aujourd’hui $1', ar: 'اليوم $1' }],
+  [/^Lowest sugar today (\d+) mg\/dL$/, { fr: 'glycémie la plus basse aujourd’hui $1 mg/dL', ar: 'أقل سكر اليوم $1 mg/dL' }],
+  [/^Highest sugar today (\d+) mg\/dL$/, { fr: 'glycémie la plus haute aujourd’hui $1 mg/dL', ar: 'أعلى سكر اليوم $1 mg/dL' }],
+  [/^Fasting sugar (\d+) mg\/dL$/, { fr: 'glycémie à jeun $1 mg/dL', ar: 'السكر على الريق $1 mg/dL' }],
+  [/^Evening sugar (\d+) mg\/dL on average, last 3 days$/, { fr: 'glycémie du soir $1 mg/dL en moyenne sur 3 jours', ar: 'سكر العشية $1 mg/dL في المعدل، آخر 3 أيام' }],
+  [/^Prednisone (\d+) mg today$/, { fr: 'prednisone $1 mg aujourd’hui', ar: 'بريدنيزون $1 ملغ اليوم' }],
+  [/^Today (\d\d:\d\d): (.*)$/, { fr: 'Aujourd’hui $1 : $2', ar: 'اليوم $1: $2' }],
   [/^Mon (\d\d:\d\d)$/, { fr: 'Lun $1', ar: 'الإثنين $1' }],
   [/^Tue (\d\d:\d\d)$/, { fr: 'Mar $1', ar: 'الثلاثاء $1' }],
   [/^Wed (\d\d:\d\d)$/, { fr: 'Mer $1', ar: 'الأربعاء $1' }],
@@ -440,7 +483,7 @@ const PATTERNS: [RegExp, FrAr][] = [
   [/^Sat (\d\d:\d\d)$/, { fr: 'Sam $1', ar: 'السبت $1' }],
   [/^Sun (\d\d:\d\d)$/, { fr: 'Dim $1', ar: 'الأحد $1' }],
   [/^Tired or down on (\d+) of the last (\d+) check-ins, most often about her sugar \((\d+)\)\. Worth asking about at the visit\.$/, {
-    fr: 'Fatiguée ou moral bas sur $1 des $2 derniers bilans, surtout à cause de son sucre ($3). À aborder pendant la visite.',
+    fr: 'Fatiguée ou moral bas sur $1 des $2 derniers bilans, surtout à cause de sa glycémie ($3). À aborder pendant la visite.',
     ar: 'متعبة أو حزينة في $1 من آخر $2 متابعات، غالبا بسبب السكر ($3). يستحسن السؤال عن ذلك في الزيارة.',
   }],
   [/^Tired or down on (\d+) of the last (\d+) check-ins, most often about the injections \((\d+)\)\. Worth asking about at the visit\.$/, {

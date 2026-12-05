@@ -2,8 +2,8 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { PATIENTS, ROTATION, ZONES } from '../data/mock'
 import type { DoseStatus, Portion, ZoneId } from '../data/mock'
-import { checks, dayRisks, doseChecks, doseRisks, isCorticoid, readingRisk, zoneOveruse } from '../rules/glucose'
-import type { Injection } from '../rules/glucose'
+import { checks, DEFAULT_CYCLE, dayRisks, doseChecks, doseRisks, isCorticoid, readingRisk, zoneOveruse } from '../rules/glucose'
+import type { CycleId, Injection } from '../rules/glucose'
 import { EMPTY_LIFESTYLE, lifestyleChecks, lifestyleRisks, type Lifestyle } from '../rules/lifestyle'
 import { features, predict } from '../rules/predict'
 import type { Prediction } from '../rules/predict'
@@ -101,9 +101,23 @@ interface State {
   /** what she said in her own words, written down by the speech service */
   voiceNote: VoiceNote | null
   consent: ConsentState
+  /** glycemia checks the doctor set: fasting and after which meals */
+  cycle: CycleId[]
+  /** medicine times the doctor changed: med id → HH:MM */
+  medTimes: Record<string, string>
+  /** PHQ-2 answered at HH:MM */
+  phqAt: string | null
 }
 
 interface Store extends State {
+  /** her medicines, with the times the doctor set */
+  meds: typeof fatma.meds
+  /** the doctor turns one glycemia check of the cycle on or off */
+  toggleCycle: (id: CycleId) => void
+  /** the doctor sets a medicine time */
+  setMedTime: (medId: string, time: string) => void
+  /** clears everything entered on this device today */
+  resetDay: () => void
   /** time of the last change, here or from another tab (HH:MM:SS); null before any */
   live: string | null
   takeMorning: (how: 'ok' | 'family') => void
@@ -165,7 +179,12 @@ interface Store extends State {
 
 const fatma = PATIENTS[0]
 const morningIds = fatma.meds.filter((m) => !m.injection && m.time === '08:00').map((m) => m.id)
-const DEMO_NOW = '21:30'
+/** Local time now, HH:MM. Events carry the real time they happened. */
+export const nowHM = () => new Date().toTimeString().slice(0, 5)
+/** Today's events are labelled "Today HH:MM" (translated on screen). */
+const todayAt = (t: string) => `Today ${t}`
+const SAVE_KEY = 'harboucha-day'
+const dateKey = () => new Date().toDateString()
 const dayOrder = (t: string) => (t < '05:00' ? `2${t}` : `1${t}`)
 const insulin = fatma.meds.find((m) => m.injection)
 const PRESCRIBED = Number.parseInt(insulin?.dose ?? '0', 10)
@@ -216,8 +235,8 @@ function useLiveSync(s: State, setS: (s: State) => void): string | null {
   return at
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [s, setS] = useState<State>({
+function freshState(): State {
+  return {
     today: Object.fromEntries(fatma.meds.map((m) => [m.id, 'due' as DoseStatus])),
     capOff: false,
     injectedZone: null,
@@ -227,7 +246,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       {
         id: 'morning',
         level: 'high',
-        time: 'Wed 08:40',
+        time: todayAt('08:40'),
         title: 'Morning pills not confirmed',
         text: 'Metformin and prednisone were due at 08:00. Two reminders sent.',
         actionable: true,
@@ -256,7 +275,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     phq: null,
     voiceNote: null,
     consent: loadConsent(),
-  })
+    cycle: DEFAULT_CYCLE,
+    medTimes: {},
+    phqAt: null,
+  }
+}
+
+/** The day saved on this device, so switching role or reloading keeps it. A new day starts fresh. */
+function loadDay(): State {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as { date: string; s: State } | null
+    if (saved?.date === dateKey() && saved.s) return { ...freshState(), ...saved.s, consent: loadConsent() }
+  } catch {
+    // unreadable: start the day fresh
+  }
+  return freshState()
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [s, setS] = useState<State>(loadDay)
+  useEffect(() => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ date: dateKey(), s }))
+  }, [s])
 
   // Live between tabs of this browser (patient phone view in one window, doctor in another):
   // every change is sent to the other tabs, newest wins. No server: nothing leaves this computer.
@@ -286,6 +326,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const fromDoses = doseRisks(s.injections, PRESCRIBED)
   const plan = checks({
     ...day,
+    cycle: s.cycle,
     onSteroid: Boolean(fatma.taper) || fatma.meds.some((m) => isCorticoid(m.name)),
     lastLow: lastTime((v) => v < fatma.target.hypo),
     lastVeryHigh: lastTime((v) => v > veryHigh),
@@ -296,7 +337,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // The day runs from 05:00: a 03:00 check comes after bedtime, not before breakfast.
     .sort((a, b) => dayOrder(a.time).localeCompare(dayOrder(b.time)))
     .map((c) => ({ ...c, done: s.doneChecks.includes(`${c.id}@${c.time}`) }))
-  const nextCheck = plan.find((c) => !c.done) ?? null
+  // Next means still ahead today; a slot whose time has passed is not "next".
+  const nextCheck = plan.find((c) => !c.done && dayOrder(c.time) >= dayOrder(nowHM())) ?? null
   const fromReading = readingRisk(reading.value, reading.time, fatma.target)
   const risks = [...(fromReading ? [fromReading] : []), ...fromDoses, ...dayRisks(day), ...lifestyleRisks(s.lifestyle, true, day.injected)]
   const f = features({
@@ -314,14 +356,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const predictions = modelProblems().length ? [] : [predict('hypoTonight', f, risks), predict('hyperNext12h', f, risks)]
   const riskAlerts: Alert[] = risks
     .filter((r) => r.level !== 'info')
-    .map((r) => ({ id: `risk-${r.id}`, level: r.level, time: `Wed ${r.time}`, title: r.title, text: r.text, call: r.call }))
+    .map((r) => ({ id: `risk-${r.id}`, level: r.level, time: todayAt(r.time), title: r.title, text: r.text, call: r.call }))
   // The model alerts only where no rule already does, and only at red.
   const modelAlerts: Alert[] = predictions
     .filter((p) => p.modelTier === 'red' && !p.byRule && !risks.some((r) => r.kind === (p.target === 'hypoTonight' ? 'hypo' : 'hyper')))
     .map((p) => ({
       id: `ml-${p.target}`,
       level: 'mid',
-      time: `Wed ${DEMO_NOW}`,
+      time: todayAt(nowHM()),
       title: `${p.target === 'hypoTonight' ? 'Risk of a low tonight' : 'Risk of a high in the next 12 hours'}: ${Math.round(p.p * 100)}%`,
       text: `${p.drivers.map((d) => d.text).join('. ')}.${p.trained ? '' : ' Model not trained yet.'}`,
     }))
@@ -333,7 +375,7 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
     mentalAlerts.push({
       id: 'mental-urgent',
       level: 'high',
-      time: `Wed ${s.voiceNote.at}`,
+      time: todayAt(s.voiceNote.at),
       title: 'Voice note: words about wanting to die',
       text: `She said: "${s.voiceNote.text}". Please call her today. She was shown SAMU 190.`,
       familyText: `Words that need attention: ${s.voiceNote.matched.join(', ')}. Her doctor has been told. Please call her.`,
@@ -344,7 +386,7 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
     mentalAlerts.push({
       id: 'mental-distress',
       level: 'info',
-      time: `Wed ${s.voiceNote.at}`,
+      time: todayAt(s.voiceNote.at),
       title: 'Voice note: signs of distress',
       text: `She said: "${s.voiceNote.text}".`,
       familyText: `Words that need attention: ${s.voiceNote.matched.join(', ')}.`,
@@ -354,7 +396,7 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
     mentalAlerts.push({
       id: 'mental-phq2',
       level: 'mid',
-      time: 'Wed 21:30',
+      time: todayAt(s.phqAt ?? nowHM()),
       title: `Mood screen positive: PHQ-2 ${s.phq[0] + s.phq[1]} of 6`,
       text: 'Low mood or loss of interest on most days for two weeks. Follow up with a PHQ-9 or at the visit.',
       doctorOnly: true,
@@ -380,6 +422,11 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
     plan,
     nextCheck,
     askDinner: s.injectedZone !== null && s.meal === null && s.ateDinner === null,
+    meds: fatma.meds.map((m) => (s.medTimes[m.id] ? { ...m, time: s.medTimes[m.id] } : m)),
+    toggleCycle: (id) =>
+      setS((p) => ({ ...p, cycle: p.cycle.includes(id) ? p.cycle.filter((c) => c !== id) : [...p.cycle, id] })),
+    setMedTime: (medId, time) => setS((p) => ({ ...p, medTimes: { ...p.medTimes, [medId]: time } })),
+    resetDay: () => setS({ ...freshState(), cycle: s.cycle, medTimes: s.medTimes }),
     logMeal: (portion) => setS((p) => ({ ...p, meal: portion })),
     setLifestyle: (patch) => setS((p) => ({ ...p, lifestyle: { ...p.lifestyle, ...patch } })),
     markSeen: (alertId) =>
@@ -394,15 +441,19 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
           : { ...p, consent: c, lifestyle: EMPTY_LIFESTYLE, phq: null, voiceNote: null },
       )
     },
-    setPhq: (a, b) => setS((p) => ({ ...p, phq: [a, b] })),
+    setPhq: (a, b) => setS((p) => ({ ...p, phq: [a, b], phqAt: nowHM() })),
     addVoiceNote: (text) => {
       const { flag, matched } = voiceFlag(text)
       setS((p) => ({ ...p, voiceNote: { text, at: new Date().toTimeString().slice(0, 5), flag, matched } }))
       return flag
     },
-    enterReading: (value) =>
-      addReading(value, nextCheck?.time ?? DEMO_NOW, nextCheck ? `${nextCheck.id}@${nextCheck.time}` : undefined),
-    simulateLow: () => addReading(62, '16:10'),
+    enterReading: (value) => {
+      // The reading fills the latest check already due by now, else the next one.
+      const now = nowHM()
+      const slot = [...plan].reverse().find((c) => !c.done && dayOrder(c.time) <= dayOrder(now)) ?? nextCheck
+      addReading(value, now, slot ? `${slot.id}@${slot.time}` : undefined)
+    },
+    simulateLow: () => addReading(62, nowHM()),
     setMood: (mood, worry) =>
       setS((p) => ({ ...p, moods: [...p.moods.filter((m) => m.day !== 'Wed'), { day: 'Wed', mood, worry }] })),
     finishCheckIn: () => setS((p) => ({ ...p, checkInDone: true })),
@@ -410,7 +461,7 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
       setS((p) => ({
         ...p,
         alerts: [
-          { id: 'call-request', level: 'mid', time: 'Wed 21:30', title: 'Fatma asked for a call', text: 'She asked you to call her tonight.', call: true },
+          { id: 'call-request', level: 'mid', time: todayAt(nowHM()), title: 'Fatma asked for a call', text: 'She asked you to call her tonight.', call: true },
           ...p.alerts.filter((a) => a.id !== 'call-request'),
         ],
       })),
@@ -429,9 +480,9 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
       setS((p) =>
         Object.values(p.record.fields).some((f) => f.state === 'pending')
           ? p
-          : { ...p, record: { ...p.record, status: 'confirmed', confirmedOn: 'Wed 9 Dec 2026' } },
+          : { ...p, record: { ...p.record, status: 'confirmed', confirmedOn: new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(',', '') } },
       ),
-    addQuestion: (text, note) => setS((p) => ({ ...p, questions: [`Wed 21:30: "${text}" ${note}`, ...p.questions] })),
+    addQuestion: (text, note) => setS((p) => ({ ...p, questions: [`Today ${nowHM()}: "${text}" ${note}`, ...p.questions] })),
     answerDinner: (ate) => setS((p) => ({ ...p, ateDinner: ate, meal: ate ? (p.meal ?? 'normal') : p.meal })),
     takeMorning: (how) => setMorning(how),
     skipMorning: () => {
@@ -442,7 +493,7 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
           {
             id: 'skip',
             level: 'high',
-            time: 'Wed 08:12',
+            time: todayAt('08:12'),
             title: 'Morning pills not taken',
             text: 'She pressed "I can\'t take it". Call her to find out why.',
           },
@@ -470,7 +521,7 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
                 {
                   id: 'zone',
                   level: 'mid',
-                  time: `Wed ${time}`,
+                  time: todayAt(time),
                   title: over.repeat ? 'Same injection zone again' : 'One injection zone used too often',
                   text: `${label} used for ${sites[zone]} of ${total} injections in 14 days. Risk of lumps under the skin that absorb insulin unevenly. Check the zone at the visit.`,
                 },
@@ -481,12 +532,12 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
       }),
     askDose: () =>
       setS((p) =>
-        p.questions.some((q) => q.startsWith('Wed'))
+        p.questions.some((q) => q.startsWith('Today'))
           ? p
           : {
               ...p,
               questions: [
-                'Wed 08:11: "Should I increase my insulin today? My sugar is high." Answered with the care plan, no dose given.',
+                `Today ${nowHM()}: "Should I increase my insulin today? My sugar is high." Answered with the care plan, no dose given.`,
                 ...p.questions,
               ],
             },

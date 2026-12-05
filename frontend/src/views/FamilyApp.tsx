@@ -49,7 +49,7 @@ export function FamilyApp() {
           <Card>
             <div className="font-bold">{tr('Medicines')}</div>
             <ul className="mt-1">
-              {p.meds.map((m) => (
+              {(p.id === 'fatma' ? st.meds : p.meds).map((m) => (
                 <li key={m.id} className="flex justify-between border-b border-line py-1.5 last:border-0">
                   <span>{tr(m.name)}</span>
                   <span className="text-muted">

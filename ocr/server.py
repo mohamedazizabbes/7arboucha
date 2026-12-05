@@ -92,6 +92,7 @@ FIELDS = [
     ("blood", "Groupe sanguin", "blood group, like A+ or O-"),
     ("allergy", "Allergies", "allergies"),
     ("dt2", "Diagnostic", "main diagnosis"),
+    ("symptoms", "Symptômes", "symptoms the patient reports"),
     ("hta", "Antécédents", "first history item (for example HTA)"),
     ("pmr", "Antécédents", "second history item, often handwritten"),
     ("met", "Traitement", "the metformin line: name, dose, times"),

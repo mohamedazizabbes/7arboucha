@@ -13,6 +13,7 @@ import type { Risk } from '../rules/glucose'
 import type { Prediction } from '../rules/predict'
 import { moodInsight } from '../rules/mood'
 import { phq2Positive, REVIEWED as MENTAL_REVIEWED } from '../rules/mental'
+import { CYCLE, type CycleId } from '../rules/glucose'
 import { REVIEWED } from '../rules/lifestyle'
 import { RecordScan } from '../components/RecordScan'
 import { RiskForecast } from '../components/RiskForecast'
@@ -109,7 +110,7 @@ function summary(
       text: tr('{zone} used for {a} of {b} injections. Consider examining that zone.', { zone: tr(ZONES.find((z) => z.id === top)!.label), a: sites[top], b: total }),
       src: tr('Pen cap and site log'),
     })
-  if (p.id === 'fatma' && questions.some((q) => q.startsWith('Wed') && q.includes('no dose given')))
+  if (p.id === 'fatma' && questions.some((q) => q.startsWith('Today') && q.includes('no dose given')))
     items.push({ text: tr('She asked whether to raise her insulin. The assistant gave the care plan and no dose.'), src: tr('Question log') })
   if (p.review === 'watch')
     items.push({
@@ -154,6 +155,18 @@ function useFlash(value: unknown): boolean {
   return on
 }
 
+/** The local date and time, refreshed every 20 seconds. */
+function useNow(): Date {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(new Date()), 20000)
+    return () => window.clearInterval(t)
+  }, [])
+  return now
+}
+
+const LOCALE = { en: 'en-GB', fr: 'fr-FR', ar: 'ar-TN' } as const
+
 /** A number on the dashboard that flashes when it changes. */
 function LiveCard({ label, value, note }: { label: string; value: string | number; note: string }) {
   const flash = useFlash(value)
@@ -181,7 +194,10 @@ function StatusPill({ tone, text }: { tone: Parameters<typeof Pill>[0]['tone']; 
 export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; doctorName?: string } = {}) {
   const st = useStore()
   const tr = useTr()
-  const { days } = useLang()
+  const { days, lang } = useLang()
+  const now = useNow()
+  const hour = now.getHours()
+  const greeting = hour < 12 ? 'Good morning, {name}' : hour < 18 ? 'Good afternoon, {name}' : 'Good evening, {name}'
   const mine = doctorId ? PATIENTS.filter((x) => x.doctor === doctorId) : PATIENTS
   const [selectedId, setSelectedId] = useState(mine[0]?.id ?? 'fatma')
   const [query, setQuery] = useState('')
@@ -217,7 +233,7 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="flex flex-wrap items-center gap-3 text-muted">
-              {tr('Wednesday 9 December, 21:30')}
+              {now.toLocaleString(LOCALE[lang], { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
               <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1 text-sm text-ink">
                 <span className="relative flex h-2.5 w-2.5">
                   {st.live && <span key={st.live} className="live-ping absolute inline-flex h-full w-full rounded-full bg-ok" />}
@@ -226,7 +242,7 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
                 {st.live ? tr('Live, updated {t}', { t: st.live }) : tr('Live')}
               </span>
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tr('Good evening, {name}', { name: doctorName ?? 'Dr. Trabelsi' })}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tr(greeting, { name: doctorName ?? 'Dr. Trabelsi' })}</h1>
           </div>
           <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm">
             <Search size={16} className="text-muted" aria-hidden />
@@ -286,6 +302,7 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
               ))}
             </ul>
           )}
+          {mine.some((x) => x.id === 'fatma') && <h3 className="mt-4 border-t border-line pt-3 font-semibold">Fatma Ben Salah</h3>}
           {mine.some((x) => x.id === 'fatma') && <ConsentStatus />}
           {mine.some((x) => x.id === 'fatma') && st.shared && <LifestyleToday />}
           {mine.some((x) => x.id === 'fatma') && st.shared && st.consent !== 'refused' && st.consent?.mental && <MentalToday />}
@@ -374,13 +391,13 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
             </Card>
             <Card>
               <h3 className="mb-3 font-semibold">{tr('Pre-visit summary')}</h3>
-              <ol className="flex list-decimal flex-col gap-2.5 ps-5 text-sm leading-relaxed">
+              <ul className="flex flex-col gap-2.5 text-sm leading-relaxed">
                 {summary(p, today, sites, st.questions, p.id === 'fatma' ? st.reading : null, p.id === 'fatma' ? st.risks : [], p.id === 'fatma' ? { done: st.plan.filter((c) => c.done).length, planned: st.plan.length } : null, p.id === 'fatma' ? moodInsight(st.moods) : null, p.id === 'fatma' ? st.predictions : [], tr).map((s) => (
                   <li key={s.text}>
                     {s.text} <span className="text-xs text-teal">{s.src}</span>
                   </li>
                 ))}
-              </ol>
+              </ul>
               <p className="mt-4 text-xs text-muted">{tr('Drafted automatically from the logs. Check before use.')}</p>
             </Card>
           </div>
@@ -392,12 +409,14 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
             </div>
           )}
 
+          {p.id === 'fatma' && <CarePlan />}
+
           {p.id === 'fatma' && <RecordScan />}
 
           <div className="grid gap-5 [&>*]:min-w-0 xl:grid-cols-2">
             <Card>
               <h3 className="mb-3 font-semibold">{tr('Doses, last 7 days')}</h3>
-              <AdherenceGrid patient={p} today={today} />
+              <AdherenceGrid patient={p.id === 'fatma' ? { ...p, meds: st.meds } : p} today={today} />
             </Card>
             <Card>
               <h3 className="mb-3 font-semibold">{tr('Injection sites, last 14 days')}</h3>
@@ -541,7 +560,7 @@ function LifestyleToday() {
   ].filter((x): x is string => Boolean(x))
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <h3 className="text-sm font-semibold">Fatma Ben Salah: {tr('Lifestyle today')}</h3>
+      <h3 className="text-sm font-semibold">{tr('Lifestyle today')}</h3>
       {chips.length ? (
         <ul className="mt-2 flex flex-wrap gap-2">
           {chips.map((c) => (
@@ -566,11 +585,14 @@ function MentalToday() {
   const score = st.phq ? st.phq[0] + st.phq[1] : null
   return (
     <div className="mt-4 border-t border-line pt-3">
-      <h3 className="text-sm font-semibold">Fatma Ben Salah: {tr('Mental health')}</h3>
+      <h3 className="text-sm font-semibold">{tr('Mental health')}</h3>
       <p className="mt-1 text-sm">
         {score === null
           ? tr('PHQ-2 not asked yet.')
           : tr('PHQ-2: {n} of 6 ({r})', { n: String(score), r: tr(phq2Positive(...st.phq!) ? 'positive, follow up' : 'negative') })}
+      </p>
+      <p className="mt-1 text-xs text-muted">
+        {tr('PHQ-2: two questions on the last two weeks, low mood and loss of interest, each 0 to 3. A score of 3 or more calls for a PHQ-9.')}
       </p>
       {n && (
         <div className={`mt-2 rounded-xl p-3 text-sm ${n.flag === 'urgent' ? 'bg-alert-soft' : n.flag === 'distress' ? 'bg-warn-soft' : 'bg-mint'}`}>
@@ -596,8 +618,8 @@ function ConsentStatus() {
   const c = st.consent
   const yes = (b: boolean) => tr(b ? 'yes' : 'no')
   return (
-    <div className="mt-4 border-t border-line pt-3 text-sm">
-      <h3 className="font-semibold">Fatma Ben Salah: {tr('Consent')}</h3>
+    <div className="mt-2 text-sm">
+      <h3 className="font-semibold">{tr('Consent')}</h3>
       {c && c !== 'refused' ? (
         <p className="mt-1">
           {tr('Given at {t}. Family sees alerts: {f}. Mood and voice check: {m}. Family sees flagged words: {w}.', {
@@ -611,5 +633,72 @@ function ConsentStatus() {
         <p className="mt-1 text-alert">{tr(c === 'refused' ? 'She refused. Her live data is not shared.' : 'Not given yet. Her live data is hidden until she agrees on her phone.')}</p>
       )}
     </div>
+  )
+}
+
+/** The doctor sets Fatma's glycemia check cycle and her medicine times, next to her own numbers. */
+function CarePlan() {
+  const st = useStore()
+  const tr = useTr()
+  const fatma = PATIENTS[0]
+  const avg = (xs: number[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length)
+  const fasting = fatma.glucose.fasting.slice(-7)
+  const evening = fatma.glucose.evening.slice(-7)
+  const hint: Record<CycleId, string> = {
+    fasting: tr('Average {v} mg/dL, target {lo} to {hi}', { v: avg(fasting), lo: fatma.target.low, hi: fatma.target.fastingHigh }),
+    'after-breakfast': tr('No readings yet'),
+    'after-lunch': tr('No readings yet'),
+    'after-dinner': tr('Above {h} on {n} of 7 evenings', { h: fatma.target.high, n: evening.filter((v) => v > fatma.target.high).length }),
+  }
+  return (
+    <Card>
+      <h3 className="font-semibold">{tr('Care plan')}</h3>
+      <div className="mt-3 grid gap-6 md:grid-cols-2">
+        <fieldset>
+          <legend className="text-sm font-semibold">{tr('Glycemia checks')}</legend>
+          <ul className="mt-2 flex flex-col gap-2">
+            {CYCLE.map((c) => (
+              <li key={c.id}>
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-1 accent-forest"
+                    checked={st.cycle.includes(c.id as CycleId)}
+                    onChange={() => st.toggleCycle(c.id as CycleId)}
+                  />
+                  <span>
+                    {tr(c.why)}
+                    <span className="block text-xs text-muted">{hint[c.id as CycleId]}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">
+            {tr('Extra checks are added after a low, a very high reading, a big dinner or a steroid day.')}
+          </p>
+        </fieldset>
+        <fieldset>
+          <legend className="text-sm font-semibold">{tr('Medicine times')}</legend>
+          <ul className="mt-2 flex flex-col gap-2">
+            {st.meds.map((m) => (
+              <li key={m.id} className="flex items-center justify-between gap-3 text-sm">
+                <label htmlFor={`time-${m.id}`}>
+                  {tr(m.name)} {tr(m.dose)}
+                </label>
+                <input
+                  id={`time-${m.id}`}
+                  type="time"
+                  value={m.time}
+                  onChange={(e) => e.target.value && st.setMedTime(m.id, e.target.value)}
+                  className="rounded-lg border border-line px-2 py-1"
+                />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">{tr('Her phone reminders use these times.')}</p>
+        </fieldset>
+      </div>
+    </Card>
   )
 }

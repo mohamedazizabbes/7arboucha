@@ -75,14 +75,14 @@ function SugarChecks() {
   }
   return (
     <Card>
-      <div className="mb-2 text-lg font-bold">{t('checksTitle')}</div>
+      <div className="text-lg font-bold">{t('checksTitle')}</div>
+      <p className="mb-2 text-[15px] text-muted">{t('checksCycle', { doc: t('doctorName') })}</p>
       <ul className="mb-4">
         {st.plan.map((c) => (
           <li
             key={c.id}
             className={`flex items-baseline gap-3 border-b border-line py-2 text-[17px] last:border-0 ${c.id === st.nextCheck?.id ? 'font-bold' : ''}`}
           >
-            <span className="w-14 shrink-0">{c.time}</span>
             <span className="flex-1">{t(`check.${c.id}` as Key)}</span>
             <span className={c.done ? 'text-ok' : c.id === st.nextCheck?.id ? 'text-forest' : 'text-muted'}>
               {c.done ? t('done') : c.id === st.nextCheck?.id ? t('next') : ''}
@@ -282,7 +282,7 @@ export function PatientApp() {
             {t('medicines')}
           </div>
           <ul>
-            {fatma.meds.map((m) => {
+            {st.meds.map((m) => {
               const [txt, cls] =
                 m.injection && st.today[m.id] === 'ok'
                   ? [t('status.pen'), 'text-ok']
@@ -391,7 +391,7 @@ function Reminders() {
   const [on, setOn] = useState(() => localStorage.getItem('remindersOn') === '1')
   const [blocked, setBlocked] = useState(false)
   const list: Reminder[] = [
-    ...fatma.meds.map((m) => ({ id: `med-${m.id}`, time: m.time, title: t('rem.meds'), body: `${m.name} ${m.dose}` })),
+    ...st.meds.map((m) => ({ id: `med-${m.id}`, time: m.time, title: t('rem.meds'), body: `${m.name} ${m.dose}` })),
     ...st.plan.filter((c) => !c.done).map((c) => ({ id: `check-${c.id}`, time: c.time, title: t('rem.sugar'), body: t(`check.${c.id}` as Key) })),
     { id: 'my-day', time: '20:30', title: t('rem.day'), body: t('rem.dayBody') },
   ]

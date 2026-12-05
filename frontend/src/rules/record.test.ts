@@ -17,6 +17,7 @@ describe('intentOf', () => {
     ['السكر طاح شنعمل', 'hypo'],
     ['Mes allergies', 'allergy'],
     ['Si mon sucre est bas', 'hypo'],
+    ['Si ma glycémie est basse', 'hypo'],
     ['My insulin', 'insulin'],
     ['نجم ناكل التمر؟', 'unknown'],
   ])('%s → %s', (q, intent) => expect(intentOf(q)).toBe(intent))

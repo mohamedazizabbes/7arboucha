@@ -54,6 +54,14 @@ describe('checks', () => {
     expect(c.find((x) => x.id === 'recheck-low')?.time).toBe('16:25')
     expect(c.some((x) => x.id === 'bedtime')).toBe(true)
   })
+  it('follows the cycle the doctor set', () => {
+    const c = checks({ ...day, onSteroid: false, lastLow: null, lastVeryHigh: null, cycle: ['fasting', 'after-lunch'] })
+    expect(c.map((x) => x.id)).toEqual(['fasting', 'after-lunch'])
+  })
+  it('adds the after-dinner check on a steroid even when the doctor left it out', () => {
+    const c = checks({ ...day, onSteroid: true, lastLow: null, lastVeryHigh: null, cycle: ['fasting'] })
+    expect(c.map((x) => x.id)).toEqual(['fasting', 'after-dinner'])
+  })
   it('addMin wraps past midnight', () => {
     expect(addMin('23:50', 20)).toBe('00:10')
   })

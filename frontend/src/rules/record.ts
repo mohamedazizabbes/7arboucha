@@ -16,7 +16,7 @@
  */
 import type { Lang } from '../i18n'
 
-export type FieldKind = 'identity' | 'condition' | 'allergy' | 'medicine' | 'target' | 'plan' | 'visit' | 'doctor'
+export type FieldKind = 'identity' | 'condition' | 'allergy' | 'medicine' | 'target' | 'plan' | 'visit' | 'doctor' | 'symptom'
 
 export interface Field {
   id: string
@@ -35,38 +35,51 @@ export interface Field {
   box: [number, number, number, number]
 }
 
+/** Fields that share a heading (history, treatment) sit in one box on the fiche. */
+export function groupBox(heading: string): [number, number, number, number] | null {
+  const same = FICHE.filter((f) => f.heading === heading)
+  if (same.length < 2) return null
+  const x = Math.min(...same.map((f) => f.box[0])) - 6
+  const y = Math.min(...same.map((f) => f.box[1])) - 18
+  const r = Math.max(...same.map((f) => f.box[0] + f.box[2])) + 6
+  const b = Math.max(...same.map((f) => f.box[1] + f.box[3])) + 6
+  return [x, y, r - x, b - y]
+}
+
 export const NEEDS_CHECK = 0.85
 export const PATIENT_NODE = 'Fatma Ben Salah'
 
 export const FICHE: Field[] = [
   { id: 'name', kind: 'identity', heading: 'Nom et prénom', read: 'BEN SALAH Fatma', confidence: 0.97,
-    says: { en: 'Fatma Ben Salah', fr: 'Fatma Ben Salah', ar: 'فاطمة بن صالح' }, box: [40, 120, 520, 34] },
+    says: { en: 'Fatma Ben Salah', fr: 'Fatma Ben Salah', ar: 'فاطمة بن صالح' }, box: [40, 108, 520, 34] },
   { id: 'born', kind: 'identity', heading: 'Date de naissance', read: '14/03/1958', confidence: 0.93,
-    says: { en: 'born 14 March 1958', fr: 'née le 14 mars 1958', ar: 'مولودة في 14 مارس 1958' }, box: [40, 158, 250, 34] },
+    says: { en: 'born 14 March 1958', fr: 'née le 14 mars 1958', ar: 'مولودة في 14 مارس 1958' }, box: [40, 146, 250, 34] },
   { id: 'blood', kind: 'identity', heading: 'Groupe sanguin', read: 'A+', confidence: 0.96,
-    says: { en: 'A+', fr: 'A+', ar: 'A+' }, box: [310, 158, 250, 34] },
+    says: { en: 'A+', fr: 'A+', ar: 'A+' }, box: [310, 146, 250, 34] },
   { id: 'allergy', kind: 'allergy', heading: 'Allergies', read: 'Pénicilline', confidence: 0.91, code: 'Z88.0',
-    says: { en: 'penicillin', fr: 'pénicilline', ar: 'البنسلين' }, box: [40, 200, 520, 34] },
+    says: { en: 'penicillin', fr: 'pénicilline', ar: 'البنسلين' }, box: [40, 184, 520, 34] },
   { id: 'dt2', kind: 'condition', heading: 'Diagnostic', read: 'Diabète type 2 (2014), sous insuline', confidence: 0.94, code: 'E11',
-    says: { en: 'type 2 diabetes, on insulin', fr: 'diabète de type 2, sous insuline', ar: 'السكري من النوع الثاني، مع الأنسولين' }, box: [40, 262, 520, 34] },
+    says: { en: 'type 2 diabetes, on insulin', fr: 'diabète de type 2, sous insuline', ar: 'السكري من النوع الثاني، مع الأنسولين' }, box: [40, 226, 520, 34] },
+  { id: 'symptoms', kind: 'symptom', heading: 'Symptômes', read: 'Soif et fatigue le soir', confidence: 0.76, handwritten: true, code: 'R63.1',
+    says: { en: 'thirsty and tired in the evening', fr: 'soif et fatigue le soir', ar: 'عطش وتعب في العشية' }, box: [40, 264, 520, 34] },
   { id: 'hta', kind: 'condition', heading: 'Antécédents', read: 'HTA', confidence: 0.9, code: 'I10',
-    says: { en: 'high blood pressure', fr: 'hypertension artérielle', ar: 'ارتفاع ضغط الدم' }, box: [40, 300, 160, 34] },
+    says: { en: 'high blood pressure', fr: 'hypertension artérielle', ar: 'ارتفاع ضغط الدم' }, box: [46, 320, 120, 24] },
   { id: 'pmr', kind: 'condition', heading: 'Antécédents', read: 'PPR (2026)', confidence: 0.78, handwritten: true, code: 'M35.3',
-    says: { en: 'polymyalgia rheumatica', fr: 'pseudo-polyarthrite rhizomélique', ar: 'ألم العضلات الروماتيزمي' }, box: [210, 300, 350, 34] },
+    says: { en: 'polymyalgia rheumatica', fr: 'pseudo-polyarthrite rhizomélique', ar: 'ألم العضلات الروماتيزمي' }, box: [172, 320, 382, 24] },
   { id: 'met', kind: 'medicine', heading: 'Traitement', read: 'Metformine 1000 mg matin et soir', confidence: 0.95, code: 'A10BA02',
-    says: { en: 'metformin 1000 mg, morning and evening', fr: 'metformine 1000 mg, matin et soir', ar: 'ميتفورمين 1000 ملغ، صباحا ومساء' }, box: [40, 362, 520, 34] },
+    says: { en: 'metformin 1000 mg, morning and evening', fr: 'metformine 1000 mg, matin et soir', ar: 'ميتفورمين 1000 ملغ، صباحا ومساء' }, box: [46, 378, 508, 24] },
   { id: 'ins', kind: 'medicine', heading: 'Traitement', read: 'Lantus 18 UI à 21h', confidence: 0.72, handwritten: true, code: 'A10AE04',
-    says: { en: 'insulin glargine, 18 units at 21:00', fr: 'insuline glargine, 18 unités à 21:00', ar: 'أنسولين غلارجين، 18 وحدة على الساعة 21:00' }, box: [40, 400, 520, 34] },
+    says: { en: 'insulin glargine, 18 units at 21:00', fr: 'insuline glargine, 18 unités à 21:00', ar: 'أنسولين غلارجين، 18 وحدة على الساعة 21:00' }, box: [46, 404, 508, 24] },
   { id: 'pred', kind: 'medicine', heading: 'Traitement', read: 'Prednisone 20→15→10→5 mg / sem.', confidence: 0.81, handwritten: true, code: 'H02AB07',
-    says: { en: 'prednisone, lowered each week: 20, 15, 10, then 5 mg', fr: 'prednisone, baissée chaque semaine : 20, 15, 10, puis 5 mg', ar: 'بريدنيزون، تنقص كل أسبوع: 20 ثم 15 ثم 10 ثم 5 ملغ' }, box: [40, 438, 520, 34] },
-  { id: 'targets', kind: 'target', heading: 'Objectifs glycémiques', read: 'À jeun 90-150 ; post-prandial < 180 mg/dL', confidence: 0.88,
-    says: { en: 'fasting 90 to 150, after meals under 180 mg/dL', fr: 'à jeun 90 à 150, après les repas moins de 180 mg/dL', ar: 'على الريق من 90 إلى 150، بعد الأكل أقل من 180 ملغ/دل' }, box: [40, 500, 520, 34] },
+    says: { en: 'prednisone, lowered each week: 20, 15, 10, then 5 mg', fr: 'prednisone, baissée chaque semaine : 20, 15, 10, puis 5 mg', ar: 'بريدنيزون، تنقص كل أسبوع: 20 ثم 15 ثم 10 ثم 5 ملغ' }, box: [46, 430, 508, 24] },
+  { id: 'targets', kind: 'target', heading: 'Objectifs glycémiques', read: 'À jeun 80-130 ; post-prandial < 180 mg/dL', confidence: 0.88,
+    says: { en: 'fasting 80 to 130, after meals under 180 mg/dL', fr: 'à jeun 80 à 130, après les repas moins de 180 mg/dL', ar: 'على الريق من 80 إلى 130، بعد الأكل أقل من 180 ملغ/دل' }, box: [40, 472, 520, 34] },
   { id: 'hypo', kind: 'plan', heading: 'Conduite si hypo (< 70)', read: '3 morceaux de sucre ou ½ verre de jus, recontrôle 15 min', confidence: 0.84,
-    says: { en: 'take 3 sugar cubes or half a glass of juice, then check again after 15 minutes', fr: 'prenez 3 morceaux de sucre ou un demi-verre de jus, puis contrôlez après 15 minutes', ar: 'خذ 3 قطع سكر أو نصف كأس عصير، ثم أعد القياس بعد 15 دقيقة' }, box: [40, 538, 520, 34] },
+    says: { en: 'take 3 sugar cubes or half a glass of juice, then check again after 15 minutes', fr: 'prenez 3 morceaux de sucre ou un demi-verre de jus, puis contrôlez après 15 minutes', ar: 'خذ 3 قطع سكر أو نصف كأس عصير، ثم أعد القياس بعد 15 دقيقة' }, box: [40, 510, 520, 34] },
   { id: 'visit', kind: 'visit', heading: 'Prochain RDV', read: 'Vendredi 11/12/2026', confidence: 0.9,
-    says: { en: 'Friday 11 December', fr: 'vendredi 11 décembre', ar: 'الجمعة 11 ديسمبر' }, box: [40, 600, 260, 34] },
+    says: { en: 'Friday 11 December', fr: 'vendredi 11 décembre', ar: 'الجمعة 11 ديسمبر' }, box: [40, 566, 260, 34] },
   { id: 'doctor', kind: 'doctor', heading: 'Médecin traitant', read: 'Dr Trabelsi', confidence: 0.97,
-    says: { en: 'Dr. Trabelsi', fr: 'Dr Trabelsi', ar: 'الدكتور الطرابلسي' }, box: [310, 600, 250, 34] },
+    says: { en: 'Dr. Trabelsi', fr: 'Dr Trabelsi', ar: 'الدكتور الطرابلسي' }, box: [310, 566, 250, 34] },
 ]
 
 export type FieldState = 'pending' | 'ok' | 'wrong'
@@ -152,6 +165,7 @@ const REL: Record<FieldKind, string> = {
   plan: 'if low',
   visit: 'next visit',
   doctor: 'followed by',
+  symptom: 'reports',
 }
 
 /** Confirmed fields only. A field the doctor corrected keeps the corrected text. */
@@ -202,7 +216,7 @@ const KEYWORDS: [Intent, string[]][] = [
   ['metformin', ['metformin', 'ميتفورمين', 'متفورمين', 'glucophage']],
   ['prednisone', ['prednison', 'cortico', 'cortisone', 'كورتيزون', 'بريدنيزون']],
   ['visit', ['rendez', 'rdv', 'visit', 'appointment', 'موعد', 'معاد', 'الرانديفو', 'maw3ed']],
-  ['hypo', ['hypo', 'sucre bas', 'sucre est bas', 'sugar is low', 'sugar low', 'هبوط', 'طاح', 'طايح', 'منخفض', 'انخفض']],
+  ['hypo', ['hypo', 'sucre bas', 'sucre est bas', 'glycémie basse', 'glycémie est basse', 'sugar is low', 'sugar low', 'هبوط', 'طاح', 'طايح', 'منخفض', 'انخفض']],
   ['target', ['target', 'objectif', 'هدف', 'نورمال', 'normal']],
   ['blood', ['groupe sanguin', 'blood group', 'blood type', 'فصيلة']],
   ['condition', ['maladie', 'diagnos', 'disease', 'condition', 'مرض', 'أمراض', 'امراض']],
@@ -222,8 +236,8 @@ const T = {
   noStop: { en: 'Do not stop it suddenly.', fr: 'Ne l’arrêtez pas d’un coup.', ar: 'لا توقفه فجأة.' },
   medicines: { en: 'Your medicines: {x}.', fr: 'Vos médicaments : {x}.', ar: 'أدويتك: {x}.' },
   visit: { en: 'Your next visit is {x}, with {d}.', fr: 'Votre prochain rendez-vous est le {x}, avec le {d}.', ar: 'موعدك القادم يوم {x}، مع {d}.' },
-  target: { en: 'Your sugar targets: {x}.', fr: 'Vos objectifs de sucre : {x}.', ar: 'أهداف السكر عندك: {x}.' },
-  hypo: { en: 'If your sugar is under 70: {x}.', fr: 'Si votre sucre est sous 70 : {x}.', ar: 'إذا كان السكر أقل من 70: {x}.' },
+  target: { en: 'Your sugar targets: {x}.', fr: 'Vos objectifs glycémiques : {x}.', ar: 'أهداف السكر عندك: {x}.' },
+  hypo: { en: 'If your sugar is under 70: {x}.', fr: 'Si votre glycémie est sous 70 : {x}.', ar: 'إذا كان السكر أقل من 70: {x}.' },
   condition: { en: 'Your record lists: {x}.', fr: 'Votre dossier indique : {x}.', ar: 'ملفك يذكر: {x}.' },
   blood: { en: 'Your blood group is {x}.', fr: 'Votre groupe sanguin est {x}.', ar: 'فصيلة دمك {x}.' },
   doseChange: { en: "I can't change your dose. Your plan: {x}. Dr. Trabelsi can see your question.", fr: 'Je ne peux pas changer votre dose. Votre traitement : {x}. Le Dr Trabelsi voit votre question.', ar: 'لا يمكنني تغيير جرعتك. خطتك: {x}. الدكتور الطرابلسي يرى سؤالك.' },

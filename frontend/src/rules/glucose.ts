@@ -232,13 +232,36 @@ const CORTICOIDS = /predni|methylpred|dexameth|hydrocort|betameth|cortanc|solupr
 export const isCorticoid = (name: string) => CORTICOIDS.test(name)
 
 /** When to check sugar today, from the day's events. Fasting check is always first. */
-export function checks(d: Day & { onSteroid: boolean; lastLow: string | null; lastVeryHigh: string | null }): Check[] {
-  const out: Check[] = [{ id: 'fasting', time: '07:30', why: 'Fasting, before breakfast' }]
-  if (d.missedMetformin) out.push({ id: 'lunch', time: '12:30', why: 'Morning metformin missed' })
+/**
+ * The glycemia check cycle the doctor sets: fasting, before eating anything, and 2 hours after each
+ * main meal. The times only order the list and time the phone reminders; the patient sees the meal,
+ * not the time.
+ */
+export type CycleId = 'fasting' | 'after-breakfast' | 'after-lunch' | 'after-dinner'
+export const CYCLE: Check[] = [
+  { id: 'fasting', time: '07:30', why: 'Fasting, before eating anything' },
+  { id: 'after-breakfast', time: '10:00', why: '2 hours after breakfast' },
+  { id: 'after-lunch', time: '15:00', why: '2 hours after lunch' },
+  { id: 'after-dinner', time: '22:00', why: '2 hours after dinner' },
+]
+export const DEFAULT_CYCLE: CycleId[] = CYCLE.map((c) => c.id as CycleId)
+
+export function checks(
+  d: Day & { onSteroid: boolean; lastLow: string | null; lastVeryHigh: string | null; cycle?: CycleId[] },
+): Check[] {
+  const cycle = d.cycle ?? DEFAULT_CYCLE
+  const out: Check[] = CYCLE.filter((c) => cycle.includes(c.id as CycleId))
+  // Safety: some days need a check the cycle left out. It is added with the reason.
+  const need = (id: CycleId, why: string) => {
+    const i = out.findIndex((c) => c.id === id)
+    const base = CYCLE.find((c) => c.id === id)!
+    if (i === -1) out.push({ ...base, why })
+  }
+  if (d.missedMetformin) need('after-lunch', 'Morning metformin missed')
+  if (d.onSteroid) need('after-dinner', 'After dinner. Corticosteroids raise glycemia later in the day')
+  if (d.meal === 'large') need('after-dinner', '2 hours after a big dinner')
   if (d.lastLow) out.push({ id: 'recheck-low', time: addMin(d.lastLow, 15), why: 'Again after a low' })
   if (d.lastVeryHigh) out.push({ id: 'recheck-high', time: addMin(d.lastVeryHigh, 120), why: 'Again after a very high reading' })
-  if (d.onSteroid) out.push({ id: 'dinner', time: '19:30', why: 'Before dinner. Corticosteroids raise sugar later in the day' })
-  if (d.meal === 'large') out.push({ id: 'after-dinner', time: '22:05', why: '2 hours after a big dinner' })
   if (d.injected && (d.skippedDinner || d.meal === 'small'))
     out.push({ id: 'bedtime', time: '22:30', why: 'Before bed, after insulin with little or no dinner' })
   return out.sort((a, b) => a.time.localeCompare(b.time))

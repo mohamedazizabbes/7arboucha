@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, QrCode } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useStore } from '../state/store'
-import { buildGraph, FICHE, fromOcr, NEEDS_CHECK, PATIENT_NODE, toObsidian } from '../rules/record'
+import { buildGraph, FICHE, fromOcr, groupBox, NEEDS_CHECK, PATIENT_NODE, toObsidian } from '../rules/record'
 import type { FieldRead, FieldState, ScanInfo } from '../rules/record'
 import { createMobileScan, deleteMobileScan, mobileScanState, ocrBase, ocrHealth, ocrToken, scanPhoto, setOcrBase, setOcrToken } from '../lib/ocr'
 import type { Backend, OcrHealth } from '../lib/ocr'
@@ -29,18 +29,33 @@ function Fiche() {
         Cabinet Dr Trabelsi, Tunis. Page 1
       </text>
       <line x1={40} y1={92} x2={560} y2={92} stroke="#999" />
+      {[...new Set(FICHE.map((f) => f.heading))].map((heading) => {
+        const g = groupBox(heading)
+        if (!g) return null
+        return (
+          <g key={heading}>
+            <rect x={g[0]} y={g[1]} width={g[2]} height={g[3]} rx={4} fill="none" stroke="#bbb" />
+            <text x={g[0] + 6} y={g[1] + 13} fontSize={10} fill="#777">
+              {heading}
+            </text>
+          </g>
+        )
+      })}
       {FICHE.map((f) => {
         const s = st.record.fields[f.id]
         const [x, y, w, h] = f.box
         const c = BOX[s?.state ?? 'pending']
+        const grouped = groupBox(f.heading) !== null
         return (
           <g key={f.id}>
-            <text x={x + 6} y={y + 13} fontSize={10} fill="#777">
-              {f.heading}
-            </text>
+            {!grouped && (
+              <text x={x + 6} y={y + 13} fontSize={10} fill="#777">
+                {f.heading}
+              </text>
+            )}
             <text
               x={x + 6}
-              y={y + 29}
+              y={y + (grouped ? 17 : 29)}
               fontSize={f.handwritten ? 16 : 13}
               fill={f.handwritten ? '#1d3b8a' : '#222'}
               fontFamily={f.handwritten ? '"Segoe Print", "Comic Sans MS", cursive' : 'Georgia, serif'}
@@ -51,7 +66,7 @@ function Fiche() {
           </g>
         )
       })}
-      <text x={360} y={680} fontSize={18} fill="#1d3b8a" fontFamily='"Segoe Print", cursive'>
+      <text x={360} y={650} fontSize={18} fill="#1d3b8a" fontFamily='"Segoe Print", cursive'>
         Dr Trabelsi
       </text>
     </svg>

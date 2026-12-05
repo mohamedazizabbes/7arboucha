@@ -28,7 +28,7 @@ export function WelcomePage({ roles, onDone }: WelcomePageProps) {
   const ready =
     name.trim() !== '' &&
     (!isDoctor || twoWords(name)) &&
-    (role !== 'patient' || (Number(age) > 0 && twoWords(doctorName)))
+    (role !== 'patient' || (Number(age) > 0 && Number(age) <= 120 && twoWords(doctorName)))
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -102,12 +102,11 @@ export function WelcomePage({ roles, onDone }: WelcomePageProps) {
                 {t('age')}
                 <input
                   required
-                  type="number"
                   inputMode="numeric"
-                  min={1}
-                  max={120}
+                  pattern="[0-9]*"
+                  maxLength={3}
                   value={age}
-                  onChange={(e) => setAge(e.target.value)}
+                  onChange={(e) => setAge(e.target.value.replace(/\D/g, '').slice(0, 3))}
                   className="w-32 rounded-xl border-2 border-line px-4 py-3 text-lg font-normal focus:border-forest focus:outline-none"
                 />
               </label>

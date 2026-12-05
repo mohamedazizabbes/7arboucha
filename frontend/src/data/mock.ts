@@ -98,7 +98,7 @@ export const PATIENTS: Patient[] = [
       fasting: [132, 128, 141, 150, 168, 182, 176, 171, 158, 149, 145, 139, 152, 147],
       evening: [176, 169, 184, 201, 226, 241, 232, 219, 204, 190, 186, 181, 198, 194],
     },
-    target: { low: 90, fastingHigh: 150, high: 180, hypo: 70, veryHigh: 250, setBy: 'Dr. Trabelsi' },
+    target: { low: 80, fastingHigh: 130, high: 180, hypo: 70, veryHigh: 250, setBy: 'Dr. Trabelsi' },
     bp: { value: '146/88', when: 'Tue 08:10, home monitor' },
     lifestyle: { steps: 2300, restingHr: 78, stressHighDays: 2 },
     sites: { armR: 1, armL: 0, bellyR: 2, bellyL: 7, thighR: 2, thighL: 1 },
