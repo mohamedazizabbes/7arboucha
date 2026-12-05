@@ -457,6 +457,22 @@ const STR = {
   },
   'voice.call190': { en: 'Call 190', fr: 'Appeler le 190', ar: 'كلّم 190' },
   'voice.callFamily': { en: 'Ask my daughter to call me', fr: 'Demander à ma fille de m’appeler', ar: 'نطلب من بنتي تكلمني' },
+  'watch.title': { en: 'My watch', fr: 'Ma montre', ar: 'ساعتي' },
+  'watch.help': {
+    en: 'Your heart rate goes to your doctor. On your watch, turn on "Broadcast heart rate" first.',
+    fr: 'Votre pouls est envoyé à votre médecin. Sur votre montre, activez d’abord « Diffuser la fréquence cardiaque ».',
+    ar: 'نبضات قلبك توصل لطبيبك. في الساعة، شعّل «بث نبضات القلب» قبل.',
+  },
+  'watch.pair': { en: 'Pair my watch', fr: 'Connecter ma montre', ar: 'نربط ساعتي' },
+  'watch.waiting': { en: 'Connected to {name}. Waiting for your heart rate.', fr: 'Connectée à {name}. En attente de votre pouls.', ar: 'مربوطة بـ {name}. نستناو نبضات قلبك.' },
+  'watch.on': { en: '{name}: {bpm} beats per minute', fr: '{name} : {bpm} battements par minute', ar: '{name}: {bpm} نبضة في الدقيقة' },
+  'watch.stop': { en: 'Disconnect', fr: 'Déconnecter', ar: 'نفصل' },
+  'watch.unsupported': {
+    en: 'This browser cannot connect to a watch. Use Chrome on an Android phone or a computer.',
+    fr: 'Ce navigateur ne peut pas se connecter à une montre. Utilisez Chrome sur un téléphone Android ou un ordinateur.',
+    ar: 'هالمتصفح ما ينجمش يتربط بساعة. استعمل Chrome على تليفون أندرويد ولا حاسوب.',
+  },
+  'watch.error': { en: 'The watch did not connect. Check that Bluetooth is on and try again.', fr: 'La montre ne s’est pas connectée. Vérifiez que le Bluetooth est activé et réessayez.', ar: 'الساعة ما تربطتش. ثبت إلي البلوتوث مشعّل وعاود.' },
   'consent.title': { en: 'Before we start', fr: 'Avant de commencer', ar: 'قبل ما نبداو' },
   'consent.intro': {
     en: 'Harboucha keeps your health data: medicines, sugar, injections and your answers. You choose who sees them, and you can change it at any time.',

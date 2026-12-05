@@ -378,9 +378,16 @@ function StartScan() {
   )
 }
 
-function confText(f: (typeof FICHE)[number], s: FieldRead, real: boolean) {
-  if (!real) return { text: `${Math.round(f.confidence * 100)}%${f.handwritten ? ', handwritten' : ''}`, low: f.confidence < NEEDS_CHECK }
-  if (s.conf === null || s.conf === undefined) return { text: 'no score', low: true }
+/** The field's name in the doctor's language; the fiche itself stays as written. */
+const LABEL: Record<string, string> = {
+  name: 'Full name', born: 'Date of birth', blood: 'Blood group', allergy: 'Allergies', dt2: 'Diagnosis', symptoms: 'Symptoms',
+  hta: 'Medical history', pmr: 'Medical history', met: 'Treatment', ins: 'Treatment', pred: 'Treatment',
+  targets: 'Glycemic targets', hypo: 'If low (under 70)', visit: 'Next visit', doctor: 'Treating doctor',
+}
+
+function confText(f: (typeof FICHE)[number], s: FieldRead, real: boolean, tr: (s: string) => string) {
+  if (!real) return { text: `${Math.round(f.confidence * 100)}%${f.handwritten ? `, ${tr('handwritten')}` : ''}`, low: f.confidence < NEEDS_CHECK }
+  if (s.conf === null || s.conf === undefined) return { text: tr('no score'), low: true }
   return { text: `${Math.round(s.conf * 100)}%`, low: s.conf < NEEDS_CHECK }
 }
 
@@ -414,13 +421,13 @@ export function RecordScan() {
           <ul className="flex flex-col">
             {FICHE.map((f) => {
               const s = r.fields[f.id]
-              const c = confText(f, s, Boolean(r.scan))
+              const c = confText(f, s, Boolean(r.scan), tr)
               const notes = (s.warnings ?? []).filter((w) => !w.includes('always checked'))
               return (
                 <li key={f.id} className="border-b border-line py-2 last:border-0">
                   <div className="flex items-baseline justify-between gap-2 text-xs text-muted">
                     <label htmlFor={`f-${f.id}`}>
-                      {f.heading}
+                      {tr(LABEL[f.id] ?? f.heading)}
                       {f.code ? `, ${f.code}` : ''}
                     </label>
                     <span className={c.low ? 'font-semibold text-warn' : ''}>{c.text}</span>

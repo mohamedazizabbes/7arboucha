@@ -107,6 +107,8 @@ interface State {
   medTimes: Record<string, string>
   /** PHQ-2 answered at HH:MM */
   phqAt: string | null
+  /** her paired watch: latest heart rate, or null when none is connected */
+  watch: { name: string; bpm: number | null; at: string } | null
 }
 
 interface Store extends State {
@@ -116,6 +118,8 @@ interface Store extends State {
   toggleCycle: (id: CycleId) => void
   /** the doctor sets a medicine time */
   setMedTime: (medId: string, time: string) => void
+  /** the watch connected, sent a heart rate, or disconnected (null) */
+  setWatch: (w: State['watch']) => void
   /** clears everything entered on this device today */
   resetDay: () => void
   /** time of the last change, here or from another tab (HH:MM:SS); null before any */
@@ -278,6 +282,7 @@ function freshState(): State {
     cycle: DEFAULT_CYCLE,
     medTimes: {},
     phqAt: null,
+    watch: null,
   }
 }
 
@@ -285,7 +290,7 @@ function freshState(): State {
 function loadDay(): State {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as { date: string; s: State } | null
-    if (saved?.date === dateKey() && saved.s) return { ...freshState(), ...saved.s, consent: loadConsent() }
+    if (saved?.date === dateKey() && saved.s) return { ...freshState(), ...saved.s, consent: loadConsent(), watch: null } // a reload drops the Bluetooth link
   } catch {
     // unreadable: start the day fresh
   }
@@ -426,6 +431,7 @@ const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
     toggleCycle: (id) =>
       setS((p) => ({ ...p, cycle: p.cycle.includes(id) ? p.cycle.filter((c) => c !== id) : [...p.cycle, id] })),
     setMedTime: (medId, time) => setS((p) => ({ ...p, medTimes: { ...p.medTimes, [medId]: time } })),
+    setWatch: (w) => setS((p) => ({ ...p, watch: w })),
     resetDay: () => setS({ ...freshState(), cycle: s.cycle, medTimes: s.medTimes }),
     logMeal: (portion) => setS((p) => ({ ...p, meal: portion })),
     setLifestyle: (patch) => setS((p) => ({ ...p, lifestyle: { ...p.lifestyle, ...patch } })),

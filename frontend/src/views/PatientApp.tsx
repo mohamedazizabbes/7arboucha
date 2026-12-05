@@ -1,6 +1,7 @@
+import { pairWatch, watchSupported } from '../lib/watch'
 import { patientName } from '../roles'
 const initialsOf = (n: string) => n.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Home, Mic, Syringe } from 'lucide-react'
 import { PATIENTS } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
@@ -213,6 +214,7 @@ export function PatientApp() {
         <LifestyleCard />
 
         <Reminders />
+        <WatchCard />
 
         <ConsentForm />
 
@@ -493,6 +495,61 @@ function ConsentForm({ first = false }: { first?: boolean }) {
           </button>
         </div>
       )}
+    </Card>
+  )
+}
+
+/** Her watch: pair it over Bluetooth, and her heart rate reaches her doctor live. */
+function WatchCard() {
+  const st = useStore()
+  const { t } = useLang()
+  const [error, setError] = useState('')
+  const link = useRef<{ stop: () => void } | null>(null)
+  const w = st.watch
+  useEffect(() => () => link.current?.stop(), [])
+  const pair = async () => {
+    setError('')
+    try {
+      const got = await pairWatch(
+        (bpm) => st.setWatch({ name: got.name, bpm, at: new Date().toTimeString().slice(0, 5) }),
+        () => st.setWatch(null),
+      )
+      link.current = got
+      st.setWatch({ name: got.name, bpm: null, at: new Date().toTimeString().slice(0, 5) })
+    } catch (e) {
+      if (!(e instanceof Error && e.name === 'NotFoundError')) setError(t('watch.error'))
+    }
+  }
+  return (
+    <Card>
+      <div className="text-lg font-bold">{t('watch.title')}</div>
+      {!watchSupported() ? (
+        <p className="mt-1 text-[15px] text-muted">{t('watch.unsupported')}</p>
+      ) : w ? (
+        <>
+          <p className="mt-1 text-[17px]">
+            {w.bpm === null ? t('watch.waiting', { name: w.name }) : t('watch.on', { name: w.name, bpm: w.bpm })}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              link.current?.stop()
+              st.setWatch(null)
+            }}
+            className="mt-3 rounded-2xl border-2 border-line px-4 py-2.5 text-[16px] font-semibold text-muted"
+          >
+            {t('watch.stop')}
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-[15px] text-muted">{t('watch.help')}</p>
+          <button type="button" onClick={() => void pair()} className="mt-3 rounded-2xl bg-forest px-4 py-3 text-[17px] font-bold text-white">
+            {t('watch.pair')}
+          </button>
+        </>
+      )}
+      {error && <p className="mt-2 text-[15px] text-alert">{error}</p>}
     </Card>
   )
 }

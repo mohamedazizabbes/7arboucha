@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
-import { APPOINTMENT_DAY, APPOINTMENTS, PATIENTS, TODAY, WEEK, ZONES } from '../data/mock'
+import { APPOINTMENTS, PATIENTS, ZONES } from '../data/mock'
 import type { DoseStatus, Patient, Review, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
 import { AdherenceGrid } from '../components/AdherenceGrid'
@@ -197,6 +197,8 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
   const { days, lang } = useLang()
   const now = useNow()
   const hour = now.getHours()
+  // Today and the next five days; tomorrow holds the appointments.
+  const week = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i))
   const greeting = hour < 12 ? 'Good morning, {name}' : hour < 18 ? 'Good afternoon, {name}' : 'Good evening, {name}'
   const mine = doctorId ? PATIENTS.filter((x) => x.doctor === doctorId) : PATIENTS
   const [selectedId, setSelectedId] = useState(mine[0]?.id ?? 'fatma')
@@ -438,27 +440,42 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
 
           <CgmCard patient={p} />
 
-          {p.lifestyle && (
+          {p.id === 'fatma' ? (
             <Card>
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-semibold">{tr('Activity and stress, last 7 days')}</h3>
-                <Sim />
-              </div>
-              <dl className="grid grid-cols-3 gap-4 text-sm">
-                <div>
-                  <dt className="text-muted">{tr('Steps per day')}</dt>
-                  <dd className="text-2xl font-semibold">{p.lifestyle.steps.toLocaleString('en')}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">{tr('Resting heart rate')}</dt>
-                  <dd className="text-2xl font-semibold">{p.lifestyle.restingHr} bpm</dd>
-                </div>
-                <div>
-                  <dt className="text-muted">{tr('High-stress days, estimated from heart rate variability')}</dt>
-                  <dd className="text-2xl font-semibold">{p.lifestyle.stressHighDays}</dd>
-                </div>
-              </dl>
+              <h3 className="font-semibold">{tr('Smartwatch')}</h3>
+              {st.shared && st.watch ? (
+                <p className="mt-2 text-sm">
+                  {st.watch.bpm === null
+                    ? tr('{name} paired, waiting for heart rate.', { name: st.watch.name })
+                    : tr('{name}: heart rate {bpm} bpm at {t}.', { name: st.watch.name, bpm: st.watch.bpm, t: st.watch.at })}
+                </p>
+              ) : (
+                <p className="mt-2 text-sm text-muted">{tr('No watch paired. She can pair one from her phone.')}</p>
+              )}
             </Card>
+          ) : (
+            p.lifestyle && (
+              <Card>
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="font-semibold">{tr('Activity and stress, last 7 days')}</h3>
+                  <Sim />
+                </div>
+                <dl className="grid grid-cols-3 gap-4 text-sm">
+                  <div>
+                    <dt className="text-muted">{tr('Steps per day')}</dt>
+                    <dd className="text-2xl font-semibold">{p.lifestyle.steps.toLocaleString(LOCALE[lang])}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">{tr('Resting heart rate')}</dt>
+                    <dd className="text-2xl font-semibold">{p.lifestyle.restingHr} bpm</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">{tr('High-stress days, estimated from heart rate variability')}</dt>
+                    <dd className="text-2xl font-semibold">{p.lifestyle.stressHighDays}</dd>
+                  </div>
+                </dl>
+              </Card>
+            )
           )}
 
           {(p.taper || p.id === 'fatma') && (
@@ -485,9 +502,11 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
                 <Card>
                   <h3 className="mb-2 font-semibold">{tr('Her questions')}</h3>
                   <ul className="flex flex-col gap-2 text-sm">
-                    {st.questions.map((q, i) => (
-                      <li key={i}>{q}</li>
-                    ))}
+                    {st.questions.map((q, i) => {
+                      // "Today 19:05: "her words" note": the time and the note are ours, her words stay as she said them.
+                      const m = q.match(/^(.+? \d\d:\d\d): "(.*)"\s*(.*)$/)
+                      return <li key={i}>{m ? `${tr(m[1])}: "${tr(m[2])}" ${m[3] ? tr(m[3]) : ''}` : q}</li>
+                    })}
                   </ul>
                 </Card>
               )}
@@ -498,23 +517,22 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
 
       <aside className="h-fit rounded-3xl bg-forest p-5 text-white lg:sticky lg:top-5">
         <h2 className="text-lg font-semibold">{tr('Appointments')}</h2>
-        <p className="mt-1 text-sm text-white/75">{tr('December 2026')}</p>
+        <p className="mt-1 text-sm text-white/75">{now.toLocaleDateString(LOCALE[lang], { month: 'long', year: 'numeric' })}</p>
         <div className="mt-4 grid grid-cols-6 gap-1.5">
-          {WEEK.map((d) => {
-            const shown = d.date === APPOINTMENT_DAY
-            return (
-              <div
-                key={d.date}
-                aria-current={d.date === TODAY ? 'date' : undefined}
-                className={`rounded-xl py-2 text-center text-xs ${shown ? 'bg-white text-forest' : d.date === TODAY ? 'bg-white/10 ring-1 ring-white/60' : 'bg-white/10'}`}
-              >
-                <div>{tr(d.day)}</div>
-                <div className="text-base font-semibold">{d.date}</div>
-              </div>
-            )
-          })}
+          {week.map((d, i) => (
+            <div
+              key={d.toDateString()}
+              aria-current={i === 0 ? 'date' : undefined}
+              className={`rounded-xl py-2 text-center text-xs ${i === 1 ? 'bg-white text-forest' : i === 0 ? 'bg-white/10 ring-1 ring-white/60' : 'bg-white/10'}`}
+            >
+              <div>{d.toLocaleDateString(LOCALE[lang], { weekday: 'short' })}</div>
+              <div className="text-base font-semibold">{d.getDate()}</div>
+            </div>
+          ))}
         </div>
-        <h3 className="mt-5 text-sm font-semibold">{tr('Tomorrow, Thursday {d}', { d: APPOINTMENT_DAY })}</h3>
+        <h3 className="mt-5 text-sm font-semibold">
+          {tr('Tomorrow, {d}', { d: week[1].toLocaleDateString(LOCALE[lang], { weekday: 'long', day: 'numeric' }) })}
+        </h3>
         <ul className="mt-3 flex flex-col gap-3">
           {APPOINTMENTS.filter((a) => mine.some((y) => y.id === a.patientId)).map((a) => {
             const x = mine.find((y) => y.id === a.patientId)!

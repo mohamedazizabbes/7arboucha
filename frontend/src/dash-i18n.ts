@@ -8,6 +8,18 @@ import type { Lang } from './i18n'
 type FrAr = { fr: string; ar: string }
 
 const DICT: Record<string, FrAr> = {
+  'Full name': { fr: 'Nom et prénom', ar: 'الاسم واللقب' },
+  'Date of birth': { fr: 'Date de naissance', ar: 'تاريخ الولادة' },
+  'Blood group': { fr: 'Groupe sanguin', ar: 'زمرة الدم' },
+  'Diagnosis': { fr: 'Diagnostic', ar: 'التشخيص' },
+  'Symptoms': { fr: 'Symptômes', ar: 'الأعراض' },
+  'Medical history': { fr: 'Antécédents', ar: 'السوابق' },
+  'Treatment': { fr: 'Traitement', ar: 'العلاج' },
+  'Glycemic targets': { fr: 'Objectifs glycémiques', ar: 'أهداف السكر' },
+  'If low (under 70)': { fr: 'Conduite si hypo (< 70)', ar: 'إذا هبط (تحت 70)' },
+  'Treating doctor': { fr: 'Médecin traitant', ar: 'الطبيب المعالج' },
+  'handwritten': { fr: 'manuscrit', ar: 'بخط اليد' },
+  'no score': { fr: 'pas de score', ar: 'بلا نتيجة' },
   // family
   'Emergency card': { fr: "Carte d'urgence", ar: 'بطاقة الطوارئ' },
   "Mum's care": { fr: 'Les soins de maman', ar: 'رعاية أمي' },
@@ -168,8 +180,17 @@ const DICT: Record<string, FrAr> = {
   ' (now)': { fr: ' (en cours)', ar: ' (الآن)' },
   'Her questions': { fr: 'Ses questions', ar: 'أسئلتها' },
   Appointments: { fr: 'Rendez-vous', ar: 'المواعيد' },
-  'December 2026': { fr: 'Décembre 2026', ar: 'ديسمبر 2026' },
-  'Tomorrow, Thursday {d}': { fr: 'Demain, jeudi {d}', ar: 'غدا، الخميس {d}' },
+  Smartwatch: { fr: 'Montre connectée', ar: 'الساعة الذكية' },
+  '{name} paired, waiting for heart rate.': { fr: '{name} connectée, en attente du pouls.', ar: '{name} مربوطة، نستناو النبض.' },
+  '{name}: heart rate {bpm} bpm at {t}.': { fr: '{name} : pouls {bpm} bpm à {t}.', ar: '{name}: النبض {bpm} في الدقيقة على {t}.' },
+  'No watch paired. She can pair one from her phone.': { fr: 'Aucune montre connectée. Elle peut en connecter une depuis son téléphone.', ar: 'ما فماش ساعة مربوطة. تنجم تربط وحدة من تليفونها.' },
+  'Tomorrow, {d}': { fr: 'Demain, {d}', ar: 'غدا، {d}' },
+  'Can I eat dates with my evening pill?': { fr: 'Est-ce que je peux manger des dattes avec mon comprimé du soir ?', ar: 'نجم ناكل التمر مع حبة العشية؟' },
+  'Should I increase my insulin today? My sugar is high.': { fr: 'Est-ce que je dois augmenter mon insuline aujourd’hui ? Ma glycémie est haute.', ar: 'لازمني نزيد الأنسولين اليوم؟ السكر طالع.' },
+  'Answered with the care plan, no dose given.': { fr: 'Réponse avec le plan de soins, aucune dose donnée.', ar: 'تجاوب بخطة العلاج، بلا ما تتعطى جرعة.' },
+  'Asked before her record was checked.': { fr: 'Posée avant la vérification de son dossier.', ar: 'تسألت قبل ما يتثبت الملف متاعها.' },
+  'Answer blocked by the safety check: a number not in her record.': { fr: 'Réponse bloquée par le contrôle de sécurité : un chiffre absent de son dossier.', ar: 'الجواب تحبس بالمراقبة: رقم موش موجود في ملفها.' },
+  'Not in her record.': { fr: 'Absent de son dossier.', ar: 'موش موجود في ملفها.' },
   '{kind}, until {end}': { fr: "{kind}, jusqu'à {end}", ar: '{kind}، حتى {end}' },
   'Tomorrow, {t}': { fr: 'Demain, {t}', ar: 'غدا، {t}' },
   Clinic: { fr: 'Cabinet', ar: 'العيادة' },
@@ -468,6 +489,9 @@ const PATTERNS: [RegExp, FrAr][] = [
   [/^Risk of a low tonight: (\d+)%$/, { fr: "Risque d'hypo cette nuit : $1 %", ar: 'خطر هبوط السكر الليلة: $1٪' }],
   [/^Risk of a high in the next 12 hours: (\d+)%$/, { fr: "Risque d'hyper dans les 12 heures : $1 %", ar: 'خطر ارتفاع السكر خلال 12 ساعة: $1٪' }],
   [/^(.+) used for (\d+) of (\d+) injections in 14 days\.$/, { fr: '$1 utilisé pour $2 des $3 injections en 14 jours.', ar: '$1 استعمل في $2 من $3 حقنة في 14 يوما.' }],
+  [/^(.+) reads photos on this computer\.$/, { fr: '$1 lit les photos sur cet ordinateur.', ar: '$1 يقرا الصور في هالحاسوب.' }],
+  [/^Only the cloud model is ready \((.+)\): test fiches only\.$/, { fr: 'Seul le modèle en ligne est prêt ($1) : fiches de test uniquement.', ar: 'كان النموذج على الإنترنت جاهز ($1): بطاقات تجريبية برك.' }],
+  [/^(.+)\. The sample scan still works\.$/, { fr: '$1. Le scan d’exemple fonctionne toujours.', ar: '$1. مثال المسح مازال يخدم.' }],
   [/^Today (\d\d:\d\d)$/, { fr: 'Aujourd’hui $1', ar: 'اليوم $1' }],
   [/^Lowest sugar today (\d+) mg\/dL$/, { fr: 'glycémie la plus basse aujourd’hui $1 mg/dL', ar: 'أقل سكر اليوم $1 mg/dL' }],
   [/^Highest sugar today (\d+) mg\/dL$/, { fr: 'glycémie la plus haute aujourd’hui $1 mg/dL', ar: 'أعلى سكر اليوم $1 mg/dL' }],
@@ -518,6 +542,11 @@ export function translate(lang: Lang, s: string, vars?: Record<string, string | 
   }
   if (vars) for (const [k, v] of Object.entries(vars)) out = out.split(`{${k}}`).join(String(v))
   return out
+}
+
+/** True when a string has a translation in that language (a dictionary entry or a pattern). */
+export function hasTranslation(lang: Exclude<Lang, 'en'>, s: string): boolean {
+  return Boolean(DICT[s]?.[lang]) || PATTERNS.some(([re]) => re.test(s))
 }
 
 /** `tr('Alerts')`, or `tr('{a} of {b}', { a: 2, b: 4 })`. */
