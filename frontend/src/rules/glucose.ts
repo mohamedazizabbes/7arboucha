@@ -20,7 +20,10 @@ export interface Targets {
   setBy: string
 }
 
-export type RiskCode = 'very-low' | 'low' | 'very-high' | 'high' | 'no-dinner' | 'small-dinner' | 'missed-metformin'
+export type RiskCode =
+  | 'very-low' | 'low' | 'very-high' | 'high' | 'no-dinner' | 'small-dinner' | 'missed-metformin'
+  // lifestyle rules (rules/lifestyle.ts)
+  | 'vomiting' | 'fever' | 'fasting-day' | 'hard-activity' | 'alcohol' | 'short-sleep' | 'stress'
 
 export interface Risk {
   id: string

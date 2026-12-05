@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { PATIENTS, ROTATION, ZONES } from '../data/mock'
 import type { DoseStatus, Portion, ZoneId } from '../data/mock'
 import { checks, dayRisks, readingRisk } from '../rules/glucose'
+import { EMPTY_LIFESTYLE, lifestyleChecks, lifestyleRisks, type Lifestyle } from '../rules/lifestyle'
 import { features, predict } from '../rules/predict'
 import type { Prediction } from '../rules/predict'
 import { modelProblems } from '../lib/supervisor'
@@ -51,6 +52,10 @@ interface State {
   checkInDone: boolean
   /** her paper record: scanned by OCR, checked by the doctor */
   record: RecordState
+  /** today's lifestyle answers (sleep, activity, illness, fasting, alcohol, stress) */
+  lifestyle: Lifestyle
+  /** alerts the doctor has seen: alert id → time; until then family and patient see "waiting for the doctor" */
+  seen: Record<string, string>
 }
 
 interface Store extends State {
@@ -79,6 +84,10 @@ interface Store extends State {
   setField: (id: string, state: FieldState, read?: string) => void
   /** all fields checked: the record becomes the graph the patient's questions are answered from */
   confirmRecord: () => void
+  /** one lifestyle answer */
+  setLifestyle: (patch: Partial<Lifestyle>) => void
+  /** the doctor confirms they saw an alert */
+  markSeen: (alertId: string) => void
   /** a patient question the record could not answer goes to the doctor */
   addQuestion: (text: string, note: string) => void
   /** latest reading */
@@ -134,6 +143,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     moods: MOOD_HISTORY,
     checkInDone: false,
     record: EMPTY_RECORD,
+    lifestyle: EMPTY_LIFESTYLE,
+    seen: {},
   })
 
   const setMorning = (how: DoseStatus) =>
@@ -162,10 +173,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     onSteroid: Boolean(fatma.taper),
     lastLow: lastTime((v) => v < fatma.target.hypo),
     lastVeryHigh: lastTime((v) => v > veryHigh),
-  }).map((c) => ({ ...c, done: s.doneChecks.includes(`${c.id}@${c.time}`) }))
+  })
+    .concat(lifestyleChecks(s.lifestyle, true, day.injected))
+    .filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
+    .sort((a, b) => a.time.localeCompare(b.time))
+    .map((c) => ({ ...c, done: s.doneChecks.includes(`${c.id}@${c.time}`) }))
   const nextCheck = plan.find((c) => !c.done) ?? null
   const fromReading = readingRisk(reading.value, reading.time, fatma.target)
-  const risks = [...(fromReading ? [fromReading] : []), ...dayRisks(day)]
+  const risks = [...(fromReading ? [fromReading] : []), ...dayRisks(day), ...lifestyleRisks(s.lifestyle, true, day.injected)]
   const f = features({
     readings: s.readings.map((r) => r.value),
     fasting: s.readings[0].value,
@@ -212,6 +227,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     nextCheck,
     askDinner: s.injectedZone !== null && s.meal === null && s.ateDinner === null,
     logMeal: (portion) => setS((p) => ({ ...p, meal: portion })),
+    setLifestyle: (patch) => setS((p) => ({ ...p, lifestyle: { ...p.lifestyle, ...patch } })),
+    markSeen: (alertId) =>
+      setS((p) => ({ ...p, seen: { ...p.seen, [alertId]: new Date().toTimeString().slice(0, 5) } })),
     enterReading: (value) =>
       addReading(value, nextCheck?.time ?? DEMO_NOW, nextCheck ? `${nextCheck.id}@${nextCheck.time}` : undefined),
     simulateLow: () => addReading(62, '16:10'),

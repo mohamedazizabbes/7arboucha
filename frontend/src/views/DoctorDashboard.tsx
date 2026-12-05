@@ -12,6 +12,7 @@ import type { Reading } from '../state/store'
 import type { Risk } from '../rules/glucose'
 import type { Prediction } from '../rules/predict'
 import { moodInsight } from '../rules/mood'
+import { REVIEWED } from '../rules/lifestyle'
 import { RecordScan } from '../components/RecordScan'
 import { RiskForecast } from '../components/RiskForecast'
 import { AiChecks } from '../components/AiChecks'
@@ -198,15 +199,26 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
                     <time className="text-xs text-muted">{tr(a.time)}</time>
                   </div>
                   <p className="mt-0.5 text-sm text-muted">{tr(a.text)}</p>
-                  {selectedId !== 'fatma' && (
-                    <button onClick={() => setSelectedId('fatma')} className="mt-2 text-sm font-semibold text-forest underline">
-                      {tr('Open her file')}
-                    </button>
-                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    {a.id.startsWith('risk-') &&
+                      (st.seen[a.id] ? (
+                        <span className="text-sm font-semibold text-forest">{tr('Seen by you at {t}', { t: st.seen[a.id] })}</span>
+                      ) : (
+                        <button onClick={() => st.markSeen(a.id)} className="rounded-xl bg-forest px-3 py-1.5 text-sm font-semibold text-white">
+                          {tr('Mark as seen')}
+                        </button>
+                      ))}
+                    {selectedId !== 'fatma' && (
+                      <button onClick={() => setSelectedId('fatma')} className="text-sm font-semibold text-forest underline">
+                        {tr('Open her file')}
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
           )}
+          {mine.some((x) => x.id === 'fatma') && <LifestyleToday />}
         </Card>
 
         <Card pad="p-0">
@@ -435,6 +447,40 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
           })}
         </ul>
       </aside>
+    </div>
+  )
+}
+
+/** Fatma's lifestyle answers today, for the doctor. */
+function LifestyleToday() {
+  const st = useStore()
+  const tr = useTr()
+  const l = st.lifestyle
+  const chips = [
+    l.sleep === 'short' && 'Short night',
+    l.activity === 'hard' && 'A big effort',
+    l.activity === 'walk' && 'A walk',
+    l.sick === 'fever' && 'Fever',
+    l.sick === 'vomiting' && 'Vomiting',
+    l.fasting && 'Fasting today',
+    l.alcohol && 'Alcohol',
+    l.stress && 'Stress',
+  ].filter((x): x is string => Boolean(x))
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <h3 className="text-sm font-semibold">Fatma Ben Salah: {tr('Lifestyle today')}</h3>
+      {chips.length ? (
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {chips.map((c) => (
+            <li key={c} className="rounded-full bg-mint px-3 py-1 text-sm text-forest">
+              {tr(c)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-sm text-muted">{tr('No answers yet today.')}</p>
+      )}
+      {!REVIEWED && <p className="mt-2 text-xs text-muted">{tr('Lifestyle rules waiting for medical review')}</p>}
     </div>
   )
 }

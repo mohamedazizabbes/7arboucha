@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { EMPTY_LIFESTYLE, lifestyleChecks, lifestyleRisks } from './lifestyle'
+
+const L = (p: Partial<typeof EMPTY_LIFESTYLE>) => ({ ...EMPTY_LIFESTYLE, ...p })
+const codes = (l: Partial<typeof EMPTY_LIFESTYLE>, injected = true) => lifestyleRisks(L(l), true, injected).map((r) => r.code)
+
+describe('lifestyle rules', () => {
+  it('no answers, no risk and no check', () => {
+    expect(lifestyleRisks(EMPTY_LIFESTYLE, true, true)).toEqual([])
+    expect(lifestyleChecks(EMPTY_LIFESTYLE, true, true)).toEqual([])
+  })
+  it('a short night raises an info risk and a check before lunch', () => {
+    expect(codes({ sleep: 'short' })).toEqual(['short-sleep'])
+    expect(lifestyleRisks(L({ sleep: 'short' }), true, true)[0].level).toBe('info')
+    expect(lifestyleChecks(L({ sleep: 'short' }), true, false).map((c) => c.id)).toEqual(['after-short-night'])
+  })
+  it('a big effort or alcohol matters only after evening insulin', () => {
+    expect(codes({ activity: 'hard' }, false)).toEqual([])
+    expect(codes({ activity: 'hard', alcohol: true })).toEqual(['hard-activity', 'alcohol'])
+    expect(lifestyleChecks(L({ alcohol: true }), true, true).map((c) => c.id)).toEqual(['bedtime'])
+  })
+  it('a walk is not a risk', () => expect(codes({ activity: 'walk' })).toEqual([]))
+  it('vomiting on insulin is high and asks for a call; it replaces the fever rule', () => {
+    const r = lifestyleRisks(L({ sick: 'vomiting' }), true, false)
+    expect(r.map((x) => x.code)).toEqual(['vomiting'])
+    expect(r[0].level).toBe('high')
+    expect(r[0].call).toBe(true)
+  })
+  it('fasting on insulin is high; without insulin it is not raised', () => {
+    expect(lifestyleRisks(L({ fasting: true }), true, false)[0].code).toBe('fasting-day')
+    expect(lifestyleRisks(L({ fasting: true }), false, false)).toEqual([])
+  })
+  it('never suggests a dose', () => {
+    const all = lifestyleRisks(L({ sleep: 'short', activity: 'hard', sick: 'vomiting', fasting: true, alcohol: true, stress: true }), true, true)
+    for (const r of all) expect(`${r.patient} ${r.text}`).not.toMatch(/\bunits?\b|\bdose\b|\bUI\b|reduce|increase/i)
+  })
+})

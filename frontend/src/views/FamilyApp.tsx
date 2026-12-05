@@ -113,6 +113,11 @@ export function FamilyApp() {
               <time className="whitespace-nowrap text-sm text-muted">{tr(a.time)}</time>
             </div>
             <p className="mt-1 text-[15px] text-muted">{tr(a.text)}</p>
+            {a.id.startsWith('risk-') && (
+              <p className="mt-1 text-sm font-semibold">
+                {st.seen[a.id] ? tr('Seen by the doctor at {t}', { t: st.seen[a.id] }) : tr('Waiting for the doctor to confirm')}
+              </p>
+            )}
             {a.actionable && (
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button onClick={() => st.takeMorning('family')} className="rounded-2xl bg-forest px-2 py-3 text-[15px] font-bold text-white">

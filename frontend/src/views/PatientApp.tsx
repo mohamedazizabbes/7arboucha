@@ -10,6 +10,7 @@ import { cleanNumber, toMgdl, type SugarUnit } from '../lib/units'
 import { BodyMap } from '../components/BodyMap'
 import { MoodCheckIn } from '../components/MoodCheckIn'
 import { AskTab } from '../components/AskTab'
+import { LifestyleCard } from '../components/LifestyleCard'
 import { PhoneFrame } from '../components/PhoneFrame'
 import { Card, Sim } from '../components/ui'
 import { useLang } from '../i18n'
@@ -90,7 +91,7 @@ function SugarChecks() {
       <label htmlFor="sugar" className="text-[17px] font-bold">
         {t('sugarNow')}
       </label>
-      <div className="mt-2 flex gap-3">
+      <div className="mt-2 flex gap-2">
         <input
           id="sugar"
           inputMode="decimal"
@@ -116,10 +117,10 @@ function SugarChecks() {
           <option value="gl">g/L</option>
           <option value="mmol">mmol/L</option>
         </select>
-        <button onClick={save} className="rounded-2xl bg-forest px-6 text-xl font-bold text-white">
-          {t('save')}
-        </button>
       </div>
+      <button onClick={save} className="mt-3 w-full rounded-2xl bg-forest py-3 text-xl font-bold text-white">
+        {t('save')}
+      </button>
       {error && <p className="mt-2 text-[15px] text-alert">{error}</p>}
       <button onClick={st.simulateLow} className="mt-3 w-full rounded-xl border border-line py-2 text-sm text-muted">
         {t('simLow')}
@@ -162,6 +163,13 @@ export function PatientApp() {
             <div className={`text-2xl font-bold ${r.level === 'high' ? 'text-alert' : 'text-warn'}`}>{t(`risk.${r.code}.title`, { v: r.value ?? '' })}</div>
             <p className="mt-2 text-[17px] leading-relaxed">{t(`risk.${r.code}.patient`, { doc: t('doctorName') })}</p>
             {r.call && <p className="mt-2 text-[15px] text-muted">{t('canSee')}</p>}
+            {r.level !== 'info' && (
+              <p className="mt-1 text-[15px] font-semibold">
+                {st.seen[`risk-${r.id}`]
+                  ? t('seenByDoctor', { doc: t('doctorName'), t: st.seen[`risk-${r.id}`] })
+                  : t('waitingDoctor', { doc: t('doctorName') })}
+              </p>
+            )}
           </div>
         ))}
         {st.askDinner && <DinnerQuestion />}
@@ -179,6 +187,8 @@ export function PatientApp() {
         </div>
 
         <SugarChecks />
+
+        <LifestyleCard />
 
         <Card className="text-center">
           {waiting.length ? (
