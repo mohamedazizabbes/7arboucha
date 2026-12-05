@@ -12,18 +12,27 @@
  * - vomiting or not able to eat while on insulin: risk of a low and of dehydration: the doctor decides today.
  * - fasting (Ramadan or other) with insulin: needs a plan from the doctor before fasting; break the fast on
  *   any low (IDF-DAR Diabetes and Ramadan guidelines).
+ * - few meals with insulin: insulin with little food makes a low more likely.
  * - stress: stress hormones can raise sugar.
+ * The patient enters her own values (hours, minutes, meals); the limits are SHORT_SLEEP_H and LONG_EFFORT_MIN.
  */
 import type { Check, Risk } from './glucose'
 
 /** Flip to true once a doctor has reviewed these rules and their wording. */
 export const REVIEWED = false
 
+/** Under this many hours of sleep counts as a short night. */
+export const SHORT_SLEEP_H = 6
+/** From this many minutes of effort (walk, field work, sport), a late low becomes more likely. */
+export const LONG_EFFORT_MIN = 60
+
 export interface Lifestyle {
-  /** last night: under 6 hours, or enough */
-  sleep: 'short' | 'ok' | null
-  /** today: no activity, a walk, or a long or hard effort (field work, long walk, sport) */
-  activity: 'none' | 'walk' | 'hard' | null
+  /** hours slept last night, as she enters it */
+  sleepHours: number | null
+  /** minutes of effort today: walking, field work, sport */
+  activityMin: number | null
+  /** meals eaten today */
+  meals: number | null
   /** today: well, fever, or vomiting / cannot eat */
   sick: 'no' | 'fever' | 'vomiting' | null
   /** fasting today (Ramadan or other) */
@@ -34,7 +43,11 @@ export interface Lifestyle {
   stress: boolean | null
 }
 
-export const EMPTY_LIFESTYLE: Lifestyle = { sleep: null, activity: null, sick: null, fasting: null, alcohol: null, stress: null }
+export const EMPTY_LIFESTYLE: Lifestyle = { sleepHours: null, activityMin: null, meals: null, sick: null, fasting: null, alcohol: null, stress: null }
+
+const shortNight = (l: Lifestyle) => l.sleepHours !== null && l.sleepHours < SHORT_SLEEP_H
+const longEffort = (l: Lifestyle) => l.activityMin !== null && l.activityMin >= LONG_EFFORT_MIN
+const fewMeals = (l: Lifestyle) => l.meals !== null && l.meals < 2
 
 /** Risks from today's lifestyle answers. onInsulin: she uses insulin at all; injected: evening dose taken. */
 export function lifestyleRisks(l: Lifestyle, onInsulin: boolean, injected: boolean): Risk[] {
@@ -74,14 +87,25 @@ export function lifestyleRisks(l: Lifestyle, onInsulin: boolean, injected: boole
       patient: 'You are fasting and you use insulin. Follow your doctor’s fasting plan. If your sugar is low or you feel unwell, break your fast now.',
       call: true,
     })
-  if (l.activity === 'hard' && injected)
+  if (fewMeals(l) && onInsulin && !l.fasting)
+    out.push({
+      id: 'few-meals',
+      code: 'few-meals',
+      kind: 'hypo',
+      level: 'mid',
+      time: '18:00',
+      title: `${l.meals} meal${l.meals === 1 ? '' : 's'} today, on insulin`,
+      text: 'Insulin with little food makes a low more likely. A check before bed is planned.',
+      patient: 'You ate little today and you use insulin. Eat your dinner, and check your sugar before bed.',
+    })
+  if (longEffort(l) && injected)
     out.push({
       id: 'hard-activity',
       code: 'hard-activity',
       kind: 'hypo',
       level: 'mid',
       time: '21:05',
-      title: 'Long effort today, then insulin',
+      title: `${l.activityMin} min of effort today, then insulin`,
       text: 'After a long or hard effort, a low can come late, during the night. A check before bed is planned.',
       patient: 'You made a big effort today. Your sugar can drop tonight. Eat your dinner and check at 22:30.',
     })
@@ -96,15 +120,15 @@ export function lifestyleRisks(l: Lifestyle, onInsulin: boolean, injected: boole
       text: 'Alcohol makes a night low more likely. A check before bed is planned.',
       patient: 'Alcohol with insulin can bring your sugar down in the night. Eat something with it and check at 22:30.',
     })
-  if (l.sleep === 'short')
+  if (shortNight(l))
     out.push({
       id: 'short-sleep',
       code: 'short-sleep',
       kind: 'hyper',
       level: 'info',
       time: '07:30',
-      title: 'Short night',
-      text: 'Less than 6 hours of sleep. Sugar may run higher today.',
+      title: `Short night: ${l.sleepHours} h`,
+      text: `${l.sleepHours} hours of sleep. Sugar may run higher today.`,
       patient: 'You slept little. Your sugar may be higher today. Check before lunch.',
     })
   if (l.stress)
@@ -124,9 +148,9 @@ export function lifestyleRisks(l: Lifestyle, onInsulin: boolean, injected: boole
 /** Sugar checks the answers add to today's plan. */
 export function lifestyleChecks(l: Lifestyle, onInsulin: boolean, injected: boolean): Check[] {
   const out: Check[] = []
-  if (l.sleep === 'short') out.push({ id: 'after-short-night', time: '12:30', why: 'Before lunch, after a short night' })
+  if (shortNight(l)) out.push({ id: 'after-short-night', time: '12:30', why: 'Before lunch, after a short night' })
   if (l.sick === 'fever' || l.sick === 'vomiting') out.push({ id: 'sick', time: '16:00', why: 'Sick today' })
   if (l.fasting && onInsulin) out.push({ id: 'fasting-noon', time: '13:00', why: 'Midday, while fasting' })
-  if (injected && (l.activity === 'hard' || l.alcohol)) out.push({ id: 'bedtime', time: '22:30', why: 'Before bed, low risk tonight' })
+  if (injected && (longEffort(l) || l.alcohol || (fewMeals(l) && onInsulin))) out.push({ id: 'bedtime', time: '22:30', why: 'Before bed, low risk tonight' })
   return out
 }

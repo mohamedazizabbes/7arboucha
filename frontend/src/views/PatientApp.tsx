@@ -5,6 +5,7 @@ import { Check, Home, Mic, Syringe } from 'lucide-react'
 import { PATIENTS } from '../data/mock'
 import type { DoseStatus, ZoneId } from '../data/mock'
 import { useStore } from '../state/store'
+import type { Consent } from '../state/store'
 import { validReading } from '../lib/supervisor'
 import { cleanNumber, toMgdl, type SugarUnit } from '../lib/units'
 import { allowNotifications, schedule, testReminder, type Reminder } from '../lib/reminders'
@@ -139,6 +140,8 @@ export function PatientApp() {
   const waiting = morning.filter((m) => st.today[m.id] === 'due')
   const taken = Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length
   const [snoozed, setSnoozed] = useState(false)
+  const [units, setUnits] = useState(st.prescribedUnits)
+  const lastShot = st.injections.at(-1)
   const [tab, setTab] = useState(st.capOff ? 'insulin' : 'today')
   const sugarNote = st.isLow
     ? t('note.low')
@@ -147,6 +150,24 @@ export function PatientApp() {
       : t('note.ok')
 
   const name = patientName(lang)
+  if (st.consent === null)
+    return (
+      <PhoneFrame title={name} initials={initialsOf(name)}>
+        <ConsentForm first />
+      </PhoneFrame>
+    )
+  if (st.consent === 'refused')
+    return (
+      <PhoneFrame title={name} initials={initialsOf(name)}>
+        <Card className="text-center">
+          <h2 className="text-2xl font-bold">{t('consent.offTitle')}</h2>
+          <p className="mt-2 text-[17px] text-muted">{t('consent.offText')}</p>
+          <button onClick={() => st.setConsent(null)} className="mt-4 w-full rounded-2xl bg-forest py-3 text-xl font-bold text-white">
+            {t('consent.again')}
+          </button>
+        </Card>
+      </PhoneFrame>
+    )
   if (!st.checkInDone)
     return (
       <PhoneFrame title={name} initials={initialsOf(name)}>
@@ -192,6 +213,8 @@ export function PatientApp() {
         <LifestyleCard />
 
         <Reminders />
+
+        <ConsentForm />
 
         <Card className="text-center">
           {waiting.length ? (
@@ -287,13 +310,35 @@ export function PatientApp() {
             {st.capOff ? t('capOff') : t('capOn')}
             <Sim />
           </div>
+          <div className="mt-3">
+            <label htmlFor="units" className="mb-1.5 block text-[16px] font-semibold">
+              {t('unitsInjected')}
+            </label>
+            <div className="flex items-center gap-2">
+              <button type="button" aria-label={`${t('unitsInjected')} −`} onClick={() => setUnits((u) => Math.max(0, u - 1))} className="h-12 w-12 rounded-2xl border-2 border-line text-2xl font-bold text-forest">
+                −
+              </button>
+              <input
+                id="units"
+                inputMode="numeric"
+                value={units}
+                onChange={(e) => setUnits(Math.min(200, Number.parseInt(e.target.value.replace(/\D/g, '') || '0', 10)))}
+                className="h-12 w-20 rounded-2xl border-2 border-line text-center text-xl font-bold"
+              />
+              <button type="button" aria-label={`${t('unitsInjected')} +`} onClick={() => setUnits((u) => Math.min(200, u + 1))} className="h-12 w-12 rounded-2xl border-2 border-line text-2xl font-bold text-forest">
+                +
+              </button>
+              <span className="text-[15px] text-muted">{t('unitsPlan', { n: st.prescribedUnits })}</span>
+            </div>
+            {units > st.prescribedUnits && <p className="mt-2 text-[15px] font-semibold text-alert">{t('unitsOver')}</p>}
+          </div>
           <div className="mx-auto mt-3 w-full max-w-[300px]">
-            <BodyMap mode="pick" suggested={st.suggestedZone} last={fatma.lastSite} chosen={st.injectedZone} onPick={st.inject} />
+            <BodyMap mode="pick" suggested={st.suggestedZone} last={fatma.lastSite} chosen={st.injectedZone} onPick={(z) => st.inject(z, units)} />
           </div>
           {st.injectedZone ? (
             <div className={`mt-3 rounded-2xl p-4 text-[17px] ${st.injectedZone === fatma.lastSite ? 'bg-alert-soft' : 'bg-ok-soft'}`}>
               <div className="text-xl font-bold">
-                {zoneLabel(st.injectedZone)}, {t('units', { n: 18 })}
+                {zoneLabel(st.injectedZone)}, {t('units', { n: lastShot?.units ?? st.prescribedUnits })}
               </div>
               {st.injectedZone === fatma.lastSite ? (
                 <div className="mt-1">
@@ -382,6 +427,72 @@ function Reminders() {
           </button>
         )}
       </div>
+    </Card>
+  )
+}
+
+/**
+ * Consent, asked before anything is saved or shared. First time: the full form. Later: her current
+ * choices, which she can change or withdraw; withdrawing stops the sharing and clears today's answers.
+ */
+function ConsentForm({ first = false }: { first?: boolean }) {
+  const st = useStore()
+  const { t } = useLang()
+  const now: Consent | null = st.consent && st.consent !== 'refused' ? st.consent : null
+  const [c, setC] = useState({ family: now?.family ?? true, mental: now?.mental ?? true, mentalFamily: now?.mentalFamily ?? false })
+  const changed = !now || now.family !== c.family || now.mental !== c.mental || now.mentalFamily !== c.mentalFamily
+  const box = (key: keyof typeof c, label: Key, disabled = false) => (
+    <label className={`flex items-start gap-3 rounded-2xl border-2 border-line p-3 text-[16px] ${disabled ? 'opacity-50' : ''}`}>
+      <input
+        type="checkbox"
+        checked={c[key] && !disabled}
+        disabled={disabled}
+        onChange={(e) => setC((x) => ({ ...x, [key]: e.target.checked }))}
+        className="mt-1 h-6 w-6 shrink-0 accent-[var(--color-forest)]"
+      />
+      <span>{t(label)}</span>
+    </label>
+  )
+  const save = () => st.setConsent({ ...c, mentalFamily: c.mental && c.family && c.mentalFamily, at: now?.at ?? new Date().toTimeString().slice(0, 5) })
+  return (
+    <Card>
+      <h2 className="text-xl font-bold">{t(first ? 'consent.title' : 'consent.mine')}</h2>
+      {first ? (
+        <p className="mt-1 text-[16px] text-muted">{t('consent.intro')}</p>
+      ) : (
+        now && <p className="mt-1 text-[15px] text-muted">{t('consent.givenAt', { t: now.at })}</p>
+      )}
+      <div className="mt-3 flex flex-col gap-2">
+        <p className="flex items-start gap-3 rounded-2xl bg-mint p-3 text-[16px]">
+          <Check size={22} className="mt-0.5 shrink-0 text-forest" aria-hidden />
+          {t('consent.doctor')}
+        </p>
+        {box('family', 'consent.family')}
+        {box('mental', 'consent.mental')}
+        {box('mentalFamily', 'consent.mentalFamily', !c.mental || !c.family)}
+      </div>
+      <p className="mt-3 text-[14px] text-muted">{t('consent.law')}</p>
+      {first ? (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button onClick={() => st.setConsent('refused')} className="rounded-2xl border-2 border-line py-3 text-lg font-bold">
+            {t('consent.refuse')}
+          </button>
+          <button onClick={save} className="rounded-2xl bg-forest py-3 text-lg font-bold text-white">
+            {t('consent.agree')}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-col gap-2">
+          {changed && (
+            <button onClick={save} className="rounded-2xl bg-forest py-3 text-lg font-bold text-white">
+              {t('consent.save')}
+            </button>
+          )}
+          <button onClick={() => st.setConsent('refused')} className="rounded-2xl border-2 border-alert py-3 text-lg font-bold text-alert">
+            {t('consent.withdraw')}
+          </button>
+        </div>
+      )}
     </Card>
   )
 }

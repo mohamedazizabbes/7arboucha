@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addMin, checks, dayRisks, readingRisk, SEVERE_LOW } from './glucose'
+import { doseChecks, doseRisks, zoneOveruse } from './glucose'
 
 const T = { hypo: 70, high: 180, veryHigh: 250, setBy: 'Dr. Trabelsi' }
 const day = { injected: false, meal: null, skippedDinner: false, missedMetformin: false }
@@ -56,4 +57,32 @@ describe('checks', () => {
   it('addMin wraps past midnight', () => {
     expect(addMin('23:50', 20)).toBe('00:10')
   })
+})
+
+describe('insulin doses', () => {
+  it('the prescribed dose once is not a risk', () => {
+    expect(doseRisks([{ zone: 'armR', units: 18, time: '21:02' }], 18)).toEqual([])
+  })
+  it('more than prescribed is a high risk with a call and night checks', () => {
+    const r = doseRisks([{ zone: 'armR', units: 30, time: '21:02' }], 18)
+    expect(r.map((x) => x.code)).toEqual(['extra-dose'])
+    expect(r[0].level).toBe('high')
+    expect(r[0].call).toBe(true)
+    expect(doseChecks(r).map((c) => c.time)).toEqual(['22:30', '03:00'])
+  })
+  it('a second injection is flagged even at the right dose', () => {
+    const r = doseRisks([{ zone: 'armR', units: 18, time: '21:02' }, { zone: 'thighL', units: 18, time: '21:40' }], 18)
+    expect(r.map((x) => x.code)).toEqual(['second-dose'])
+  })
+  it('never tells her how much to inject', () => {
+    const r = doseRisks([{ zone: 'a', units: 30, time: '21:00' }, { zone: 'b', units: 30, time: '21:30' }], 18)
+    for (const x of r) expect(x.patient).not.toMatch(/reduce|increase|skip your|inject \d|take \d/i)
+  })
+})
+
+describe('injection zones', () => {
+  const sites = { armR: 1, armL: 0, bellyR: 2, bellyL: 7, thighR: 2, thighL: 1 }
+  it('flags the same zone as last time', () => expect(zoneOveruse('bellyL', sites, 'bellyL')?.repeat).toBe(true))
+  it('flags a zone used for 40% or more of injections', () => expect(zoneOveruse('bellyL', sites, 'armR')?.share).toBeCloseTo(7 / 13))
+  it('accepts a rarely used zone', () => expect(zoneOveruse('armL', sites, 'bellyL')).toBeNull())
 })

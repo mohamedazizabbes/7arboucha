@@ -15,8 +15,9 @@ const levelCls = {
 export function FamilyApp() {
   const st = useStore()
   const tr = useTr()
-  // Mental health alerts stay between the patient and the doctor.
-  const alerts = st.alerts.filter((a) => !a.doctorOnly)
+  // Only what she agreed to share: her alerts if she allowed her family, mental health only if she also allowed that.
+  const allowed = st.consent && st.consent !== 'refused' && st.consent.family
+  const alerts = allowed ? st.alerts.filter((a) => !a.doctorOnly) : []
   const open = alerts.filter((a) => a.level !== 'info').length
   const taken = Object.values(st.today).filter((v) => v === 'ok' || v === 'family').length
   const total = Object.keys(st.today).length
@@ -84,6 +85,7 @@ export function FamilyApp() {
   return (
     <PhoneFrame title={tr("Mum's care")} initials="NB" alerts={open}>
       <div className="flex flex-col gap-3">
+        {allowed && (
         <div className="grid grid-cols-2 gap-3">
           <Card pad="p-4">
             <div className="text-[15px] text-muted">{tr('Today')}</div>
@@ -98,6 +100,7 @@ export function FamilyApp() {
             <div className="text-[15px] text-muted">{tr('mg/dL at {t}', { t: st.reading.time })}</div>
           </Card>
         </div>
+        )}
 
         <button
           onClick={() => setCard(true)}
@@ -107,14 +110,15 @@ export function FamilyApp() {
         </button>
 
         <h2 className="mt-2 px-1 text-xl font-bold">{tr('Alerts')}</h2>
-        {alerts.length === 0 && <Card className="text-center text-muted">{tr('No alerts.')}</Card>}
+        {!allowed && <Card className="text-center text-muted">{tr('Fatma has not shared her alerts with you. She decides on her phone.')}</Card>}
+        {allowed && alerts.length === 0 && <Card className="text-center text-muted">{tr('No alerts.')}</Card>}
         {alerts.map((a) => (
           <div key={a.id} className={`rounded-3xl p-4 ${levelCls[a.level]}`}>
             <div className="flex items-start justify-between gap-3">
               <strong className="text-[17px]">{tr(a.title)}</strong>
               <time className="whitespace-nowrap text-sm text-muted">{tr(a.time)}</time>
             </div>
-            <p className="mt-1 text-[15px] text-muted">{tr(a.text)}</p>
+            <p className="mt-1 text-[15px] text-muted">{tr(a.familyText ?? a.text)}</p>
             {a.id.startsWith('risk-') && (
               <p className="mt-1 text-sm font-semibold">
                 {st.seen[a.id] ? tr('Seen by the doctor at {t}', { t: st.seen[a.id] }) : tr('Waiting for the doctor to confirm')}

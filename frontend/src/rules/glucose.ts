@@ -23,7 +23,9 @@ export interface Targets {
 export type RiskCode =
   | 'very-low' | 'low' | 'very-high' | 'high' | 'no-dinner' | 'small-dinner' | 'missed-metformin'
   // lifestyle rules (rules/lifestyle.ts)
-  | 'vomiting' | 'fever' | 'fasting-day' | 'hard-activity' | 'alcohol' | 'short-sleep' | 'stress'
+  | 'vomiting' | 'fever' | 'fasting-day' | 'hard-activity' | 'alcohol' | 'short-sleep' | 'stress' | 'few-meals'
+  // insulin doses (store: what she injected)
+  | 'extra-dose' | 'second-dose'
 
 export interface Risk {
   id: string
@@ -160,6 +162,69 @@ export function dayRisks(d: Day): Risk[] {
       patient: 'You missed your morning metformin. Check your sugar at 12:30.',
     })
   return out
+}
+
+export interface Injection {
+  zone: string
+  units: number
+  time: string
+}
+
+/**
+ * Insulin doses she logged today against the prescribed dose. More than prescribed, or a second
+ * injection of a once-a-day insulin, makes a low tonight likely: the doctor and family are told at once.
+ * The app never says how much to inject; it says what to watch and who to call.
+ */
+export function doseRisks(injections: Injection[], prescribed: number): Risk[] {
+  const out: Risk[] = []
+  const over = injections.find((i) => i.units > prescribed)
+  if (over)
+    out.push({
+      id: 'extra-dose',
+      code: 'extra-dose',
+      value: over.units,
+      kind: 'hypo',
+      level: 'high',
+      time: over.time,
+      title: `Injected ${over.units} units, ${prescribed} prescribed`,
+      text: 'More insulin than prescribed: high risk of a low tonight. Checks planned at 22:30 and 03:00. Please call her.',
+      patient: 'You injected more than your plan. Eat your dinner, keep sugar or juice next to your bed, check your sugar at 22:30 and 03:00, and call your doctor now.',
+      call: true,
+    })
+  if (injections.length >= 2)
+    out.push({
+      id: 'second-dose',
+      code: 'second-dose',
+      value: injections.length,
+      kind: 'hypo',
+      level: 'high',
+      time: injections[injections.length - 1].time,
+      title: `Insulin injected ${injections.length} times today, prescribed once`,
+      text: 'A second injection of a once-a-day insulin: high risk of a low tonight. Checks planned at 22:30 and 03:00. Please call her.',
+      patient: 'You injected twice today. Do not inject again. Eat, keep sugar or juice next to your bed, check your sugar at 22:30 and 03:00, and call your doctor now.',
+      call: true,
+    })
+  return out
+}
+
+/** Checks after too much insulin: before bed and in the night. */
+export const doseChecks = (risks: Risk[]): Check[] =>
+  risks.some((r) => r.code === 'extra-dose' || r.code === 'second-dose')
+    ? [
+        { id: 'bedtime', time: '22:30', why: 'Before bed, after more insulin than prescribed' },
+        { id: 'night', time: '03:00', why: 'In the night, after more insulin than prescribed' },
+      ]
+    : []
+
+/**
+ * Same injection area too often: lumps under the skin (lipohypertrophy) absorb insulin unevenly.
+ * Flags the same zone as last time, or one zone used for 40% or more of the last 14 days.
+ */
+export function zoneOveruse(zone: string, sites: Record<string, number>, lastSite: string): { repeat: boolean; share: number } | null {
+  const total = Object.values(sites).reduce((a, b) => a + b, 0)
+  const share = total ? sites[zone] / total : 0
+  const repeat = zone === lastSite
+  return repeat || (total >= 5 && share >= 0.4) ? { repeat, share } : null
 }
 
 /** Corticosteroids taken by mouth or injection raise sugar, mostly in the afternoon and evening. */

@@ -2,7 +2,8 @@ import { createContext, useContext, useState } from 'react'
 import type { ReactNode } from 'react'
 import { PATIENTS, ROTATION, ZONES } from '../data/mock'
 import type { DoseStatus, Portion, ZoneId } from '../data/mock'
-import { checks, dayRisks, isCorticoid, readingRisk } from '../rules/glucose'
+import { checks, dayRisks, doseChecks, doseRisks, isCorticoid, readingRisk, zoneOveruse } from '../rules/glucose'
+import type { Injection } from '../rules/glucose'
 import { EMPTY_LIFESTYLE, lifestyleChecks, lifestyleRisks, type Lifestyle } from '../rules/lifestyle'
 import { features, predict } from '../rules/predict'
 import type { Prediction } from '../rules/predict'
@@ -26,6 +27,33 @@ export interface Alert {
   call?: boolean
   /** mental health: the doctor sees it, the family does not */
   doctorOnly?: boolean
+  /** what the family sees instead of text, when the patient allowed it */
+  familyText?: string
+}
+
+/**
+ * The patient's consent (law 2004-63: health data needs explicit consent). Stored on her phone.
+ * null: not asked yet. Nothing about her is shown to the doctor or family until she agrees,
+ * and withdrawing stops the sharing at once.
+ */
+export interface Consent {
+  /** when she agreed, HH:MM on the demo day */
+  at: string
+  /** her alerts go to her family too (the doctor always gets them once she agrees) */
+  family: boolean
+  /** daily mood check-in, PHQ-2 and voice note */
+  mental: boolean
+  /** words flagged in her voice note are also shown to her family */
+  mentalFamily: boolean
+}
+export type ConsentState = Consent | 'refused' | null
+
+const loadConsent = (): ConsentState => {
+  try {
+    return JSON.parse(localStorage.getItem('consent') ?? 'null') as ConsentState
+  } catch {
+    return null
+  }
 }
 
 export interface VoiceNote {
@@ -44,6 +72,8 @@ interface State {
   today: Record<string, DoseStatus>
   capOff: boolean
   injectedZone: ZoneId | null
+  /** insulin injections logged today, with the units she entered */
+  injections: Injection[]
   sites: Record<ZoneId, number>
   /** alerts raised by actions (pills, injection zone); glucose alerts are derived from the rules */
   alerts: Alert[]
@@ -70,13 +100,16 @@ interface State {
   phq: [Phq, Phq] | null
   /** what she said in her own words, written down by the speech service */
   voiceNote: VoiceNote | null
+  consent: ConsentState
 }
 
 interface Store extends State {
   takeMorning: (how: 'ok' | 'family') => void
   skipMorning: () => void
   toggleCap: () => void
-  inject: (zone: ZoneId) => void
+  inject: (zone: ZoneId, units: number) => void
+  /** prescribed units of the evening insulin */
+  prescribedUnits: number
   askDose: () => void
   simulateLow: () => void
   logMeal: (portion: Portion | null) => void
@@ -106,6 +139,10 @@ interface Store extends State {
   setPhq: (a: Phq, b: Phq) => void
   /** a voice note, already written down; returns its flag */
   addVoiceNote: (text: string) => Flag
+  /** she agrees (with her choices) or refuses; null withdraws and asks again */
+  setConsent: (c: ConsentState) => void
+  /** she agreed: her data may be shown to her doctor */
+  shared: boolean
   /** a patient question the record could not answer goes to the doctor */
   addQuestion: (text: string, note: string) => void
   /** latest reading */
@@ -127,6 +164,9 @@ interface Store extends State {
 const fatma = PATIENTS[0]
 const morningIds = fatma.meds.filter((m) => !m.injection && m.time === '08:00').map((m) => m.id)
 const DEMO_NOW = '21:30'
+const dayOrder = (t: string) => (t < '05:00' ? `2${t}` : `1${t}`)
+const insulin = fatma.meds.find((m) => m.injection)
+const PRESCRIBED = Number.parseInt(insulin?.dose ?? '0', 10)
 
 const StoreContext = createContext<Store | null>(null)
 
@@ -135,6 +175,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     today: Object.fromEntries(fatma.meds.map((m) => [m.id, 'due' as DoseStatus])),
     capOff: false,
     injectedZone: null,
+    injections: [],
     sites: { ...fatma.sites },
     alerts: [
       {
@@ -159,12 +200,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     meal: null,
     ateDinner: null,
     moods: MOOD_HISTORY,
-    checkInDone: false,
+    checkInDone: (() => {
+      const c = loadConsent()
+      return Boolean(c && c !== 'refused' && !c.mental)
+    })(),
     record: EMPTY_RECORD,
     lifestyle: EMPTY_LIFESTYLE,
     seen: {},
     phq: null,
     voiceNote: null,
+    consent: loadConsent(),
   })
 
   const setMorning = (how: DoseStatus) =>
@@ -188,6 +233,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     skippedDinner: s.ateDinner === false,
     missedMetformin: s.today['met-am'] === 'missed',
   }
+  const fromDoses = doseRisks(s.injections, PRESCRIBED)
   const plan = checks({
     ...day,
     onSteroid: Boolean(fatma.taper) || fatma.meds.some((m) => isCorticoid(m.name)),
@@ -195,12 +241,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     lastVeryHigh: lastTime((v) => v > veryHigh),
   })
     .concat(lifestyleChecks(s.lifestyle, true, day.injected))
+    .concat(doseChecks(fromDoses))
     .filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i)
-    .sort((a, b) => a.time.localeCompare(b.time))
+    // The day runs from 05:00: a 03:00 check comes after bedtime, not before breakfast.
+    .sort((a, b) => dayOrder(a.time).localeCompare(dayOrder(b.time)))
     .map((c) => ({ ...c, done: s.doneChecks.includes(`${c.id}@${c.time}`) }))
   const nextCheck = plan.find((c) => !c.done) ?? null
   const fromReading = readingRisk(reading.value, reading.time, fatma.target)
-  const risks = [...(fromReading ? [fromReading] : []), ...dayRisks(day), ...lifestyleRisks(s.lifestyle, true, day.injected)]
+  const risks = [...(fromReading ? [fromReading] : []), ...fromDoses, ...dayRisks(day), ...lifestyleRisks(s.lifestyle, true, day.injected)]
   const f = features({
     readings: s.readings.map((r) => r.value),
     fasting: s.readings[0].value,
@@ -229,6 +277,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }))
 
   // Mental health: doctor only. A flag asks the doctor to look; it is not a diagnosis.
+const toFamily = s.consent && s.consent !== 'refused' && s.consent.mentalFamily
   const mentalAlerts: Alert[] = []
   if (s.voiceNote?.flag === 'urgent')
     mentalAlerts.push({
@@ -237,8 +286,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       time: `Wed ${s.voiceNote.at}`,
       title: 'Voice note: words about wanting to die',
       text: `She said: "${s.voiceNote.text}". Please call her today. She was shown SAMU 190.`,
+      familyText: `Words that need attention: ${s.voiceNote.matched.join(', ')}. Her doctor has been told. Please call her.`,
       call: true,
-      doctorOnly: true,
+      doctorOnly: !toFamily,
     })
   else if (s.voiceNote?.flag === 'distress')
     mentalAlerts.push({
@@ -247,7 +297,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       time: `Wed ${s.voiceNote.at}`,
       title: 'Voice note: signs of distress',
       text: `She said: "${s.voiceNote.text}".`,
-      doctorOnly: true,
+      familyText: `Words that need attention: ${s.voiceNote.matched.join(', ')}.`,
+      doctorOnly: !toFamily,
     })
   if (s.phq && phq2Positive(...s.phq))
     mentalAlerts.push({
@@ -271,6 +322,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     alerts: [...mentalAlerts, ...riskAlerts, ...modelAlerts, ...s.alerts],
     reading,
     suggestedZone,
+    prescribedUnits: PRESCRIBED,
     isLow: reading.value < fatma.target.hypo,
     risks,
     predictions,
@@ -281,6 +333,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setLifestyle: (patch) => setS((p) => ({ ...p, lifestyle: { ...p.lifestyle, ...patch } })),
     markSeen: (alertId) =>
       setS((p) => ({ ...p, seen: { ...p.seen, [alertId]: new Date().toTimeString().slice(0, 5) } })),
+    shared: Boolean(s.consent && s.consent !== 'refused'),
+    setConsent: (c) => {
+      localStorage.setItem('consent', JSON.stringify(c))
+      // Withdrawing or refusing also clears what she entered today on this phone.
+      setS((p) =>
+        c && c !== 'refused'
+          ? { ...p, consent: c, checkInDone: p.checkInDone || !c.mental }
+          : { ...p, consent: c, lifestyle: EMPTY_LIFESTYLE, phq: null, voiceNote: null },
+      )
+    },
     setPhq: (a, b) => setS((p) => ({ ...p, phq: [a, b] })),
     addVoiceNote: (text) => {
       const { flag, matched } = voiceFlag(text)
@@ -338,23 +400,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }))
     },
     toggleCap: () => setS((p) => ({ ...p, capOff: !p.capOff })),
-    inject: (zone) =>
+    inject: (zone, units) =>
       setS((p) => {
         if (!p.capOff) return p
-        const repeat = zone === fatma.lastSite
+        const sites = { ...p.sites, [zone]: p.sites[zone] + 1 }
+        const time = new Date().toTimeString().slice(0, 5)
+        const over = zoneOveruse(zone, sites, fatma.lastSite)
+        const label = ZONES.find((z) => z.id === zone)!.label
+        const total = Object.values(sites).reduce((a, b) => a + b, 0)
         return {
           ...p,
           injectedZone: zone,
+          injections: [...p.injections, { zone, units, time }],
           today: { ...p.today, ins: 'ok' },
-          sites: { ...p.sites, [zone]: p.sites[zone] + 1 },
-          alerts: repeat
+          sites,
+          alerts: over
             ? [
                 {
                   id: 'zone',
                   level: 'mid',
-                  time: 'Wed 21:02',
-                  title: 'Same injection zone again',
-                  text: `${ZONES.find((z) => z.id === zone)!.label} used for ${p.sites[zone] + 1} of ${Object.values(p.sites).reduce((a, b) => a + b, 0) + 1} injections in 14 days.`,
+                  time: `Wed ${time}`,
+                  title: over.repeat ? 'Same injection zone again' : 'One injection zone used too often',
+                  text: `${label} used for ${sites[zone]} of ${total} injections in 14 days. Risk of lumps under the skin that absorb insulin unevenly. Check the zone at the visit.`,
                 },
                 ...p.alerts.filter((a) => a.id !== 'zone'),
               ]

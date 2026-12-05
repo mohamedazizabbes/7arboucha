@@ -133,7 +133,8 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
   const hasInjections = Object.values(sites).some((v) => v > 0)
 
   // Live alerts belong to Fatma, the only patient with a live app in the demo.
-  const alerts = mine.some((x) => x.id === 'fatma') ? st.alerts.filter((a) => a.level !== 'info') : []
+  // Only once she has agreed on her phone; withdrawing hides them again.
+  const alerts = mine.some((x) => x.id === 'fatma') && st.shared ? st.alerts.filter((a) => a.level !== 'info') : []
   const topAlert = alerts.find((a) => a.level === 'high') ?? alerts[0]
   const status = (x: Patient) =>
     x.id === 'fatma' && topAlert
@@ -219,8 +220,9 @@ export function DoctorDashboard({ doctorId, doctorName }: { doctorId?: string; d
               ))}
             </ul>
           )}
-          {mine.some((x) => x.id === 'fatma') && <LifestyleToday />}
-          {mine.some((x) => x.id === 'fatma') && <MentalToday />}
+          {mine.some((x) => x.id === 'fatma') && <ConsentStatus />}
+          {mine.some((x) => x.id === 'fatma') && st.shared && <LifestyleToday />}
+          {mine.some((x) => x.id === 'fatma') && st.shared && st.consent !== 'refused' && st.consent?.mental && <MentalToday />}
         </Card>
 
         <Card pad="p-0">
@@ -459,14 +461,14 @@ function LifestyleToday() {
   const tr = useTr()
   const l = st.lifestyle
   const chips = [
-    l.sleep === 'short' && 'Short night',
-    l.activity === 'hard' && 'A big effort',
-    l.activity === 'walk' && 'A walk',
-    l.sick === 'fever' && 'Fever',
-    l.sick === 'vomiting' && 'Vomiting',
-    l.fasting && 'Fasting today',
-    l.alcohol && 'Alcohol',
-    l.stress && 'Stress',
+    l.sleepHours !== null && tr('Slept {n} h', { n: String(l.sleepHours) }),
+    l.activityMin !== null && tr('{n} min of effort', { n: String(l.activityMin) }),
+    l.meals !== null && (l.meals === 1 ? tr('1 meal') : tr('{n} meals', { n: String(l.meals) })),
+    l.sick === 'fever' && tr('Fever'),
+    l.sick === 'vomiting' && tr('Vomiting'),
+    l.fasting && tr('Fasting today'),
+    l.alcohol && tr('Alcohol'),
+    l.stress && tr('Stress'),
   ].filter((x): x is string => Boolean(x))
   return (
     <div className="mt-4 border-t border-line pt-3">
@@ -475,7 +477,7 @@ function LifestyleToday() {
         <ul className="mt-2 flex flex-wrap gap-2">
           {chips.map((c) => (
             <li key={c} className="rounded-full bg-mint px-3 py-1 text-sm text-forest">
-              {tr(c)}
+              {c}
             </li>
           ))}
         </ul>
@@ -514,6 +516,31 @@ function MentalToday() {
         </div>
       )}
       {!MENTAL_REVIEWED && <p className="mt-2 text-xs text-muted">{tr('Word lists waiting for medical review')}</p>}
+    </div>
+  )
+}
+
+/** What Fatma agreed to share, from her phone. */
+function ConsentStatus() {
+  const st = useStore()
+  const tr = useTr()
+  const c = st.consent
+  const yes = (b: boolean) => tr(b ? 'yes' : 'no')
+  return (
+    <div className="mt-4 border-t border-line pt-3 text-sm">
+      <h3 className="font-semibold">Fatma Ben Salah: {tr('Consent')}</h3>
+      {c && c !== 'refused' ? (
+        <p className="mt-1">
+          {tr('Given at {t}. Family sees alerts: {f}. Mood and voice check: {m}. Family sees flagged words: {w}.', {
+            t: c.at,
+            f: yes(c.family),
+            m: yes(c.mental),
+            w: yes(c.mentalFamily),
+          })}
+        </p>
+      ) : (
+        <p className="mt-1 text-alert">{tr(c === 'refused' ? 'She refused. Her live data is not shared.' : 'Not given yet. Her live data is hidden until she agrees on her phone.')}</p>
+      )}
     </div>
   )
 }
