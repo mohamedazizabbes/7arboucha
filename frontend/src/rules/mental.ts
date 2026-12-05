@@ -58,6 +58,12 @@ const URGENT = [
   'ماعادش نحب نعيش',
   'خير لي نموت',
   'nheb nmout',
+  'nhab nmout',
+  'nheb nmot',
+  'ma3adech nheb n3ich',
+  'ma3adech nhab n3ich',
+  'rabi yeddini',
+  'ربي يخذني',
   'n9tel rou7i',
   'n9tel rouhi',
   'nentahar',
@@ -76,6 +82,9 @@ const URGENT = [
 
 const DISTRESS = [
   'تعبت',
+  'ما عادش فيها فايدة',
+  'ماعادش فيها فايدة',
+  'ma3adech fiha fayda',
   'فديت',
   'وحدي',
   'وحيدة',

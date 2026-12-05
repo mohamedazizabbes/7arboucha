@@ -117,6 +117,36 @@ Clinique cost: 1 SMS per patient a month, about 4 hours of support at 40 TND, an
 4. **"Net margin" was gross profit.** Net margin also subtracts salaries, rent and marketing (section 7).
 5. **Prices on the pitch slide differ** (Famille 15, Cabinet 79). The slide must be updated to this lineup, or this plan changed back.
 
+### Running costs: AI, hosting, SMS, domain, upkeep
+
+**The Darija model costs nothing to buy.** In our test of 40 made-up messages, the small local model (Qwen3-VL-4B)
+caught 5 of 5 urgent messages in French, English and standard Arabic, but only 1 of 7 in Darija.
+Open models already trained on Tunisian Darija exist and are free to download:
+ESPRIT-Derja-Qwen3-8B (Qwen3-8B tuned on about 7,000 Tunisian examples, Arabizi included),
+Labess-7b-chat (Linagora, Apache-2.0) and TounsiLM-8b.
+We will test them on the same 40 messages, keep the best, then fine-tune it on mood messages that a Tunisian clinician has reviewed.
+What we pay for is the GPU that runs it, not the model.
+The word list stays as the safety floor: the model can add a flag, never remove one.
+
+**Health data stays in Tunisia.** Sending patient data to a server abroad needs INPDP approval (law 2004-63).
+So the servers below are rented from a Tunisian host. A cheaper GPU abroad is not an option for real patients.
+
+| Cost | Monthly (TND) | Status |
+|---|---|---|
+| GPU server in Tunisia, 16 GB: Darija model (8B, 4-bit, about 5 GB) and OCR model (4B, about 3.3 GB) on one card | 600 | **Assumption**, to replace with a written quote. Up from the 400 TND OCR-only machine above |
+| App server and PostgreSQL in Tunisia (VPS), with backups | 120 | **Assumption**, to quote. Includes the 0.05 TND per patient line above |
+| Domain harboucha.tn | about 2 (about 20 a year) | .tn renewal is listed at 4.49 EUR excl. VAT by OVH. Needs a company registered in Tunisia |
+| SMS | 0.060 per SMS | Same assumption as above; counted in each pack's margin |
+| Upkeep: updates, security fixes, monitoring, part-time developer | 500 | **Assumption**: about 1 day a week |
+| Fine-tuning the Darija model (a few GPU hours, 2 to 4 runs a year) | about 50 | **Assumption**: 150 to 300 TND a run |
+| Clinician review of the word lists and test messages (2 sessions a year) | about 50 | **Assumption**: about 300 TND a session |
+| **Fixed total** | **about 1,320 TND a month** | SMS not included (variable) |
+
+**What covers it:** one Cabinet Solo brings about 70 TND of gross profit a month (table above),
+so about **19 doctors on Cabinet Solo** pay the whole running cost. Families add to that.
+
+**Phase 0, the demo:** zero cost. Everything runs on the team laptop (Ollama, 6 GB GPU), with fictional data only.
+
 ---
 
 ## 6. How we get customers
@@ -195,3 +225,5 @@ Fixed costs (salaries, rent, marketing, clinical study) are not decided yet, so 
 - Smartphone ownership: https://businessnews.com.tn/2026/07/30/du-smartphone-a-lia-la-grande-mutation-numerique-des-tunisiens/1412446/
 - SMS prices to Tunisia (international gateways): https://sent.dm/en/resources/sms-pricing/tunisia-sms-pricing and https://www.twilio.com/en-us/sms/pricing/tn
 - Practice software prices abroad: https://pabau.com/fr/blog/tarifs-cabidoc/ and https://pabau.com/fr/blog/tarifs-odaiji/
+- Tunisian Darija models: https://huggingface.co/ESPRIT-Group/ESPRIT-Derja-Qwen3-8B-v2 , https://huggingface.co/linagora/Labess-7b-chat , https://huggingface.co/alabenayed/TounsiLM-8b
+- .tn domain price and eligibility: https://www.ovhcloud.com/fr/domains/tld/tn/

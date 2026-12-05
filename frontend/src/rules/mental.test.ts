@@ -26,6 +26,12 @@ describe('voiceFlag', () => {
     expect(r.matched).toEqual(['تعبت', 'وحدي'])
     expect(voiceFlag("J'en ai marre, je ne dors plus").flag).toBe('distress')
   })
+  it('flags Darija phrases the local model missed', () => {
+    expect(voiceFlag('nhab nmout w nertah').flag).toBe('urgent')
+    expect(voiceFlag('ma3adech nheb n3ich').flag).toBe('urgent')
+    expect(voiceFlag('rabi yeddini w nertah').flag).toBe('urgent')
+    expect(voiceFlag('ما عادش فيها فايدة').flag).toBe('distress')
+  })
   it('urgent wins over distress', () => {
     expect(voiceFlag('تعبت، نحب نموت').flag).toBe('urgent')
   })
