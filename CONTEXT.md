@@ -120,6 +120,7 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-05 | No cloud model for the fiche: Gemini was dropped. Records are read only by Qwen3-VL on the laptop; handwriting gets lower confidence and the doctor checks it. | Sending real records to a foreign cloud needs consent and INPDP approval. |
 | 2026-12-05 | Smartwatch: the patient pairs a watch over Bluetooth (standard Heart Rate service, Chrome or Edge on Android or a computer; not iPhone). Her heart rate reaches the doctor's dashboard live. Steps and sleep need the phone's health app (Health Connect), planned with the database. The simulated activity numbers are gone from Fatma's file. | Asked for an option to pair a smartwatch instead of fixed numbers. |
 | 2026-12-05 | Every screen follows the chosen language: the doctor's calendar uses the real week, the question log, AI check notes and record field names are translated, and a test fails if a tr() string lacks French or Arabic. The paper fiche itself stays in French, as written. | Asked that languages match in every part. |
+| 2026-12-05 | The Ask tab recognises a symptom (pain, dizziness, feeling unwell, in Darija, arabizi, French, English). She is told to call the doctor now, and SAMU 190 if severe; the doctor's question log records it. Never answered from the record, and no dose or diagnosis. | A message like "fama haja touja3 fiya lyouma" got the "record not added yet" reply. |
 
 ## Features vs the original idea
 

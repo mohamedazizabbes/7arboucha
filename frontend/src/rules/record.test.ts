@@ -12,6 +12,8 @@ const confirmed = (): RecordState => {
 describe('intentOf', () => {
   it.each([
     ['نزيد في الأنسولين اليوم؟', 'dose-change'],
+    ['fama haja touja3 fiya lyouma', 'symptom'],
+    ['J’ai mal au ventre', 'symptom'],
     ['شنوة الدوا متاعي', 'medicines'],
     ['وقتاش الموعد', 'visit'],
     ['السكر طاح شنعمل', 'hypo'],

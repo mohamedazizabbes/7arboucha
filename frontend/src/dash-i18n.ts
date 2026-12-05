@@ -190,6 +190,7 @@ const DICT: Record<string, FrAr> = {
   'Answered with the care plan, no dose given.': { fr: 'Réponse avec le plan de soins, aucune dose donnée.', ar: 'تجاوب بخطة العلاج، بلا ما تتعطى جرعة.' },
   'Asked before her record was checked.': { fr: 'Posée avant la vérification de son dossier.', ar: 'تسألت قبل ما يتثبت الملف متاعها.' },
   'Answer blocked by the safety check: a number not in her record.': { fr: 'Réponse bloquée par le contrôle de sécurité : un chiffre absent de son dossier.', ar: 'الجواب تحبس بالمراقبة: رقم موش موجود في ملفها.' },
+  'Symptom: she was told to call the doctor, SAMU 190 if severe.': { fr: 'Symptôme : on lui a dit d’appeler le médecin, le SAMU 190 si c’est grave.', ar: 'عرض: قيلها تتصل بالطبيب، والسامو 190 إذا كان خطير.' },
   'Not in her record.': { fr: 'Absent de son dossier.', ar: 'موش موجود في ملفها.' },
   '{kind}, until {end}': { fr: "{kind}, jusqu'à {end}", ar: '{kind}، حتى {end}' },
   'Tomorrow, {t}': { fr: 'Demain, {t}', ar: 'غدا، {t}' },

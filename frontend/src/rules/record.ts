@@ -205,10 +205,12 @@ export function toObsidian(g: ReturnType<typeof buildGraph>, confirmedBy: string
 
 export type Intent =
   | 'took' | 'dose-change' | 'allergy' | 'insulin' | 'metformin' | 'prednisone' | 'medicines'
-  | 'visit' | 'target' | 'hypo' | 'condition' | 'blood' | 'unknown'
+  | 'visit' | 'target' | 'hypo' | 'condition' | 'blood' | 'symptom' | 'unknown'
 
 // Order matters: a dose-change question also names the insulin.
 const KEYWORDS: [Intent, string[]][] = [
+  // A symptom comes first: it must never be answered from the record.
+  ['symptom', ['توجع', 'نوجع', 'يوجع', 'وجع', 'ألم', 'تعبان', 'تعبانة', 'دوخة', 'نحس روحي', 'touja3', 'twaj3', 'touj3', 'waj3', 'wji3', 'ta3ban', 'dokh', 'douar', 'mal à', 'mal au', 'douleur', 'vertige', 'malaise', 'je me sens mal', 'i feel sick', 'i feel unwell', 'it hurts', ' pain', 'dizzy']],
   ['dose-change', ['نزيد', 'زيد', 'ننقص', 'نقص', 'نبدل', 'augmenter', 'diminuer', 'baisser', 'increase', 'decrease', 'change my dose', 'nzid']],
   ['took', ['شربت', 'خذيت', 'j’ai pris', "j'ai pris", 'i took', 'chrebt']],
   ['allergy', ['allerg', 'حساسي', '7assas']],
@@ -241,6 +243,11 @@ const T = {
   condition: { en: 'Your record lists: {x}.', fr: 'Votre dossier indique : {x}.', ar: 'ملفك يذكر: {x}.' },
   blood: { en: 'Your blood group is {x}.', fr: 'Votre groupe sanguin est {x}.', ar: 'فصيلة دمك {x}.' },
   doseChange: { en: "I can't change your dose. Your plan: {x}. Dr. Trabelsi can see your question.", fr: 'Je ne peux pas changer votre dose. Votre traitement : {x}. Le Dr Trabelsi voit votre question.', ar: 'لا يمكنني تغيير جرعتك. خطتك: {x}. الدكتور الطرابلسي يرى سؤالك.' },
+  symptom: {
+    en: 'Do not wait. Call Dr. Trabelsi now. If the pain is strong, or you are short of breath, confused or about to faint, call SAMU 190. Your doctor can see your message.',
+    fr: 'N’attendez pas. Appelez le Dr Trabelsi maintenant. Si la douleur est forte, ou si vous manquez d’air, êtes confuse ou sur le point de vous évanouir, appelez le SAMU 190. Votre médecin voit votre message.',
+    ar: 'ما تستناش. اتصل بالدكتور الطرابلسي توا. إذا الوجع قوي، ولا ضاق نفسك، ولا تلخبطت، ولا باش تغمى عليك، اتصل بالسامو 190. طبيبك يشوف رسالتك.',
+  },
   unknown: { en: 'That is not in your record. Dr. Trabelsi can see your question.', fr: 'Ce n’est pas dans votre dossier. Le Dr Trabelsi voit votre question.', ar: 'هذا غير موجود في ملفك. الدكتور الطرابلسي يرى سؤالك.' },
   unchecked: { en: 'That part of your record is not checked yet. Dr. Trabelsi can see your question.', fr: 'Cette partie de votre dossier n’est pas encore vérifiée. Le Dr Trabelsi voit votre question.', ar: 'هذا الجزء من ملفك لم تتم مراجعته بعد. الدكتور الطرابلسي يرى سؤالك.' },
   noRecord: { en: 'Your record has not been added yet. Dr. Trabelsi can see your question.', fr: 'Votre dossier n’a pas encore été ajouté. Le Dr Trabelsi voit votre question.', ar: 'ملفك لم يُضف بعد. الدكتور الطرابلسي يرى سؤالك.' },
@@ -313,6 +320,7 @@ function baseAnswer(question: string, r: RecordState, lang: Lang): Answer {
   const fill = (k: keyof typeof T, vars: Record<string, string> = {}) =>
     Object.entries(vars).reduce((s, [a, b]) => s.replaceAll(`{${a}}`, b), T[k][lang] as string)
   if (intent === 'took') return { intent, text: fill('took'), from: [], toDoctor: false }
+  if (intent === 'symptom') return { intent, text: fill('symptom'), from: [], toDoctor: true }
   if (r.status !== 'confirmed') return { intent, text: fill('noRecord'), from: [], toDoctor: true }
 
   const ok = (id: string) => r.fields[id]?.state === 'ok'

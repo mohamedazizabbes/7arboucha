@@ -55,6 +55,8 @@ export function AskTab() {
             ? 'Answer blocked by the safety check: a number not in her record.'
             : a.intent === 'dose-change'
             ? 'Answered with the care plan, no dose given.'
+            : a.intent === 'symptom'
+            ? 'Symptom: she was told to call the doctor, SAMU 190 if severe.'
             : 'Not in her record.',
       )
     setReply({ q: question, a })
