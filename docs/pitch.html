@@ -4518,6 +4518,18 @@ void main() {
     wheelLock = now + 800;
     go(cur + (e.deltaY > 0 ? 1 : -1));
   }, { passive: true });
+  // Wireless mouse or clicker: left click = next slide, right click = previous slide
+  let mp = null;
+  const skip = (t) => t.closest('button, a, input, select, textarea, label, [contenteditable]');
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') mp = { x: e.clientX, y: e.clientY }; });
+  addEventListener('pointerup', (e) => {
+    if (!mp || e.pointerType !== 'mouse') return;
+    const moved = Math.hypot(e.clientX - mp.x, e.clientY - mp.y) > 6;
+    mp = null;
+    if (moved || e.button !== 0 || skip(e.target) || getSelection().toString()) return;
+    go(cur + 1);
+  });
+  addEventListener('contextmenu', (e) => { if (skip(e.target)) return; e.preventDefault(); go(cur - 1); });
   // Swipe anywhere on a touch screen
   let sw = null;
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') sw = { x: e.clientX, y: e.clientY, t: performance.now() }; });

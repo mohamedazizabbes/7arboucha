@@ -90,6 +90,7 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-04 | Sign-up: the patient types her doctor's first and last name (demo names suggested); the doctor types first and last name and picks a specialty. A typed family name that matches a demo doctor (Trabelsi, Mejri) links them; the phone shows the patient's own initials | Real names instead of a fixed list. Matching by family name is a demo stand-in for invitations in the server database |
 | 2026-12-04 | `docs/harboucha-demo.mp4`: 4 min 16 s captioned walkthrough recorded from the app (sign-up, mood check-in, doses, reading, insulin site and no-dinner risk, Ask, low sugar, family, emergency card, doctor dashboard, risk forecast, injection map, live fiche OCR, Arabic and French) | Annex B asks for a 4 to 5 minute demo. Fictional data only |
 | 2026-12-05 | `docs/pitch-speaker-notes.html`: one page splitting the 14 slides (teammate 1 to 4 and 10 to 14, tech 5 to 9) with what to say and jury Q&A, plus an honest answer on prices: the prototype uses only free tools, and the prices pay for running costs (servers in Tunisia, SMS, clinical study, INPDP, support) | Prepare the pitch. We do not claim any paid service |
+| 2026-12-05 | Pitch deck navigation for a wireless mouse: left click goes to the next slide, right click to the previous one (no context menu). Clicks on buttons and links, mouse drags and text selection are ignored. Keyboard, wheel and swipe unchanged. | User presents with a wireless mouse. |
 
 ## Features vs the original idea
 
