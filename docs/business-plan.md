@@ -121,12 +121,13 @@ The GPU and the server are shared, so they sit in the fixed costs below, not in 
 | App server and database (VPS, backups) | 90 | Assumption above the 22 TND entry plan |
 | Domain | 1 | 12 TND a year |
 | **Infrastructure** | **581** | |
-| Upkeep: updates, security, monitoring (part-time developer, about 1 day a week) | 500 | Assumption |
+| Maintenance: security updates, bug fixes, server checks (about 1 day a week of a developer, a fifth of a 1,500 to 2,500 TND monthly pay) | 500 | Assumption |
 | **Total running cost** | **1,081** | Salaries, rent, marketing not included |
 
 **Break-even rule:** plans needed = fixed costs / gross profit per plan.
 - Infrastructure only (581): **10 Doctor Solo** (10 × 62.86 = 629).
-- Infrastructure and upkeep (1,081): **18 Doctor Solo**, or 10 Solo + 2 Pro + 40 families.
+- Infrastructure and maintenance (1,081): **18 Doctor Solo**, or 10 Solo + 2 Pro + 40 families.
+- Maintenance starts at one day a week because the app is already built and the team builds new features itself. It grows to a full-time developer at the clinic stage (stage 3). "Maintenance" here is developer time, not a maintenance-software subscription.
 - **When does our own GPU beat a pay-per-scan API?** At GPU cost / API price per scan. Example: 490 TND / 0.10 TND a scan = 4,900 scans a month. Below that, an API is cheaper, but it sends data abroad, so we cannot use it for real patients anyway. The API price per scan is an **assumption**.
 
 ---
