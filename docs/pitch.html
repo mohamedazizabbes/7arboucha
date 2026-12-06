@@ -4683,12 +4683,17 @@ void main() {
   }
   document.getElementById('prev').addEventListener('click', () => go(cur - 1));
   document.getElementById('next').addEventListener('click', () => go(cur + 1));
-  // Mouse click on an empty part of a slide: right side next, left fifth back
+  // Mouse: right click goes forward, left click on an empty part of a slide goes back
+  addEventListener('contextmenu', (e) => {
+    if (e.target.closest('a,input,textarea')) return;
+    e.preventDefault();
+    go(cur + 1);
+  });
   addEventListener('click', (e) => {
     if (e.button !== 0 || e.target.tagName === 'CANVAS') return;
     if (e.target.closest('a,button,input,select,textarea,label,nav,#tip,table,[role="button"]')) return;
     if (getSelection && String(getSelection()).length) return;
-    go(e.clientX < innerWidth * 0.2 ? cur - 1 : cur + 1);
+    go(cur - 1);
   });
   addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -6017,7 +6022,7 @@ void main() {
     ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     const o = pick(S[cur].click);
     if (o && o.userData.onClick) { o.userData.onClick(); return; }
-    if (e.pointerType === 'mouse' && !pick(S[cur].hover)) { go(e.clientX < innerWidth * 0.2 ? cur - 1 : cur + 1); return; }
+    if (e.pointerType === 'mouse' && e.button === 0 && !pick(S[cur].hover)) { go(cur - 1); return; }
     if (e.pointerType === 'touch') {
       const o2 = pick(S[cur].hover);
       if (o2 && o2.userData.tip) showTip(o2.userData.tip, e.clientX, e.clientY); else tipEl.classList.remove('on');

@@ -129,7 +129,7 @@ frontend/src/
 
 Stack: React 19, Vite 8, TypeScript, Tailwind CSS 4, three.js, Python (Vosk, Ollama). 97 automated tests (80 app, 13 OCR, 4 trainer).
 
-Pitch: [harboucha.vercel.app/pitch.html](https://harboucha.vercel.app/pitch.html), PDF: [docs/harboucha-pitch.pdf](docs/harboucha-pitch.pdf). Jury questions answered in [docs/jury-answers.md](docs/jury-answers.md), UML in [docs/uml.md](docs/uml.md). Business plan: [docs/business-plan.md](docs/business-plan.md).
+Pitch: [harboucha.vercel.app/pitch.html](https://harboucha.vercel.app/pitch.html), PDF: [docs/harboucha-pitch.pdf](docs/harboucha-pitch.pdf). Questions and answers on the whole project in [docs/qa.md](docs/qa.md). Jury questions answered in [docs/jury-answers.md](docs/jury-answers.md), UML in [docs/uml.md](docs/uml.md). Business plan: [docs/business-plan.md](docs/business-plan.md).
 
 ## Working on it
 
