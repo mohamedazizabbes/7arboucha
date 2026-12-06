@@ -5,9 +5,9 @@ reports in [`reports/`](../reports), which the scripts regenerate.
 
 ## 1. The pitch must be downloadable
 
-- PDF of the 14 slides: [docs/harboucha-pitch.pdf](harboucha-pitch.pdf), also served at
-  `https://harboucha.vercel.app/harboucha-pitch.pdf`.
-- The deck itself is served at `https://harboucha.vercel.app/pitch.html` and has a PDF button.
+- PDF of the earlier 14-slide deck: [docs/harboucha-pitch.pdf](harboucha-pitch.pdf), also served at
+  `https://harboucha.vercel.app/harboucha-pitch.pdf`. It predates the 21-slide deck.
+- The deck itself (21 slides) is served at `https://harboucha.vercel.app/pitch.html` and has a "Télécharger" button that saves it as one file.
 - A single HTML file still works offline (three.js is bundled inside).
 
 ## 2. Database, security and sign-in

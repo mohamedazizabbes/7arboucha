@@ -1,10 +1,11 @@
 <!doctype html>
 <!--
-  Harboucha pitch: one page, 14 slides, a three.js scene per slide.
+  Harboucha pitch: one page, 17 slides, a three.js scene per slide.
   Opens offline from the file (three.js is embedded in this file).
   Keys: arrows, space, Home, End, F for full screen. Drag to turn the model. Swipe on a phone.
   All patients are fictional. Numbers come from docs/annex-b.md and the test runs logged in CONTEXT.md.
   Market figures: IDF Diabetes Atlas 2025 (Tunisia), INS census 2024 (people aged 60+), national smartphone survey reported July 2026.
+  Slide 11 (comparison table): competitor cells are the team's reading of public product descriptions; verify before presenting.
   The insulin share, prices and year-3 goals are our assumptions and proposals, and the slides say so.
 -->
 <html lang="en">
@@ -62,8 +63,6 @@
   #dots button { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; }
   #dots button::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mint2); transition: width .3s, background .3s; }
   #dots button[aria-current="true"]::after { width: 18px; border-radius: 4px; background: var(--forest); }
-  #pdf { font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; border: 1px solid currentColor; border-radius: 999px; padding: 4px 10px; }
-  #pdf:hover { color: inherit; }
   #count { font-size: 13px; color: var(--muted); min-width: 40px; text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
   button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
@@ -82,17 +81,126 @@
     .note { margin-top: 8px; font-size: 13px; }
     #count { display: none; }
   }
+
+  /* Slide 11: full-width comparison table, 3D scene hidden */
+  body.flat #gl { visibility: hidden; }
+  .slide.table { left: clamp(16px, 4vw, 72px); right: clamp(16px, 4vw, 72px); width: auto; top: calc(50% - 28px); max-height: calc(100vh - 90px); overflow-y: auto; }
+  .slide.table h2 { margin-bottom: 16px; font-size: clamp(26px, 2.8vw, 44px); }
+  .tw { overflow-x: auto; border-radius: 16px; border: 1px solid #d3e0d8; background: #fff; }
+  table.cmp { border-collapse: collapse; width: 100%; min-width: 700px; font-size: clamp(14px, 1.3vw, 20px); line-height: 1.25; }
+  table.cmp th, table.cmp td { padding: 10px 14px; text-align: center; border-bottom: 1px solid #e6ece8; vertical-align: middle; background: #fff; }
+  table.cmp tbody tr:last-child th, table.cmp tbody tr:last-child td { border-bottom: 0; }
+  table.cmp thead th { font-family: var(--head); font-weight: 700; color: var(--deep); background: #f1f3f2; padding-top: 12px; padding-bottom: 12px; }
+  table.cmp thead th small { display: block; font-family: var(--body); font-weight: 400; color: var(--muted); font-size: .74em; margin-top: 2px; }
+  table.cmp .corner, table.cmp tbody th[scope="row"] { text-align: left; }
+  table.cmp tbody th[scope="row"] { font-weight: 400; color: var(--ink); }
+  table.cmp thead th.h { background: var(--forest); color: #fff; font-size: 1.06em; letter-spacing: .02em; }
+  table.cmp thead th.h small { color: #dcefe3; }
+  table.cmp td.h { background: var(--mint); }
+  table.cmp .y, table.cmp .d, table.cmp .q { font-size: 1.8em; line-height: 1; }
+  table.cmp .y { color: #2e8a57; font-weight: 400; -webkit-text-stroke: .6px #2e8a57; }
+  table.cmp td.k .y { font-weight: 900; color: var(--forest); -webkit-text-stroke: 2px var(--forest); }
+  table.cmp .q { color: #7b8a81; font-weight: 600; }
+  table.cmp .d { color: #9aa9a0; }
+  table.cmp .p, .legend .p { display: inline-block; width: 1em; height: 1em; border-radius: 50%; border: 2.5px solid var(--amber); background: linear-gradient(90deg, var(--amber) 50%, transparent 50%); vertical-align: -.15em; }
+  table.cmp .p { width: 1.3em; height: 1.3em; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: clamp(12px, 1vw, 15px); color: var(--muted); margin: 14px 2px 0; line-height: 1.4; }
+  .legend .y { color: #2e8a57; font-weight: 800; } .legend .q { color: #7b8a81; font-weight: 700; } .legend .d { color: #9aa9a0; }
+  @media (max-height: 760px) { table.cmp th, table.cmp td { padding-top: 6px; padding-bottom: 6px; } }
+  @media (max-width: 760px), (max-aspect-ratio: 19/20) {
+    .slide.table { left: 8px; right: 8px; top: auto; bottom: 66px; max-height: 72vh; padding: 12px 10px 4px; }
+    .slide.table h2 { font-size: 20px; }
+  }
   @media (prefers-reduced-motion: reduce) { .slide, .slide.on { transition: opacity .2s, visibility 0s; } }
+
+  /* Every slide: its text rises in, line by line */
+  .slide.on > * { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
+  .slide.on > *:nth-child(2) { animation-delay: .1s; } .slide.on > *:nth-child(3) { animation-delay: .2s; }
+  .slide.on > *:nth-child(4) { animation-delay: .3s; } .slide.on > *:nth-child(5) { animation-delay: .4s; }
+  .slide.on > *:nth-child(6) { animation-delay: .5s; }
+  .slide.on > ul > li { animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }
+  .slide.on > ul > li:nth-child(1) { animation-delay: .3s; } .slide.on > ul > li:nth-child(2) { animation-delay: .45s; }
+  .slide.on > ul > li:nth-child(3) { animation-delay: .6s; } .slide.on > ul > li:nth-child(4) { animation-delay: .75s; }
+  .slide.on > ul > li:nth-child(5) { animation-delay: .9s; }
+  h3.q { font-family: var(--head); font-weight: 700; font-size: clamp(20px, 1.8vw, 28px); color: var(--forest); margin: 14px 0 8px; }
+  h3.sub { font-family: var(--head); font-weight: 700; font-size: clamp(16px, 1.3vw, 20px); color: var(--deep); margin: 4px 0 8px; }
+
+  /* Tables: rows slide in */
+  table.cmp.left td, table.cmp.left th { text-align: left; }
+  .slide.on table.cmp.rows tbody tr { animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+  .slide.on table.cmp.rows tbody tr:nth-child(2) { animation-delay: .08s; } .slide.on table.cmp.rows tbody tr:nth-child(3) { animation-delay: .16s; }
+  .slide.on table.cmp.rows tbody tr:nth-child(4) { animation-delay: .24s; } .slide.on table.cmp.rows tbody tr:nth-child(5) { animation-delay: .32s; }
+  .slide.on table.cmp.rows tbody tr:nth-child(6) { animation-delay: .40s; } .slide.on table.cmp.rows tbody tr:nth-child(7) { animation-delay: .48s; }
+  .slide.on table.cmp.rows tbody tr:nth-child(8) { animation-delay: .56s; }
+  table.cmp.small { min-width: 0; font-size: clamp(13px, 1vw, 16px); }
+  table.cmp.small th, table.cmp.small td { padding: 8px 10px; }
+
+  /* Price comparison: bars grow from zero */
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(18px, 3vw, 40px); align-items: start; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+  .bars { display: grid; gap: 7px; margin: 0 0 16px; }
+  .brow { display: grid; grid-template-columns: minmax(140px, 42%) 1fr; gap: 10px; align-items: center; font-size: clamp(13px, 1vw, 16px); line-height: 1.25; }
+  .btrack { position: relative; height: 24px; }
+  .bfill { height: 100%; width: calc(var(--v) / var(--max) * 100%); background: var(--mint2); border-radius: 6px; transform-origin: left; transform: scaleX(0); }
+  .brow.us .bfill { background: var(--forest); }
+  .brow.us { font-weight: 700; color: var(--deep); }
+  .slide.on .bfill { animation: barx .9s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(.35s + var(--i) * .14s); }
+  .bval { position: absolute; left: calc(var(--v) / var(--max) * 100% + 8px); top: 50%; transform: translateY(-50%); font-weight: 700; white-space: nowrap; opacity: 0; }
+  .slide.on .bval { animation: fade .4s ease forwards; animation-delay: calc(.9s + var(--i) * .14s); }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes fade { to { opacity: 1; } }
+  @keyframes barx { to { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) {
+    .slide.on > *, .slide.on > ul > li, .slide.on table.cmp.rows tbody tr, .slide.on .bval { animation: none !important; opacity: 1 !important; }
+    .bfill { transform: none; animation: none !important; }
+  }
+  #pdf { font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; border: 1px solid currentColor; border-radius: 999px; padding: 4px 10px; }
+  #pdf:hover { color: inherit; }
 </style>
 </head>
 <body>
 <canvas id="gl" aria-hidden="true"></canvas>
 
 <main>
+  <section class="slide" data-title="19 mars 2025" lang="fr">
+    <h2>Rue d'Espagne, Tunis, le 19 mars 2025</h2>
+    <p class="lead">Un conducteur diabétique perd le contrôle de son véhicule et touche des piétons.</p>
+    <ul>
+      <li>Selon la Direction générale de la sûreté nationale, relayée par la presse, la cause serait une chute brutale de sa glycémie. Ce n'était pas un acte volontaire.</li>
+      <li>Une personne a été transportée à l'hôpital, selon la presse.</li>
+      <li>Une hypoglycémie peut devenir un danger qui dépasse largement le patient lui-même.</li>
+    </ul>
+    <h3 class="q">Et si le danger avait pu être anticipé ?</h3>
+    <p class="note">Sources : communiqué de la sûreté nationale du 19 mars 2025, relayé par Webdo et African Manager. La courbe est un schéma illustratif, pas la glycémie du conducteur.</p>
+  </section>
+
+  <section class="slide" data-title="Signaux d'alarme" lang="fr">
+    <h2>Quand les signaux d'alarme disparaissent</h2>
+    <p class="lead">Normalement, quand la glycémie baisse, le corps alerte : sueurs, tremblements, palpitations, faim. Le patient reconnaît l'hypoglycémie et réagit.</p>
+    <ul>
+      <li>Avec l'ancienneté du diabète et les hypoglycémies répétées, certains patients perdent cette perception. Elle peut être liée à une neuropathie végétative et à une altération de la contre-régulation.</li>
+      <li>Le patient ne ressent plus que sa glycémie est en train de chuter.</li>
+      <li>Une hypoglycémie inaperçue peut évoluer vers une neuroglycopénie sévère : convulsions, perte de connaissance, pronostic vital engagé.</li>
+    </ul>
+    <p class="note">Harboucha ajoute un second regard : des règles sur les seuils du médecin et un modèle de risque alertent la famille et le médecin. Elle ne pose pas de diagnostic. Survolez un symptôme.</p>
+  </section>
+
+  <section class="slide" data-title="Données et consentement" lang="fr">
+    <h2>Derrière les données, une personne</h2>
+    <p class="lead">Une innovation en santé ne se limite pas à une solution techniquement performante. Elle collecte des données de santé très sensibles : le cadre juridique tunisien doit être respecté.</p>
+    <ul>
+      <li>Le patient comprend pourquoi ses données sont collectées et comment elles seront utilisées.</li>
+      <li>Il connaît les limites de l'application et sait à qui ses données sont accessibles.</li>
+      <li>Son consentement est libre et éclairé.</li>
+      <li>Il peut le retirer à tout moment, dans les conditions prévues par la législation applicable.</li>
+    </ul>
+    <p class="note">Cadre : loi organique 2004-63 sur la protection des données personnelles, et INPDP. Dans cette version, rien ne quitte l'ordinateur par défaut. Survolez une carte.</p>
+  </section>
   <section class="slide" data-title="Harboucha">
     <h1>Harboucha <span class="ar" lang="ar" dir="rtl">حربوشة</span></h1>
-    <p class="lead">A care circle for older Tunisians diagnosed with diabetes, on insulin and oral antidiabetics. One daily screen in her language, a record of what she really did, and early warnings her family and her doctor can see.</p>
-    <img src="data:image/png;base64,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" alt="Hack'N'Heal 2026" style="display:block;width:260px;max-width:60%;height:auto;margin-top:28px;border-radius:8px">
+    <p class="lead">A care circle for older Tunisians with type 2 diabetes on insulin. One daily screen in her language, a record of what she really did, and early warnings her family and her doctor can see.</p>
+    <p class="note">Hack'N'Heal 2026, Track 02, area B. Harboucha is Tunisian Darija for a pill. Use the arrow keys or swipe.</p>
   </section>
 
   <section class="slide" data-title="The problem">
@@ -119,7 +227,7 @@
   <section class="slide" data-title="Care circle">
     <h2>One record, three views</h2>
     <ul>
-      <li>Fatma logs a dose with one tap, her voice or the pen cap. Each event keeps its source: self-reported or confirmed by family.</li>
+      <li>Fatma logs a dose with one tap, her voice or the pen cap. Each event keeps its source: verified, self-reported or confirmed by family.</li>
       <li>Nour can see alerts she can act on, and call her.</li>
       <li>Dr. Trabelsi gets a summary where every line names its log.</li>
     </ul>
@@ -140,9 +248,9 @@
 
   <section class="slide" data-title="Glucose and taper">
     <h2>The steroid shows up in the evening</h2>
-    <p>Fatma's last 14 days. Evening glucose was above 180 on <b class="n">12 of 14</b> days, highest during the 20 mg days. Fasting was above 130 on 13 of those days.</p>
-    <p>Her doctor sets separate targets: fasting 80 to 130 mg/dL, evening under 180 mg/dL (ADA 2026).</p>
-    <div class="key"><span><i style="background:#c2412d"></i>Evening above 180</span><span><i style="background:#d99a2b"></i>Fasting above 130</span><span><i style="background:#f3dfb4"></i>Prednisone 20 mg</span></div>
+    <p>Fatma's last 14 days. Evening glucose was above 180 on <b class="n">12 of 14</b> days, highest during the 20 mg days. Fasting was in range on 8 of those days.</p>
+    <p>Her doctor sets separate targets: fasting 90 to 150, evening under 180 (ADA 2026, older adults).</p>
+    <div class="key"><span><i style="background:#c2412d"></i>Evening above 180</span><span><i style="background:#d99a2b"></i>Fasting above 150</span><span><i style="background:#f3dfb4"></i>Prednisone 20 mg</span></div>
     <p class="note">Demo data. Tap or hover a bar for its value.</p>
   </section>
 
@@ -188,16 +296,10 @@
     <p class="note">The insulin share is our assumption: one primary-care study in Sousse and Monastir found 7.9%, and specialist clinics see more. To check against CNAM data. Tap or hover a layer.</p>
   </section>
 
-  <section class="slide" data-title="Competitors">
-    <h2>Others cover one piece</h2>
-    <ul>
-      <li>Global apps such as mySugr, Medisafe and MyTherapy log glucose or remind doses. They are made for everyone, not for Darija or a paper fiche.</li>
-      <li>In Tunisia, Med.tn and DabaDoc book appointments and Sok'ari tracks diet and habits. In Egypt, Almouneer runs diabetes care with doctors.</li>
-      <li>The real competitor is the notebook and WhatsApp: free and in her language, but nobody checks it.</li>
-      <li>None of these joins patient, family and doctor around one checked record, in Darija.</li>
-    </ul>
-    <div class="key"><span><i style="background:#d99a2b"></i>Tunisian</span><span><i style="background:#2f5d46"></i>Regional</span><span><i style="background:#3f8f7a"></i>Global</span><span><i style="background:#9aa9a0"></i>Today</span></div>
-    <p class="note">Positions are our reading of each product's public description, December 2026. Tap or hover a dot.</p>
+  <section class="slide table" data-title="Competitors">
+    <h2>Harboucha brings three disconnected parts of care together</h2>
+    <div class="tw"><table class="cmp"><thead><tr><th scope="col" class="corner">What patients need</th><th scope="col">Sok’ari<small>Lifestyle coaching</small></th><th scope="col">mySugr<small>Diabetes tracking</small></th><th scope="col">Medisafe<small>Medication adherence</small></th><th scope="col" class="h">HARBOUCHA<small>Connected care circle</small></th></tr></thead><tbody><tr><th scope="row">Diet &amp; healthy habits</th><td><span class="y" role="img" aria-label="supported">✓</span></td><td><span class="p" role="img" aria-label="partial"></span></td><td><span class="d" role="img" aria-label="not a core focus">—</span></td><td class="h"><span class="y" role="img" aria-label="supported">✓</span></td></tr><tr><th scope="row">Glucose tracking</th><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td><span class="y" role="img" aria-label="supported">✓</span></td><td><span class="d" role="img" aria-label="not a core focus">—</span></td><td class="h"><span class="y" role="img" aria-label="supported">✓</span></td></tr><tr><th scope="row">Medication reminders</th><td><span class="y" role="img" aria-label="supported">✓</span></td><td><span class="p" role="img" aria-label="partial"></span></td><td><span class="y" role="img" aria-label="supported">✓</span></td><td class="h"><span class="y" role="img" aria-label="supported">✓</span></td></tr><tr><th scope="row">Family follow-up</th><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td><span class="p" role="img" aria-label="partial"></span></td><td><span class="y" role="img" aria-label="supported">✓</span></td><td class="h"><span class="y" role="img" aria-label="supported">✓</span></td></tr><tr><th scope="row">Darija voice interaction</th><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td class="h k"><span class="y" role="img" aria-label="supported">✓</span></td></tr><tr><th scope="row">Doctor’s paper-fiche integration</th><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td class="h k"><span class="y" role="img" aria-label="supported">✓</span></td></tr><tr><th scope="row">Traceable dose records shared across the care circle</th><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td><span class="p" role="img" aria-label="partial"></span></td><td><span class="q" role="img" aria-label="not confirmed">?</span></td><td class="h k"><span class="y" role="img" aria-label="supported">✓</span></td></tr></tbody></table></div>
+    <p class="legend"><span><span class="y" role="img" aria-label="supported">✓</span> Supported</span><span><span class="p" role="img" aria-label="partial"></span> Partial</span><span><span class="q" role="img" aria-label="not confirmed">?</span> Not confirmed in the public descriptions reviewed</span><span><span class="d" role="img" aria-label="not a core focus">—</span> Not a core focus</span></p>
   </section>
 
   <section class="slide" data-title="Packs">
@@ -205,29 +307,105 @@
     <p class="lead">Free for the patient. The family and the doctor pay, because they save time and worry.</p>
     <ul>
       <li>Every safety alert is in every pack, the free one too.</li>
-      <li><b class="n">Famille</b>, 15 TND a month or 150 a year: voice in Darija, the whole family, an SMS for a relative without a smartphone.</li>
-      <li><b class="n">Cabinet</b>, 79 TND a month per doctor: the fiche read for them and a summary ready before each visit.</li>
-      <li><b class="n">Clinique</b>, from 30 TND per patient a year, once the server database is built.</li>
+      <li><b class="n">Family Plus</b>, 9 TND a month or 90 a year: the whole family, a PDF before each visit, 25 SMS a month.</li>
+      <li><b class="n">Doctor Solo</b>, 79 TND a month: 50 patients, 50 AI fiche scans a month. <b class="n">Doctor Pro</b>, 149 TND: 150 patients, 200 scans, secretary access.</li>
+      <li><b class="n">Clinic</b>, from 499 TND a month, installed on the clinic's own server.</li>
+      <li>Gross margin after 19% VAT and the 1.3% card fee: 78% (Family Plus), 95% (Solo), 92% (Pro).</li>
     </ul>
-    <p class="note">Proposed prices, to be tested with families and doctors. The pen cap will be sold apart once its firmware exists. Tap or hover a card.</p>
+    <p class="note">Prices tax included, to be tested. Card fee: Konnect, 1.3% on Tunisian cards. SMS: BipBip, 0.060 TND. Tap or hover a card.</p>
+  </section>
+
+  <section class="slide table" data-title="Prix comparés" lang="fr">
+    <h2>Des prix justifiés et comparés</h2>
+    <div class="grid2">
+      <div>
+        <h3 class="sub">Pour le médecin, par mois (TND)</h3>
+        <div class="bars" style="--max:520">
+          <div class="brow us" style="--v:79;--i:0"><span>Harboucha Doctor Solo</span><div class="btrack"><div class="bfill"></div><span class="bval">79</span></div></div>
+          <div class="brow" style="--v:61;--i:1"><span>Logiciel de cabinet, Maroc (Cabidoc, 200 MAD)</span><div class="btrack"><div class="bfill"></div><span class="bval">≈ 61</span></div></div>
+          <div class="brow" style="--v:405;--i:2"><span>Logiciel de cabinet, France (Odaiji, 120 €)</span><div class="btrack"><div class="bfill"></div><span class="bval">≈ 405</span></div></div>
+          <div class="brow" style="--v:80;--i:3"><span>Une consultation de spécialiste</span><div class="btrack"><div class="bfill"></div><span class="bval">55 à 80</span></div></div>
+        </div>
+        <h3 class="sub">Pour la famille, par mois (TND)</h3>
+        <div class="bars" style="--max:75">
+          <div class="brow us" style="--v:9;--i:4"><span>Harboucha Family Plus</span><div class="btrack"><div class="bfill"></div><span class="bval">9</span></div></div>
+          <div class="brow" style="--v:25;--i:5"><span>25 SMS par une passerelle étrangère</span><div class="btrack"><div class="bfill"></div><span class="bval">15 à 25</span></div></div>
+          <div class="brow" style="--v:55;--i:6"><span>Une consultation de généraliste</span><div class="btrack"><div class="bfill"></div><span class="bval">40 à 55</span></div></div>
+        </div>
+      </div>
+      <div class="tw"><table class="cmp left rows small">
+        <thead><tr><th class="corner">Offre</th><th>Prix / mois</th><th>Pourquoi ce prix</th><th>Coût pour nous</th><th>Marge</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Patient Basic</th><td>0</td><td>La sécurité n'est jamais payante</td><td>0,11</td><td>coût d'acquisition</td></tr>
+          <tr><th scope="row">Family Plus</th><td>9</td><td>Un an (90 TND) coûte moins de 2 consultations</td><td>1,67</td><td>78 %</td></tr>
+          <tr><th scope="row">Doctor Solo</th><td>79</td><td>Environ 1 consultation de spécialiste par mois</td><td>3,53</td><td>95 %</td></tr>
+          <tr><th scope="row">Doctor Pro</th><td>149</td><td>3 fois les patients pour 1,9 fois le prix</td><td>9,44</td><td>92 %</td></tr>
+          <tr><th scope="row">Clinic</th><td>dès 499</td><td>Environ 3,4 Doctor Pro, serveur dans la clinique</td><td>≈ 166</td><td>60 %</td></tr>
+        </tbody></table></div>
+    </div>
+    <p class="note">Prix TTC. Marge après TVA 19 %, frais Konnect 1,3 %, SMS BipBip 0,060 TND et hébergement. Taux : 1 € = 3,37 TND, 10 MAD = 3,05 TND (BCT, octobre 2026). Sources : Cabidoc et Odaiji (pabau.com), honoraires 2025 de l'Ordre des médecins (barème signalé suspendu), SMS étrangers 0,6 à 1,0 TND (sent.dm, eSMS Africa).</p>
   </section>
 
   <section class="slide" data-title="Business model">
     <h2>Business model canvas</h2>
-    <p class="lead">Older patients on insulin use it. Their children and their doctors pay, later clinics and insurers.</p>
+    <p class="lead">Older patients on insulin use it. Their children and their doctors pay, later clinics and international health organizations.</p>
     <ul>
       <li>Doctors bring patients in: the app is set up at the visit, then the family is invited.</li>
-      <li>Year-3 goal: 5,000 families on the yearly plan and 60 doctors, about <b class="n">0.8 million TND</b> a year.</li>
+      <li>Year-3 goal: 5,000 families on the yearly plan and 60 doctors, about <b class="n">0.5 million TND</b> a year.</li>
       <li>The first big cost is trust: clinical validation and INPDP approval come before any sale.</li>
     </ul>
     <p class="note">Goals and prices are proposals, not results. Tap or hover a block.</p>
+  </section>
+
+  <section class="slide" data-title="3-year plan">
+    <h2>Three-year projection</h2>
+    <p class="lead">Year-3 goal: about <b class="n">0.5 million TND</b> a year, from families and doctors alone.</p>
+    <ul>
+      <li><b class="n">Year 1</b>, Grand Tunis, Sfax and Sousse: 45 doctors and 3,200 families (320 paid). About <b class="n">64,000 TND</b> a year at year end. Clinical and INPDP validation.</li>
+      <li><b class="n">Year 2</b>, nationwide plus 1 to 2 NGO pilots of 500 to 1,000 patients: 60 doctors and 5,000 families (600 paid). About <b class="n">112,000 TND</b>.</li>
+      <li><b class="n">Year 3</b>, Tunisia plus the Maghreb and Francophone Africa: 5,000 families on yearly plans and 60 doctors. About <b class="n">508,000 TND</b>, 520,000 with 2 clinics.</li>
+      <li>Not counted: private clinics (1, 2, then 4 or more) and NGO programs of 5,000 to 15,000 patients, until the server version exists.</li>
+    </ul>
+    <div class="key"><span><i style="background:#2f5d46"></i>Families</span><span><i style="background:#3f8f7a"></i>Doctors</span></div>
+    <p class="note">Yearly plans, prices include tax. Goals, not forecasts. Shared server costs are on the Running cost slide. Tap or hover a bar.</p>
+  </section>
+
+  <section class="slide table" data-title="Running cost">
+    <h2>What it costs to run, with sources</h2>
+    <div class="tw"><table class="cmp left rows">
+      <thead><tr><th class="corner">Cost</th><th>Price</th><th>Source</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Card payment</th><td>1.3% Tunisian cards, 2.9% foreign</td><td>Konnect pricing page</td></tr>
+        <tr><th scope="row">SMS</th><td>0.060 TND (90 TND for 1,500)</td><td>BipBip, bip-bip.tn</td></tr>
+        <tr><th scope="row">App server in Tunisia</th><td>from 18.66 TND excl. VAT; we budget 90</td><td>Oxahost; 90 is an assumption</td></tr>
+        <tr><th scope="row">GPU, RTX 3090</th><td>0.22 USD/h, about 490 TND a month</td><td>RunPod. Abroad: fictional data only</td></tr>
+        <tr><th scope="row">GPU in Tunisia</th><td>no public price; we budget 490</td><td>Assumption, written quote needed</td></tr>
+        <tr><th scope="row">Domain .tn</th><td>12 TND excl. VAT a year</td><td>ATI listing (whtop.com)</td></tr>
+        <tr><th scope="row">Upkeep, 1 day a week</th><td>500 TND a month</td><td>Assumption</td></tr>
+        <tr><th scope="row"><b>Total</b></th><td><b>1,081 TND a month</b></td><td>Salaries, rent, marketing not included</td></tr>
+      </tbody></table></div>
+    <p class="note">1 USD = 3.05 TND (BCT, 16 November 2026). Law 2004-63: patient data cannot go to a GPU abroad without INPDP approval (art. 52).</p>
+  </section>
+
+  <section class="slide table" data-title="Stages">
+    <h2>Stages and break-even</h2>
+    <div class="tw"><table class="cmp left rows">
+      <thead><tr><th class="corner">Stage</th><th>When</th><th>What happens</th><th>Spend a month</th><th>Exit test</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">0. Demo</th><td>Dec. 2026</td><td>Team laptop, fictional data</td><td>0</td><td>Working demo</td></tr>
+        <tr><th scope="row">1. Pilot</th><td>Q1 to Q2 2027</td><td>INPDP approval. 5 doctors, 50 families, free</td><td>about 180</td><td>Doctors still use it after 3 months</td></tr>
+        <tr><th scope="row">2. Paid launch</th><td>Q3 2027</td><td>Family Plus, Doctor Solo and Pro, paid by Konnect</td><td>1,081</td><td>18 Doctor Solo: running cost covered</td></tr>
+        <tr><th scope="row">3. Clinics</th><td>2028</td><td>Installed on the clinic's server</td><td>+ support</td><td>2 signed clinics</td></tr>
+        <tr><th scope="row">4. Insurers</th><td>2029</td><td>Clinical study on emergency visits for lows</td><td>study budget</td><td>Study result</td></tr>
+      </tbody></table></div>
+    <p class="note">Break-even = fixed cost / gross profit per plan. Doctor Solo leaves 62.86 TND a month after VAT, card fee and hosting: 10 cover the servers (581 TND), 18 cover servers and upkeep. A shared GPU reads 2.5 fiches a minute, so scans are not the limit.</p>
   </section>
 
   <section class="slide" data-title="Next">
     <h2>What comes next</h2>
     <ul>
       <li>Clinician review of the rules, targets and summary wording.</li>
-      <li>Price tests with families and doctors, and a first talk with CNAM about reimbursement.</li>
+      <li>Price tests with families and doctors, and first talks with international health NGOs and donor programs.</li>
       <li>A native Arabic and Darija review.</li>
       <li>OCR on real, consented fiches and the model on Tunisian patients, with ethics and INPDP approval.</li>
       <li>Pen-cap firmware and a server database with role-based access.</li>
@@ -242,7 +420,7 @@
   <div id="dots"></div>
   <button class="step" id="next" aria-label="Next slide">›</button>
   <span id="count"></span>
-  <a id="pdf" href="harboucha-pitch.pdf" download="harboucha-pitch.pdf" aria-label="Download the slides as PDF">PDF</a>
+  <a id="pdf" href="pitch.html" download="harboucha-pitch.html" aria-label="Télécharger la présentation (fonctionne hors ligne)">Télécharger</a>
 </nav>
 <div id="tip" role="status"></div>
 
@@ -4500,6 +4678,7 @@ void main() {
     [...dotsEl.children].forEach((b, k) => b.setAttribute('aria-current', k === i ? 'true' : 'false'));
     countEl.textContent = `${i + 1} / ${N}`;
     tipEl.classList.remove('on');
+    document.body.classList.toggle('flat', slides[i].classList.contains('table'));
     try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) { /* some browsers refuse this on file:// */ }
     onGo(i);
   }
@@ -4521,18 +4700,6 @@ void main() {
     wheelLock = now + 800;
     go(cur + (e.deltaY > 0 ? 1 : -1));
   }, { passive: true });
-  // Wireless mouse or clicker: left click = next slide, right click = previous slide
-  let mp = null;
-  const skip = (t) => t.closest('button, a, input, select, textarea, label, [contenteditable]');
-  addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') mp = { x: e.clientX, y: e.clientY }; });
-  addEventListener('pointerup', (e) => {
-    if (!mp || e.pointerType !== 'mouse') return;
-    const moved = Math.hypot(e.clientX - mp.x, e.clientY - mp.y) > 6;
-    mp = null;
-    if (moved || e.button !== 0 || skip(e.target) || getSelection().toString()) return;
-    go(cur + 1);
-  });
-  addEventListener('contextmenu', (e) => { if (skip(e.target)) return; e.preventDefault(); go(cur - 1); });
   // Swipe anywhere on a touch screen
   let sw = null;
   addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') sw = { x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -4740,6 +4907,127 @@ void main() {
     return s;
   }
 
+  // Story 1. Rue d'Espagne: an illustrative glucose curve falls under 70 mg/dL
+  {
+    const s = station({ cy: 0.3, w: 2.6, h: 1.75 });
+    const curve = new T.CatmullRomCurve3([
+      new T.Vector3(-2.3, 1.45, 0), new T.Vector3(-1.6, 1.22, 0.05), new T.Vector3(-0.9, 1.42, 0),
+      new T.Vector3(-0.2, 1.22, -0.05), new T.Vector3(0.6, 0.55, 0), new T.Vector3(1.4, -0.15, 0.05), new T.Vector3(2.2, -0.72, 0)]);
+    const SEG = 240, RS = 16, Y70 = 0.1;
+    const tube = new T.Mesh(new T.TubeGeometry(curve, SEG, 0.055, RS, false), gloss(C.forest));
+    s.spin.add(tube);
+    const ballMat = std(C.alert, { emissive: C.alert, emissiveIntensity: 0.2, roughness: 0.3 });
+    const ball = new T.Mesh(new T.SphereGeometry(0.11, 32, 16), ballMat);
+    ball.userData.tip = 'Schéma illustratif, pas la glycémie du conducteur. Sous 70 mg/dL : hypoglycémie (niveau 1). Sous 54 : niveau 2.';
+    s.spin.add(ball); s.hover.push(ball);
+    const zoneMat = flat(0xe9d3cd, { transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide });
+    const zone = new T.Mesh(new T.PlaneGeometry(5.0, 1.15), zoneMat);
+    zone.position.set(0, Y70 - 0.575, -0.12);
+    zone.userData.tip = '<b>Hypoglycémie</b> : glycémie sous 70 mg/dL (ADA).';
+    s.spin.add(zone); s.hover.push(zone);
+    s.spin.add(line(new T.Vector3(-2.5, Y70, -0.1), new T.Vector3(2.5, Y70, -0.1), C.alert, 0.8));
+    const lg = label('Glycémie', { color: '#2f5d46', size: 36, scale: 0.0042 }); lg.position.set(-2.0, 1.85, 0); s.spin.add(lg);
+    const l70 = label('70 mg/dL', { color: '#c2412d', size: 36, scale: 0.0042 }); l70.position.set(-2.05, Y70 + 0.17, 0); s.spin.add(l70);
+    const lh = label('Hypoglycémie', { color: '#c2412d', size: 44, scale: 0.0046 }); lh.position.set(-0.9, Y70 - 0.6, 0); s.spin.add(lh);
+    let cross = 1, crossP = new T.Vector3();
+    for (let u = 0; u <= 1; u += 0.002) { const p = curve.getPointAt(u); if (p.y < Y70) { cross = u; crossP.copy(p); break; } }
+    const mal = label('Malaise au volant', { bg: '#ffffff', border: '#c2412d', color: '#c2412d', size: 36, scale: 0.0044 });
+    mal.position.set(crossP.x + 0.25, crossP.y - 0.2, 0.25); s.spin.add(mal);
+    const malBase = mal.scale.clone(); let malK = 0;
+    s.g.add(blob(2.6, -1.25));
+    s.update = (t, dt, te) => {
+      const k = reduce ? 1 : ease(Math.max(0, te - 0.4) / 3.6);
+      tube.geometry.setDrawRange(0, Math.max(1, Math.round(k * SEG)) * RS * 6);
+      ball.position.copy(curve.getPointAt(Math.max(0.002, k)));
+      const below = k >= cross;
+      zoneMat.opacity = damp(zoneMat.opacity, below ? 0.9 : 0.3, 3, dt);
+      malK = damp(malK, below ? 1 : 0, 7, dt);
+      const pop = malK * (1 + 0.12 * Math.sin(Math.min(1, malK) * Math.PI));
+      mal.scale.set(malBase.x * pop, malBase.y * pop, 1);
+      const pulse = below && !reduce ? (Math.sin(t * 6) + 1) / 2 : 0;
+      ball.scale.setScalar(1 + 0.3 * pulse);
+      ballMat.emissiveIntensity = 0.2 + 0.6 * pulse;
+    };
+  }
+
+  // Story 2. The warning signs fade away around the mascot
+  {
+    const s = station({ cy: 0.15, w: 2.6, h: 1.75 });
+    const pill = makePill(); setPillScale(pill, 0.95);
+    pill.userData.onClick = () => { pill.userData.bounce = 1; };
+    s.spin.add(pill); s.click.push(pill);
+    s.g.add(blob(2.0, -1.45));
+    const syms = [
+      ['Sueurs', -1.75, 1.05, 'la peau devient moite quand l\'adrénaline réagit à la baisse.'],
+      ['Tremblements', 1.85, 1.0, 'les mains tremblent sous l\'effet de l\'adrénaline.'],
+      ['Palpitations', -1.8, -0.8, 'le cœur accélère.'],
+      ['Faim', 1.7, -0.8, 'le corps réclame du sucre.'],
+    ].map(([txt, x, y, tip], k) => {
+      const l = label(txt, { bg: '#ffffff', border: '#d99a2b', color: '#7a4f08', size: 42, scale: 0.0046 });
+      l.position.set(x, y, 0.2);
+      l.userData = { tip: `<b>${txt}</b> : ${tip} Chez certains patients, ce signal n'arrive plus.`, base: l.scale.clone(), k, y };
+      s.spin.add(l); s.hover.push(l); return l;
+    });
+    const none = label('Plus aucun signal', { color: '#c2412d', size: 38, scale: 0.0044 });
+    none.position.set(0, -1.15, 0.3); none.material.opacity = 0; s.spin.add(none);
+    s.update = (t, dt, te) => {
+      animPill(pill, t, dt);
+      const c = reduce ? 1.5 : te % 10;
+      let gone = 1;
+      for (const l of syms) {
+        const u = l.userData;
+        const a = ease((c - 0.3 - u.k * 0.25) / 0.6);
+        const f = reduce ? 0 : ease((c - (3.4 + u.k * 0.8)) / 0.9);
+        const v = a * (1 - f);
+        gone = Math.min(gone, 1 - v);
+        l.material.opacity = v;
+        const sc = 0.8 + 0.2 * v;
+        l.scale.set(u.base.x * sc, u.base.y * sc, 1);
+        l.position.y = u.y + (reduce ? 0 : Math.sin(t * 1.2 + u.k) * 0.06);
+      }
+      none.material.opacity = damp(none.material.opacity, gone > 0.95 ? 1 : 0, 5, dt);
+      if (!reduce) pill.rotation.z = damp(pill.rotation.z, gone > 0.95 ? -0.35 : Math.sin(t * 1.6) * 0.06, 3, dt);
+    };
+  }
+
+  // Story 3. Five consent cards fly in
+  {
+    const s = station({ cy: 0.1, w: 2.6, h: 1.6 });
+    const items = [
+      ['Comprendre', 'Pourquoi ses données sont collectées et comment elles sont utilisées', 'Ce qui est collecté, pourquoi, et comment c\'est utilisé, expliqué avant le premier usage.', -1.45, 0.6],
+      ['Consentir', 'Libre et éclairé, sans pression', 'Un accord libre et éclairé, donné sans pression.', 0, 0.6],
+      ['Les limites', 'Ce que l\'application fait, et ne fait pas', 'Harboucha ne pose pas de diagnostic et ne propose jamais de dose. Le médecin décide.', 1.45, 0.6],
+      ['Qui voit quoi', 'À qui ses données sont accessibles', 'Le patient, sa famille et son médecin voient chacun leur vue du même dossier.', -0.73, -0.85],
+      ['Retirer', 'À tout moment, selon la loi applicable', 'Le patient peut retirer son consentement à tout moment, dans les conditions de la loi organique 2004-63.', 0.73, -0.85],
+    ];
+    const slab = std(0xe4eee8, { roughness: 0.5 });
+    const cards = items.map(([title, sub, tip, x, y], k) => {
+      const grp = new T.Group();
+      const face = card(560, 380, 1.32, (g, w) => {
+        g.fillStyle = '#2f5d46'; g.font = `800 48px ${HEAD}`; g.fillText(title, 40, 92);
+        g.fillStyle = '#4f6157'; g.font = `400 28px ${FONT}`; wrap(g, sub, 40, 150, w - 80, 38);
+      });
+      face.userData.tip = `<b>${title}</b> : ${tip}`;
+      face.position.z = 0.03;
+      const back = new T.Mesh(new T.BoxGeometry(1.3, 1.3 * 380 / 560 - 0.02, 0.05), slab);
+      grp.add(back, face);
+      grp.userData = { x, y, k };
+      s.spin.add(grp); s.hover.push(face);
+      return grp;
+    });
+    s.g.add(blob(2.4, -1.6));
+    s.update = (t, dt, te) => {
+      for (const g of cards) {
+        const u = g.userData;
+        const e = reduce ? 1 : ease((te - 0.3 - u.k * 0.2) / 0.8);
+        g.position.set(u.x, u.y - (1 - e) * 1.8 + (reduce ? 0 : Math.sin(t * 1.1 + u.k) * 0.03), (1 - e) * 1.2);
+        g.rotation.x = -(1 - e) * 1.2;
+        g.rotation.y = (1 - e) * (u.x > 0 ? -0.6 : 0.6);
+        g.children[1].material.opacity = e;
+      }
+    };
+  }
+
   // 0. Title: the mascot
   {
     const s = station({ cy: 0, w: 3.1, h: 2.1 });
@@ -4894,7 +5182,7 @@ void main() {
       card(cw, ch, pw, (g) => {
         g.fillStyle = '#17211b'; g.font = `800 40px ${HEAD}`; g.fillText('Fatma', 40, 72);
         g.fillStyle = '#4f6157'; g.font = `400 26px ${FONT}`; g.fillText('Patient phone', 40, 110);
-        [['Insulin glargine, 21:04', 'Self-reported', '#eef2ef', '#4f6157'], ['Prednisone, 08:00', 'Self-reported', '#eef2ef', '#4f6157'], ['Metformin, 08:00', 'Confirmed by family', '#e3eefb', '#2f5d8a']]
+        [['Insulin glargine, 21:04', 'Verified', '#dcefe3', '#2e8a57'], ['Prednisone, 08:00', 'Self-reported', '#eef2ef', '#4f6157'], ['Metformin, 08:00', 'Confirmed by family', '#e3eefb', '#2f5d8a']]
           .forEach(([txt, c, bg, fg], k) => {
             const y = 160 + k * 100;
             g.fillStyle = '#17211b'; g.font = `700 30px ${FONT}`; g.fillText(txt, 40, y + 30);
@@ -5060,7 +5348,7 @@ void main() {
     const mats = { red: std(C.alert, { roughness: 0.4 }), teal: std(C.teal, { roughness: 0.4 }), amber: std(C.amber, { roughness: 0.4 }), green: std(C.green, { roughness: 0.4 }) };
     for (let i = 0; i < 14; i++) {
       for (const [v, z, row] of [[evening[i], ZE, 'evening'], [fasting[i], ZF, 'fasting']]) {
-        const m = row === 'evening' ? (v > 180 ? mats.red : mats.teal) : (v > 130 ? mats.amber : mats.green);
+        const m = row === 'evening' ? (v > 180 ? mats.red : mats.teal) : (v > 150 ? mats.amber : mats.green);
         const b = new T.Mesh(barGeo, m);
         b.position.set(X(i), 0, z); b.scale.y = 0.001;
         b.userData = { h: v * K, i, tip: `<b>${day(i)}</b>, ${row}: ${v} mg/dL${i >= 4 && i <= 8 ? '. Prednisone 20 mg.' : ''}` };
@@ -5074,12 +5362,12 @@ void main() {
     const wall = new T.Mesh(new T.PlaneGeometry(5 * 0.42, 3.3), flat(C.amberBg, { transparent: true, opacity: 0.6, depthWrite: false }));
     wall.position.set(0, 1.65, -1.06); pred.add(wall);
     const lp = label('Prednisone 20 mg', { color: '#9a6410', size: 34 }); lp.position.set(pred.position.x, 3.5, -1.06); chart.add(lp);
-    const fb = new T.Mesh(new T.BoxGeometry(6.0, 50 * K, 0.4), flat(C.green, { transparent: true, opacity: 0.1, depthWrite: false }));
-    fb.position.set(0, 105 * K, ZF); fb.renderOrder = 3; chart.add(fb);
+    const fb = new T.Mesh(new T.BoxGeometry(6.0, 60 * K, 0.4), flat(C.green, { transparent: true, opacity: 0.1, depthWrite: false }));
+    fb.position.set(0, 120 * K, ZF); fb.renderOrder = 3; chart.add(fb);
     const lim = new T.Mesh(new T.BoxGeometry(6.0, 0.012, 0.42), flat(C.alert, { transparent: true, opacity: 0.55 }));
     lim.position.set(0, 180 * K, ZE); chart.add(lim);
-    const l1 = label('Evening, limit 180 mg/dL', { color: '#c2412d', size: 30 }); l1.position.set(X(0) - 1.4, 180 * K, ZE); chart.add(l1);
-    const l2 = label('Fasting, 80 to 130 mg/dL', { color: '#2e8a57', size: 30 }); l2.position.set(X(0) - 1.4, 105 * K, ZF); chart.add(l2);
+    const l1 = label('Evening, limit 180', { color: '#c2412d', size: 30 }); l1.position.set(X(0) - 1.05, 180 * K, ZE); chart.add(l1);
+    const l2 = label('Fasting, 90 to 150', { color: '#2e8a57', size: 30 }); l2.position.set(X(0) - 1.05, 120 * K, ZF); chart.add(l2);
     const l5 = label(day(0), { color: '#4f6157', size: 26, weight: 400 }); l5.position.set(X(0), -0.2, 1.25); chart.add(l5);
     const l6 = label(day(13), { color: '#4f6157', size: 26, weight: 400 }); l6.position.set(X(13), -0.2, 1.25); chart.add(l6);
     s.update = (t, dt, lt) => {
@@ -5341,48 +5629,51 @@ void main() {
     };
   }
 
-  // 11. Packs: four price cards, the family pack lifted
+  // 11. Packs: five price cards, the family pack lifted
   {
-    const s = station({ cy: 0.05, w: 3.1, h: 1.15 });
+    const s = station({ cy: 0.05, w: 3.2, h: 1.05 });
     const packs = [
-      { name: 'Essentiel', price: 'Free', per: 'for every patient', band: '#dcefe3', ink: '#1f3f30',
-        items: ['Her daily screen', 'Dose and site log', 'One family member', 'Every safety alert'],
-        tip: '<b>Essentiel, free</b>: the daily screen in her language, the dose and injection-site log, one family member and every safety alert. Safety is never behind a paywall.' },
-      { name: 'Famille', price: '15 TND', per: 'a month, or 150 a year', band: '#2f5d46', ink: '#ffffff', chip: 'Recommended', chipBg: '#dcefe3', chipFg: '#1f3f30',
-        items: ['Ask in Darija', 'The whole family', 'SMS to a relative', 'PDF before each visit'],
-        tip: '<b>Famille, 15 TND a month</b>: questions by voice in Darija, every family member, SMS alerts for a relative without a smartphone, and a PDF summary to bring to the visit.' },
-      { name: 'Cabinet', price: '79 TND', per: 'a month, per doctor', band: '#3f8f7a', ink: '#ffffff',
-        items: ['Reads the paper fiche', 'Pre-visit summaries', 'Up to 100 patients', 'Alerts dashboard'],
-        tip: '<b>Cabinet, 79 TND a month per doctor</b>: the fiche read on the laptop, a summary where every line names its log, and one dashboard for up to 100 patients.' },
-      { name: 'Clinique', price: '30 TND', per: 'per patient a year, from', band: '#f3dfb4', ink: '#7a4f08', chip: 'Planned', chipBg: '#ffffff', chipFg: '#7a4f08',
-        items: ['On your own server', 'Several doctors', 'Exports and reports', 'Training on site'],
-        tip: '<b>Clinique and insurers, from 30 TND per patient a year</b>: runs on their own server with role-based access. Planned: it needs the server database and the multi-doctor portal.' },
+      { name: 'Patient Basic', price: 'Free', per: 'for every patient', band: '#dcefe3', ink: '#1f3f30',
+        items: ['Every safety alert', 'One family member', 'Push alerts', '1 critical SMS a month'],
+        tip: '<b>Patient Basic, free</b>: every safety alert, one family member, push alerts and 1 critical SMS a month. Safety is never behind a paywall. Cost to serve about 0.11 TND a month.' },
+      { name: 'Family Plus', price: '9 TND', per: 'a month, or 90 a year', band: '#2f5d46', ink: '#ffffff', chip: 'Recommended', chipBg: '#dcefe3', chipFg: '#1f3f30',
+        items: ['The whole family', 'PDF before each visit', '25 SMS a month', 'Every safety alert'],
+        tip: '<b>Family Plus, 9 TND a month</b> (90 a year): the whole family, a PDF before each visit and 25 SMS a month. Revenue 7.56 TND after VAT; card fee 0.12, SMS and hosting 1.55; gross profit 5.89 TND (78%).' },
+      { name: 'Doctor Solo', price: '79 TND', per: 'a month, or 790 a year', band: '#3f8f7a', ink: '#ffffff',
+        items: ['Up to 50 patients', '50 AI scans a month', 'Pre-visit summaries', 'Fiche read for you'],
+        tip: '<b>Doctor Solo, 79 TND a month</b> (790 a year): up to 50 patients, 50 AI fiche scans a month, pre-visit summaries. Revenue 66.39 TND after VAT; card fee 1.03, hosting 2.50; gross profit 62.86 TND (95%).' },
+      { name: 'Doctor Pro', price: '149 TND', per: 'a month, or 1,490 a year', band: '#2f5d46', ink: '#ffffff',
+        items: ['Up to 150 patients', '200 AI scans a month', 'Secretary access', 'Pre-visit summaries'],
+        tip: '<b>Doctor Pro, 149 TND a month</b> (1,490 a year): up to 150 patients, 200 AI scans a month, secretary access. Revenue 125.21 TND after VAT; card fee 1.94, hosting 7.50; gross profit 115.77 TND (92%).' },
+      { name: 'Clinic', price: '499 TND', per: 'a month and up', band: '#f3dfb4', ink: '#7a4f08', chip: 'Planned', chipBg: '#ffffff', chipFg: '#7a4f08',
+        items: ['On the clinic server', 'Several doctors', 'Data stays inside', 'Quote by size'],
+        tip: '<b>Clinic, from 499 TND a month</b>: installed on the clinic own server, several doctors, priced by size. Revenue 419.33 TND after VAT; card fee 6.49, support about 160 (assumption); gross profit about 253 TND (60%).' },
     ];
     const side = std(0xe4eee8, { roughness: 0.5 });
     const cards = packs.map((p, k) => {
       const face = tex(500, 700, (g, w) => {
         g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 700);
         g.fillStyle = p.band; g.fillRect(0, 0, w, 150);
-        g.fillStyle = p.ink; g.font = `800 50px ${HEAD}`; g.fillText(p.name, 36, 96);
+        g.fillStyle = p.ink; g.font = `800 ${p.name.length > 9 ? 44 : 50}px ${HEAD}`; g.fillText(p.name, 30, 96);
         if (p.chip) {
-          g.font = `700 22px ${FONT}`;
-          const cw = g.measureText(p.chip).width + 26.4;
-          chip(g, p.chip, w - 30 - cw, 24, p.chipBg, p.chipFg, 22);
+          g.font = `700 20px ${FONT}`;
+          const cw = g.measureText(p.chip).width + 24;
+          chip(g, p.chip, w - 24 - cw, 14, p.chipBg, p.chipFg, 20);
         }
-        g.fillStyle = '#1f3f30'; g.font = `800 92px ${HEAD}`; g.fillText(p.price, 36, 262);
-        g.fillStyle = '#4f6157'; g.font = `400 28px ${FONT}`; g.fillText(p.per, 36, 308);
-        g.fillStyle = '#d6e3db'; g.fillRect(36, 340, w - 72, 2);
+        g.fillStyle = '#1f3f30'; g.font = `800 88px ${HEAD}`; g.fillText(p.price, 30, 262);
+        g.fillStyle = '#4f6157'; g.font = `400 27px ${FONT}`; g.fillText(p.per, 30, 308);
+        g.fillStyle = '#d6e3db'; g.fillRect(30, 340, w - 60, 2);
         p.items.forEach((it, j) => {
           const y = 404 + j * 66;
-          g.beginPath(); g.arc(52, y - 11, 15, 0, Math.PI * 2); g.fillStyle = '#dcefe3'; g.fill();
+          g.beginPath(); g.arc(46, y - 11, 15, 0, Math.PI * 2); g.fillStyle = '#dcefe3'; g.fill();
           g.strokeStyle = '#2e8a57'; g.lineWidth = 4; g.lineCap = 'round';
-          g.beginPath(); g.moveTo(45, y - 11); g.lineTo(50, y - 5); g.lineTo(60, y - 18); g.stroke();
-          g.fillStyle = '#17211b'; g.font = `400 33px ${FONT}`; g.fillText(it, 82, y);
+          g.beginPath(); g.moveTo(39, y - 11); g.lineTo(44, y - 5); g.lineTo(54, y - 18); g.stroke();
+          g.fillStyle = '#17211b'; g.font = `400 29px ${FONT}`; g.fillText(it, 72, y);
         });
       });
-      const m = new T.Mesh(new T.BoxGeometry(1.25, 1.75, 0.08), [side, side, side, side, flat(0xffffff, { map: face }), side]);
+      const m = new T.Mesh(new T.BoxGeometry(1.05, 1.47, 0.07), [side, side, side, side, flat(0xffffff, { map: face }), side]);
       m.userData.tip = p.tip;
-      m.userData.x = (k - 1.5) * 1.4 - 0.35;
+      m.userData.x = (k - 2) * 1.12 - 0.35;
       m.userData.hi = p.chip === 'Recommended' ? 1 : 0;
       s.spin.add(m); s.hover.push(m);
       return m;
@@ -5399,6 +5690,9 @@ void main() {
     };
   }
 
+  // Price comparison: flat slide, no 3D scene
+  station({ cy: 0, w: 3, h: 2 });
+
   // 12. Business model canvas: the nine blocks in their usual places
   {
     const s = station({ cy: 0, w: 3.3, h: 1.75 });
@@ -5411,8 +5705,8 @@ void main() {
     const yFull = top - TH / 2, yUp = top - half / 2, yLow = top - TH + half / 2, yBot = top - TH - G - BT / 2;
     const blocks = [
       { t: 'Key partners', x: colX(0), y: yFull, w: CW, h: TH,
-        items: ['Diabetologists and GPs', 'Pharmacies', 'CNAM and mutuelles', 'Universities, for the clinical study', 'SMS operators'],
-        tip: '<b>Key partners</b>: diabetologists and GPs who prescribe it, pharmacies that hand out insulin, CNAM and private mutuelles who may pay for it, universities for the clinical study, and SMS operators.' },
+        items: ['Diabetologists and GPs', 'Pharmacies', 'NGOs and donor programs', 'Universities, for the clinical study', 'SMS operators'],
+        tip: '<b>Key partners</b>: diabetologists and GPs who prescribe it, pharmacies that hand out insulin, international health NGOs and donor programs (such as the World Diabetes Foundation, Médecins Sans Frontières, UNICEF, UNRWA and IRC) that work across North Africa, the Levant and Francophone West Africa and could fund it in years 2 and 3, once it is validated in Tunisia, universities for the clinical study, and SMS operators.' },
       { t: 'Key activities', x: colX(1), y: yUp, w: CW, h: half,
         items: ['Clinical validation', 'Darija and OCR models', 'Doctor onboarding'],
         tip: '<b>Key activities</b>: clinical validation with ethics and INPDP approval, keeping the Darija speech and fiche-reading models accurate, and onboarding doctors.' },
@@ -5429,14 +5723,14 @@ void main() {
         items: ['The doctor prescribes it', 'Pharmacy, at insulin pickup', 'Family groups online'],
         tip: '<b>Channels</b>: the doctor prescribes it at the visit, pharmacies mention it when insulin is picked up, and families find it in online groups.' },
       { t: 'Customer segments', x: colX(4), y: yFull, w: CW, h: TH,
-        items: ['Older adults on insulin: users', 'Their adult children: payers', 'Private doctors', 'Clinics and insurers, later'],
-        tip: '<b>Customer segments</b>: older adults with type 2 diabetes on insulin use it. Their adult children and their doctors pay. Clinics and insurers come later.' },
+        items: ['Older adults on insulin: users', 'Their adult children: payers', 'Private doctors', 'Clinics and NGOs, later'],
+        tip: '<b>Customer segments</b>: older adults with type 2 diabetes on insulin use it. Their adult children and their doctors pay. Clinics and international health NGOs and donor programs come later.' },
       { t: 'Cost structure', x: -W / 2 + bw / 2, y: yBot, w: bw, h: BT, cols: 2, accent: '#4f6157',
         items: ['Team', 'Clinical study and INPDP approval', 'Servers in Tunisia', 'SMS', 'Pen-cap hardware, later'],
         tip: '<b>Costs</b>: the team, the clinical study and INPDP approval, servers hosted in Tunisia, SMS, and pen-cap hardware once it is built.' },
       { t: 'Revenue streams', x: W / 2 - bw / 2, y: yBot, w: bw, h: BT, cols: 2, accent: '#d99a2b',
-        items: ['Famille: 15 TND a month', 'Cabinet: 79 TND per doctor a month', 'Clinique: per patient a year', 'Year-3 goal: about 0.8M TND'],
-        tip: '<b>Revenue</b>: Famille 150 TND a year × 5,000 families = 750,000 TND. Cabinet 79 TND × 12 months × 60 doctors = 56,880 TND. About 0.8 million TND a year by year 3: a goal, not a result.' },
+        items: ['Family Plus: 9 TND a month', 'Doctor Solo 79, Pro 149 TND', 'Clinic: from 499 TND a month', 'Year-3 goal: about 0.5M TND'],
+        tip: '<b>Revenue</b>: Family Plus 90 TND a year × 5,000 families = 450,000 TND. 45 Doctor Solo × 790 + 15 Doctor Pro × 1,490 = 57,900 TND. 2 clinics × 499 × 12 = 11,976 TND. About 520,000 TND a year by year 3: a goal, not a result.' },
     ];
     const side = std(0xe4eee8, { roughness: 0.5 });
     const meshes = blocks.map((b) => {
@@ -5473,7 +5767,154 @@ void main() {
     };
   }
 
-  // 13. Close: the mascot again
+  // Three-year projection: yearly run-rate from families and doctors
+  {
+    const s = station({ cy: 1.1, w: 3.2, h: 3.2 });
+    const K = 0.000005;
+    const years = [
+      { name: 'Year 1', sub: 'Tunisia launch', fam: 28800, doc: 35550, famTip: '320 paid families × 90 TND a year', docTip: '45 Doctor Solo × 790 TND a year' },
+      { name: 'Year 2', sub: 'Nationwide', fam: 54000, doc: 57900, famTip: '600 paid families × 90 TND a year', docTip: '45 Doctor Solo × 790 + 15 Doctor Pro × 1,490 TND a year' },
+      { name: 'Year 3', sub: 'Maghreb and Africa', fam: 450000, doc: 57900, famTip: '5,000 families × 90 TND a year', docTip: '45 Doctor Solo × 790 + 15 Doctor Pro × 1,490 TND a year' },
+    ];
+    const fmt = (n) => n.toLocaleString('en-US');
+    const chart = new T.Group();
+    chart.rotation.set(0.3, -0.22, 0);
+    s.spin.add(chart);
+    const base = new T.Mesh(new T.BoxGeometry(3.8, 0.06, 1.3), std(0xffffff, { roughness: 0.7 }));
+    base.position.y = -0.03; chart.add(base);
+    const unit = new T.BoxGeometry(0.75, 1, 0.75); unit.translate(0, 0.5, 0);
+    const famMat = std(C.forest, { roughness: 0.4 }), docMat = std(C.teal, { roughness: 0.4 });
+    const bars = years.map((y, i) => {
+      const x = (i - 1) * 1.25;
+      const fam = new T.Mesh(unit, famMat), doc = new T.Mesh(unit, docMat);
+      fam.position.x = x; doc.position.x = x;
+      fam.userData.tip = `<b>${y.name}, families</b>: ${fmt(y.fam)} TND a year (${y.famTip}).`;
+      doc.userData.tip = `<b>${y.name}, doctors</b>: ${fmt(y.doc)} TND a year (${y.docTip}). Total ${fmt(y.fam + y.doc)} TND.`;
+      chart.add(fam, doc); s.hover.push(fam, doc);
+      const tl = label(`${fmt(y.fam + y.doc)} TND`, { color: '#17211b', size: 32, scale: 0.0046 });
+      chart.add(tl);
+      const nl = label(y.name, { color: '#2f5d46', size: 30, scale: 0.0042 });
+      nl.position.set(x, -0.2, 0.75); chart.add(nl);
+      const ul = label(y.sub, { color: '#4f6157', size: 24, weight: 400, scale: 0.0042 });
+      ul.position.set(x, -0.45, 0.75); chart.add(ul);
+      return { x, fam, doc, tl, fh: y.fam * K, dh: y.doc * K };
+    });
+    s.update = (t, dt, lt) => {
+      bars.forEach((b, i) => {
+        const k = reduce ? 1 : ease((lt - 0.4 - i * 0.25) / 0.9);
+        const fh = b.fh * k, dh = b.dh * k;
+        b.fam.scale.y = Math.max(0.001, fh);
+        b.doc.position.y = fh; b.doc.scale.y = Math.max(0.001, dh);
+        b.tl.position.set(b.x, fh + dh + 0.2, 0);
+        b.tl.material.opacity = k;
+      });
+    };
+  }
+
+  // 13. Running cost: stacked monthly bars at four user stages
+  {
+    const s = station({ cy: 1.1, w: 3.6, h: 3.2 });
+    const FX = 3.12, K = 0.00095;
+    const groups = [
+      { name: 'Servers and data', col: C.forest },
+      { name: 'SMS and maps', col: C.teal },
+      { name: 'Accounting and legal', col: C.amber },
+      { name: 'Tools and fees', col: C.mint2 },
+    ];
+    const stages = [
+      { name: 'Launch', users: '2,500 users', v: [75, 48, 75, 49] },
+      { name: 'Traction', users: '15,000 users', v: [210, 175, 130, 106] },
+      { name: 'Growth', users: '50,000 users', v: [545, 465, 220, 234] },
+      { name: 'Scale', users: '100,000+ users', v: [1090, 860, 350, 415] },
+    ];
+    const chart = new T.Group();
+    chart.rotation.set(0.3, -0.22, 0);
+    s.spin.add(chart);
+    const base = new T.Mesh(new T.BoxGeometry(4.2, 0.06, 1.3), std(0xffffff, { roughness: 0.7 }));
+    base.position.y = -0.03; chart.add(base);
+    const segGeo = new T.BoxGeometry(0.6, 1, 0.6); segGeo.translate(0, 0.5, 0);
+    const mats = groups.map((g) => std(g.col, { roughness: 0.4 }));
+    const bars = stages.map((st) => {
+      const x = (stages.indexOf(st) - 1.5) * 1.0;
+      const total = st.v.reduce((a, b) => a + b, 0);
+      const tnd = Math.round(total * FX);
+      const segs = st.v.map((v, j) => {
+        const m = new T.Mesh(segGeo, mats[j]);
+        m.position.x = x;
+        m.userData.tip = `<b>${st.name}, ${groups[j].name}</b>: $${v} a month, about ${Math.round(v * FX).toLocaleString('en-US')} TND. Total $${total}, ${tnd.toLocaleString('en-US')} TND.`;
+        chart.add(m); s.hover.push(m);
+        return m;
+      });
+      const tl = label(`${tnd.toLocaleString('en-US')} TND`, { color: '#17211b', size: 34, scale: 0.0046 });
+      chart.add(tl);
+      const nl = label(st.name, { color: '#2f5d46', size: 30, scale: 0.0042 });
+      nl.position.set(x, -0.2, 0.75); chart.add(nl);
+      const ul = label(st.users, { color: '#4f6157', size: 26, weight: 400, scale: 0.0042 });
+      ul.position.set(x, -0.45, 0.75); chart.add(ul);
+      return { x, segs, tl, v: st.v };
+    });
+    s.update = (t, dt, lt) => {
+      bars.forEach((b, i) => {
+        const k = reduce ? 1 : ease((lt - 0.4 - i * 0.2) / 0.9);
+        let y = 0;
+        b.segs.forEach((m, j) => {
+          const h = b.v[j] * K * k;
+          m.position.y = y; m.scale.y = Math.max(0.001, h); y += h;
+        });
+        b.tl.position.set(b.x, y + 0.2, 0);
+        b.tl.material.opacity = k;
+      });
+    };
+  }
+
+  // 14. Year 1: quarterly running cost with a 15 to 20% buffer
+  {
+    const s = station({ cy: 1.05, w: 3.0, h: 3.2 });
+    const K = 0.00014, FUSD = 3.12;
+    const qs = [
+      { name: 'Q1', users: '1,000 to 3,500', usd: 780, tnd: 2434 },
+      { name: 'Q2', users: '5,000 to 15,000', usd: 1755, tnd: 5476 },
+      { name: 'Q3', users: '20,000 to 45,000', usd: 3540, tnd: 11045 },
+      { name: 'Q4', users: '55,000 to 85,000', usd: 5760, tnd: 17971 },
+    ];
+    const chart = new T.Group();
+    chart.rotation.set(0.3, -0.22, 0);
+    s.spin.add(chart);
+    const base = new T.Mesh(new T.BoxGeometry(4.0, 0.06, 1.3), std(0xffffff, { roughness: 0.7 }));
+    base.position.y = -0.03; chart.add(base);
+    const unit = new T.BoxGeometry(0.62, 1, 0.62); unit.translate(0, 0.5, 0);
+    const barMat = std(C.forest, { roughness: 0.4 });
+    const bufMat = flat(C.amber, { transparent: true, opacity: 0.45, depthWrite: false });
+    const bars = qs.map((q, i) => {
+      const x = (i - 1.5) * 0.95;
+      const bar = new T.Mesh(unit, barMat);
+      bar.position.x = x;
+      bar.userData.tip = `<b>${q.name}</b>, ${q.users} monthly users: $${q.usd.toLocaleString('en-US')}, about ${q.tnd.toLocaleString('en-US')} TND over three months.`;
+      const buf = new T.Mesh(unit, bufMat);
+      buf.position.x = x;
+      buf.userData.tip = `<b>Buffer</b>: 15 to 20% on top, about ${Math.round(q.tnd * 0.15).toLocaleString('en-US')} to ${Math.round(q.tnd * 0.2).toLocaleString('en-US')} TND for exchange-rate swings and traffic surges.`;
+      chart.add(bar, buf); s.hover.push(bar, buf);
+      const tl = label(`${q.tnd.toLocaleString('en-US')} TND`, { color: '#17211b', size: 32, scale: 0.0046 });
+      chart.add(tl);
+      const nl = label(q.name, { color: '#2f5d46', size: 30, scale: 0.0042 });
+      nl.position.set(x, -0.2, 0.75); chart.add(nl);
+      const ul = label(q.users, { color: '#4f6157', size: 24, weight: 400, scale: 0.0042 });
+      ul.position.set(x, -0.45, 0.75); chart.add(ul);
+      return { x, bar, buf, tl, h: q.tnd * K };
+    });
+    s.update = (t, dt, lt) => {
+      bars.forEach((b, i) => {
+        const k = reduce ? 1 : ease((lt - 0.4 - i * 0.2) / 0.9);
+        const h = b.h * k, bh = b.h * 0.2 * k;
+        b.bar.scale.y = Math.max(0.001, h);
+        b.buf.position.y = h; b.buf.scale.y = Math.max(0.001, bh);
+        b.tl.position.set(b.x, h + bh + 0.2, 0);
+        b.tl.material.opacity = k;
+      });
+    };
+  }
+
+  // 15. Close: the mascot again
   {
     const s = station({ cy: 0, w: 2.9, h: 2.0 });
     const pill = makePill();

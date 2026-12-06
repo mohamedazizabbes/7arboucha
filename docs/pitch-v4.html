@@ -155,6 +155,8 @@
     .slide.on > *, .slide.on > ul > li, .slide.on table.cmp.rows tbody tr, .slide.on .bval { animation: none !important; opacity: 1 !important; }
     .bfill { transform: none; animation: none !important; }
   }
+  #pdf { font-size: 13px; font-weight: 600; color: var(--muted); text-decoration: none; border: 1px solid currentColor; border-radius: 999px; padding: 4px 10px; }
+  #pdf:hover { color: inherit; }
 </style>
 </head>
 <body>
@@ -418,6 +420,7 @@
   <div id="dots"></div>
   <button class="step" id="next" aria-label="Next slide">›</button>
   <span id="count"></span>
+  <a id="pdf" href="pitch.html" download="harboucha-pitch.html" aria-label="Télécharger la présentation (fonctionne hors ligne)">Télécharger</a>
 </nav>
 <div id="tip" role="status"></div>
 
