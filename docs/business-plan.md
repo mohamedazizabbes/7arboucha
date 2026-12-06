@@ -1,17 +1,17 @@
 # Harboucha business plan
 
-A care circle for older Tunisians on insulin: the patient, the family and the doctor share one checked record.
-All prices are **proposals to test** with families and doctors. Every number below says where it comes from,
-or is marked **assumption** with what would confirm it.
+A care circle for older Tunisians on insulin. The patient, the family and the doctor share one checked record.
+Every number below has a source, or is marked **assumption** with what would confirm it.
+Prices checked in December 2026. 1 USD = about 3.0 TND (BCT average rate, 16 November 2026: 3.0501).
 
 ---
 
 ## 1. In one paragraph
 
-The patient uses Harboucha for free. Their **family** pays a small monthly fee for voice in Darija, alerts for
-the whole family and an SMS for a relative without a smartphone. Their **doctor** pays for the time saved:
-the paper fiche read for them and a summary ready before each visit. Later, **clinics** pay per patient for
-an installation on their own server. The patient is the user, but the family and the doctor are the buyers.
+The patient uses Harboucha for free. The **family** pays a small monthly fee for alerts to the whole family and SMS
+for a relative without a smartphone. The **doctor** pays for the time saved: the paper fiche read for them and a
+summary before each visit. Later, **clinics** pay for an installation on their own server. Safety is never sold:
+every safety alert is in every plan, the free one too.
 
 ---
 
@@ -21,209 +21,178 @@ an installation on their own server. The patient is the user, but the family and
 |---|---|---|
 | Adults with diabetes in Tunisia | 1.39 million (16% of adults) | IDF Diabetes Atlas 2025 |
 | Of them, not diagnosed | 31.7%, so about **950,000 diagnosed** | IDF Diabetes Atlas 2025 |
-| Type 2 share | about 90% | IDF |
 | Tunisians aged 60 or more | 2.02 million (16.9%) | INS census 2024 |
-| Smartphone ownership | 84% | National survey, 2026 |
+| Smartphone ownership | 84% | National survey, 2026 (Business News) |
 | Doctors in Tunisia | about 19,900 | Business News, 2026 |
-| Private consultation fee | GP 40 to 55 TND, specialist 55 to 80 TND (scale announced January 2025, then reported suspended: to confirm) | Conseil national de l'Ordre des médecins, via Webdo and L'Économiste maghrébin |
+| Private consultation fee | GP 40 to 55 TND, specialist 55 to 80 TND (2025 scale, reported suspended: to confirm) | Webdo, L'Économiste maghrébin |
 
-**Our segment: diagnosed people on insulin.**
-- Assumption: 8 to 15% of diagnosed patients use insulin, so **75,000 to 140,000 people**.
-- Why that range: a primary-care study in Sousse and Monastir found 7.9%; specialist clinics see more.
-- To confirm with CNAM data (insulin reimbursements).
+**Our segment: diagnosed people on insulin.** Assumption: 8 to 15% of diagnosed patients, so **75,000 to 140,000 people**.
+A primary-care study in Sousse and Monastir found 7.9%; specialist clinics see more. To confirm with CNAM data.
 
-| Market size | Definition | Size |
+| Market | Definition | Size |
 |---|---|---|
-| Total (TAM) | All diagnosed adults with diabetes | about 950,000 |
+| Total (TAM) | Diagnosed adults with diabetes | about 950,000 |
 | Served (SAM) | Diagnosed and on insulin | 75,000 to 140,000 |
-| Year-3 goal (SOM) | Families on a paid plan | **5,000** (4 to 7% of the served market) |
+| Year-3 goal (SOM) | Families on a paid plan | 5,000 (4 to 7% of SAM) |
 
 ---
 
-## 3. The offer: five packs
+## 3. The plans
 
-Safety is never sold: **every safety alert is in every pack, the free one too.**
-
-| Pack | Who pays | Price (VAT included) | What is included |
+| Plan | Price a month (VAT incl.) | Limits | Who pays |
 |---|---|---|---|
-| **1. Essentiel** | nobody | 0 TND | Doses and injection sites, 1 family member, push alerts, 1 critical SMS a month |
-| **2. Famille** | the family | **9 TND a month or 90 TND a year** | Voice assistant in Darija, the whole family, pre-visit PDF, 25 SMS a month |
-| **3. Cabinet Solo** | the doctor | **89 TND a month or 890 TND a year** | Paper fiche OCR, pre-visit summaries, up to 100 patients, 40 SMS a month |
-| **4. Cabinet Pro** | busy practice | **149 TND a month or 1,490 TND a year** | Unlimited patients, secretary access, priority OCR, 150 SMS a month |
-| **5. Clinique** | clinic | **35 TND per patient a year**, minimum 200 patients, + 1,500 TND setup | Installed on the clinic's own server (data never leaves), several doctors |
+| **Patient Basic** | 0 | All safety alerts, 1 family member, push alerts, 1 critical SMS a month | nobody |
+| **Family Plus** | **9 TND** | Whole family, pre-visit PDF, **25 SMS a month** | the family |
+| **Doctor Solo** | **79 TND** | **50 patients, 50 AI scans a month** | the doctor |
+| **Doctor Pro** | **149 TND** | **150 patients, 200 AI scans a month**, secretary access | busy practice |
+| **Clinic** | **from 499 TND** | Installed on the clinic's server, several doctors, quote per size | clinic |
 
-Yearly plans cost 10 months: 2 months free, to keep families for a full year.
+Yearly plans cost 10 months (Family Plus 90 TND, Doctor Solo 790 TND, Doctor Pro 1,490 TND).
 
----
+### Why these limits
+- **25 SMS (Family Plus).** SMS goes only to a relative without a smartphone and only on a risk. 25 covers almost one a day. Cost capped at 1.50 TND (25 × 0.060).
+- **50 patients / 50 scans (Solo).** A scan is needed once per new paper fiche, and again when the fiche changes. 50 scans lets a doctor bring in all 50 patients in the first month. The limit sorts doctors by size; it is not a cost limit (section 5: a scan costs our GPU almost nothing).
+- **150 / 200 (Pro).** 3 times Solo's patients, 4 times the scans, for a practice with a secretary that brings in old files.
+- **Clinic from 499.** About 3.4 Pro plans: priced for several doctors plus installation and support on their server.
 
-## 4. Why these prices
-
-### Famille, 9 TND a month
-- **Who:** the son or daughter, often working, who worries about a parent on insulin.
-- **Value:** being told at once about a low, a missed dose or insulin taken without dinner, instead of finding out too late.
-- **Anchor:** a year (90 TND) costs about **one or two private consultations** (40 to 80 TND each).
-- **Why 9 and not 15:** our first pitch said 15 TND. At 9 TND, families can try it more easily (the lowest-income families stay on the free pack, which keeps every alert). The margin stays high (section 5). We will test 9 against 12 with the first families.
-
-### Cabinet Solo, 89 TND a month
-- **Value for the doctor:** no typing the paper fiche (the OCR reads 14 fields in about 23 s), and a one-page summary before each visit (doses taken, lows, injection sites, the patient's questions).
-- **Anchor:** about **1 to 1.6 specialist consultations** a month. If it saves 5 minutes per diabetic visit, it pays for itself within the first few patients.
-- **Reference points abroad:** practice software costs about 200 MAD a month in Morocco (Cabidoc) and 120 EUR a month in France (Odaiji). We found no public price in TND: to ask Tunisian vendors.
-
-### Cabinet Pro, 149 TND a month
-- For practices that follow more than 100 patients and have a secretary.
-- Costs us more (150 SMS, more OCR, priority in the OCR queue), so it is priced at about 1.7 times Solo, not double.
-
-### Clinique, 35 TND per patient a year
-- 300 patients = 10,500 TND a year (875 TND a month).
-- Installed on the clinic's server, so health data stays in the clinic. That helps with INPDP approval (law 2004-63).
-- The setup fee (1,500 TND) pays for installation and training. The minimum (200 patients) covers our support time.
+### Why these prices
+- **Family Plus, 9 TND.** A year (90 TND) costs about one or two private consultations (40 to 80 TND). Our first pitch said 15; at 9 more families can try it, and the lowest-income families keep every alert on Basic. To test: 9 against 12 with the first 50 families.
+- **Doctor Solo, 79 TND.** About one specialist consultation a month. If it saves 5 minutes per diabetic visit, it pays for itself in the first week. Practice software abroad: about 200 MAD a month in Morocco (Cabidoc), 120 EUR in France (Odaiji). No public Tunisian price found: to ask local vendors.
+- **Doctor Pro, 149 TND.** 1.9 times Solo for 3 times the patients: the per-patient price falls for bigger practices.
 
 ---
 
-## 5. Unit economics (corrected)
+## 4. Unit costs, with sources
 
-### Unit costs we use
+| Cost | Value | Source | Status |
+|---|---|---|---|
+| VAT | 19% | Tunisian standard rate | Prices include VAT, so **revenue = price / 1.19** |
+| Card payment (Konnect) | **1.3%** Tunisian cards and e-dinar, 2.9% foreign cards, no subscription | konnect.network/en/pricing (page undated) | Published; confirm in the contract |
+| SMS (BipBip, Tunisian aggregator) | **0.060 TND** per SMS in the 90 TND pack (1,500 SMS), down to 0.040 at large volume | bip-bip.tn | Published; check whether the pack is monthly or one-off |
+| SMS abroad, for comparison | 0.6 to 1.0 TND per SMS | sent.dm, esmsafrica.io | Why we use a local aggregator |
+| App server (VPS in Tunisia) | Oxahost **from 18.66 TND excl. VAT** a month (about 22 TND incl.) | oxahost.tn | Entry plan. We budget **90 TND** for a bigger plan with backups: **assumption**, to quote |
+| Domain harboucha.tn | **12 TND excl. VAT a year** (ATI listing) or 4.49 EUR (OVH) | whtop.com listing of ati.tn; ovhcloud.com | Third-party listing: confirm on ati.tn. Needs a Tunisian company |
+| GPU, RTX 3090 (24 GB) rented abroad | **0.22 USD an hour**, about 161 USD (**about 490 TND**) a month full time | runpod.io RTX 3090 page; vast.ai from about 0.20 USD | Published. **Fictional or anonymised data only** (see below) |
+| GPU server in Tunisia | no public price found | | **Assumption**: we budget the same 490 TND. Ask Tunisian hosts for a written quote |
+| OCR per fiche | 2.5 fiches a minute on one GPU | measured, `reports/ocr-performance.md` | So one GPU reads up to 3,600 fiches a day |
+| Hosting per patient | 0.05 TND a month | | **Assumption** |
+| App stores | 0 | installable web app | No store fee |
+| Push notifications | 0 | Web Push | Free |
 
-| Cost | Value | Status |
-|---|---|---|
-| VAT | 19% | Standard Tunisian rate. Prices are VAT included, so **revenue = price / 1.19** |
-| SMS through a Tunisian aggregator | 0.060 TND per SMS | **Assumption.** International gateways charge about 0.20 to 0.28 USD (0.6 to 0.9 TND), 10 times more, so we must use a local aggregator. Get a written quote from Ooredoo, Tunisie Telecom or a local aggregator |
-| Hosting, database and backups | 0.05 TND per patient a month | **Assumption**: a server stack of about 300 TND a month for 6,000 patients |
-| Doctor account (dashboard, storage) | 0.50 to 1.00 TND a month | Assumption |
-| OCR on our GPU | 0.02 TND per fiche | Measured: 2.5 fiches a minute on one GPU (`reports/ocr-performance.md`). Assumes a GPU machine of about 400 TND a month |
-| Card payment fee | 2% | **Assumption**: to confirm with the payment provider |
-| App stores | 0 | We are an installable web app: no 15 to 30% store fee |
-| Push notifications | 0 | Web Push is free |
+### The GPU abroad: allowed for the demo, not for real patients
+Health data is sensitive under law 2004-63 (27 July 2004). Sending personal data abroad needs prior INPDP
+authorisation (art. 52, cited in the INPDP / Council of Europe health-data guide). So:
+- **Now:** a rented GPU abroad is fine for fictional data.
+- **With real patients:** the GPU runs in Tunisia (a Tunisian host, our office, or the clinic's own server).
+- A cloud AI API (paid per scan) is ruled out for the same reason.
 
-### Margin per pack (per month)
+### Checking the GPT proposal
+| Claim | Verdict |
+|---|---|
+| Tiers 0 / 9 / 79 / 149 / 499 | **Kept.** 79 matches the price on our first pitch slide |
+| VPS 59 to 90 TND (Oxahost) | **Not found as such.** Published entry plan is 18.66 TND excl. VAT. 90 is our budget for a bigger plan, marked assumption |
+| SMS 0.060 TND (BipBip) | **Confirmed** on bip-bip.tn, in the 90 TND pack |
+| Konnect about 1.3% | **Confirmed** for Tunisian cards; 2.9% for foreign cards |
+| RTX 3090 at 476 TND a month | **Close:** RunPod 0.22 USD/h × 730 h = 161 USD = about 490 TND. But it is abroad: not for real patients |
+| One GPU serves many doctors with a queue | **Confirmed by our test:** 2.5 fiches a minute. 50 doctors scanning 50 fiches each = 2,500 fiches a month = about 17 GPU hours |
+| 10 Doctor Solo: 790 − 90 − 476 = 224 TND left | **Wrong.** It forgets VAT and the card fee. Correct: 10 × 79 / 1.19 = 664, minus 10 Konnect, minus 25 hosting, minus 581 = **about 48 TND left** |
 
-| Pack | Price VAT incl. | Revenue (no VAT) | Cost, all SMS used | Cost, typical month* | Gross profit (all SMS used) | Gross margin |
+---
+
+## 5. Margin per plan (one month)
+
+| Plan | Price | Revenue excl. VAT | Konnect 1.3% | Other costs | Gross profit | Margin |
 |---|---|---|---|---|---|---|
-| Essentiel | 0 | 0 | 0.11 | 0.11 | -0.11 | acquisition cost |
-| Famille | 9.00 | 7.56 | 1.70 | 0.50 | 5.86 | **77%** |
-| Cabinet Solo | 89.00 | 74.79 | 5.00 | 2.90 | 69.79 | **93%** |
-| Cabinet Pro | 149.00 | 125.21 | 14.50 | 7.90 | 110.71 | **88%** |
-| Clinique (300 patients) | 875.00 | 735.29 | about 198 | | 537 | **73%** |
+| Patient Basic | 0 | 0 | 0 | 0.11 (hosting + 1 SMS) | -0.11 | cost of getting a patient |
+| Family Plus | 9 | 7.56 | 0.12 | 1.55 (25 SMS + hosting) | **5.89** | 78% |
+| Doctor Solo | 79 | 66.39 | 1.03 | 2.50 (50 patients × 0.05) | **62.86** | 95% |
+| Doctor Pro | 149 | 125.21 | 1.94 | 7.50 (150 × 0.05) | **115.77** | 92% |
+| Clinic (entry) | 499 | 419.33 | 6.49 | 160 (4 h support at 40 TND, assumption) | **252.84** | 60% |
 
-\* Typical month: SMS are sent only when there is a risk, so we assume 5 SMS for a family and 40 for Pro.
-Clinique cost: 1 SMS per patient a month, about 4 hours of support at 40 TND, and 20 TND for updates (all assumptions).
+The GPU and the server are shared, so they sit in the fixed costs below, not in each plan.
 
-### What we corrected in the first table
-1. **VAT.** Margins were computed on prices with VAT. The 19% belongs to the state, so the revenue is price / 1.19.
-   Famille brings in 7.56 TND, not 9.
-2. **One SMS price.** The first table implied a different price per SMS in each pack.
-   We now use one price (0.060) everywhere, to be replaced by the real quote.
-3. **Card fees** were missing (2%).
-4. **"Net margin" was gross profit.** Net margin also subtracts salaries, rent and marketing (section 7).
-5. **Prices on the pitch slide differ** (Famille 15, Cabinet 79). The slide must be updated to this lineup, or this plan changed back.
+---
 
-### Running costs: AI, hosting, SMS, domain, upkeep
+## 6. Fixed costs and break-even
 
-**The Darija model costs nothing to buy.** In our test of 40 made-up messages, the small local model (Qwen3-VL-4B)
-caught 5 of 5 urgent messages in French, English and standard Arabic, but only 1 of 7 in Darija.
-Open models already trained on Tunisian Darija exist and are free to download:
-ESPRIT-Derja-Qwen3-8B (Qwen3-8B tuned on about 7,000 Tunisian examples, Arabizi included),
-Labess-7b-chat (Linagora, Apache-2.0) and TounsiLM-8b.
-We will test them on the same 40 messages, keep the best, then fine-tune it on mood messages that a Tunisian clinician has reviewed.
-What we pay for is the GPU that runs it, not the model.
-The word list stays as the safety floor: the model can add a flag, never remove one.
-
-**Health data stays in Tunisia.** Sending patient data to a server abroad needs INPDP approval (law 2004-63).
-So the servers below are rented from a Tunisian host. A cheaper GPU abroad is not an option for real patients.
-
-| Cost | Monthly (TND) | Status |
+| Fixed cost a month | TND | Status |
 |---|---|---|
-| GPU server in Tunisia, 16 GB: Darija model (8B, 4-bit, about 5 GB) and OCR model (4B, about 3.3 GB) on one card | 600 | **Assumption**, to replace with a written quote. Up from the 400 TND OCR-only machine above |
-| App server and PostgreSQL in Tunisia (VPS), with backups | 120 | **Assumption**, to quote. Includes the 0.05 TND per patient line above |
-| Domain harboucha.tn | about 2 (about 20 a year) | .tn renewal is listed at 4.49 EUR excl. VAT by OVH. Needs a company registered in Tunisia |
-| SMS | 0.060 per SMS | Same assumption as above; counted in each pack's margin |
-| Upkeep: updates, security fixes, monitoring, part-time developer | 500 | **Assumption**: about 1 day a week |
-| Fine-tuning the Darija model (a few GPU hours, 2 to 4 runs a year) | about 50 | **Assumption**: 150 to 300 TND a run |
-| Clinician review of the word lists and test messages (2 sessions a year) | about 50 | **Assumption**: about 300 TND a session |
-| **Fixed total** | **about 1,320 TND a month** | SMS not included (variable) |
+| GPU server (in Tunisia for real patients) | 490 | Abroad price as a placeholder; Tunisian quote needed |
+| App server and database (VPS, backups) | 90 | Assumption above the 22 TND entry plan |
+| Domain | 1 | 12 TND a year |
+| **Infrastructure** | **581** | |
+| Upkeep: updates, security, monitoring (part-time developer, about 1 day a week) | 500 | Assumption |
+| **Total running cost** | **1,081** | Salaries, rent, marketing not included |
 
-**What covers it:** one Cabinet Solo brings about 70 TND of gross profit a month (table above),
-so about **19 doctors on Cabinet Solo** pay the whole running cost. Families add to that.
-
-**Phase 0, the demo:** zero cost. Everything runs on the team laptop (Ollama, 6 GB GPU), with fictional data only.
+**Break-even rule:** plans needed = fixed costs / gross profit per plan.
+- Infrastructure only (581): **10 Doctor Solo** (10 × 62.86 = 629).
+- Infrastructure and upkeep (1,081): **18 Doctor Solo**, or 10 Solo + 2 Pro + 40 families.
+- **When does our own GPU beat a pay-per-scan API?** At GPU cost / API price per scan. Example: 490 TND / 0.10 TND a scan = 4,900 scans a month. Below that, an API is cheaper, but it sends data abroad, so we cannot use it for real patients anyway. The API price per scan is an **assumption**.
 
 ---
 
-## 6. How we get customers
+## 7. Stages
 
-1. **Doctors first.** A doctor sets up the app during the visit and invites the family. One doctor brings their diabetic patients.
-2. **The free pack** gets the patient in; the family is invited from the patient's phone.
-3. **Upgrade moment:** the first alert the family receives ("insulin taken, no dinner"). Families see the value at that moment.
-4. **Clinics** once 2 or 3 doctors use it and the server version exists.
-5. **Later:** insurers and mutual funds (CNAM, private insurers) if a study shows fewer emergency visits for lows.
-
----
-
-## 7. Revenue goal and break-even
+| Stage | When | What happens | Spend a month | Exit test |
+|---|---|---|---|---|
+| **0. Demo** | now, December 2026 | Everything on the team laptop (Ollama, 6 GB GPU), fictional data | 0 | Working demo |
+| **1. Pilot** | Q1 to Q2 2027 | INPDP declaration and authorisation. 5 doctors, 50 families, all free. VPS in Tunisia; OCR on the team's GPU laptop in Tunisia | about 180 (VPS + 1 SMS pack) | Doctors keep using it after 3 months |
+| **2. Paid launch** | Q3 2027 | Family Plus, Doctor Solo, Doctor Pro, paid by Konnect. Price test 9 against 12 | 1,081 | 18 Doctor Solo equivalents: break-even on running cost |
+| **3. Clinics** | 2028 | Clinic version on the clinic's server. 2 clinics | + support time | 2 signed clinics |
+| **4. Insurers and hospitals** | 2029 | Clinical study on emergency visits for lows; talk to CNAM and private insurers | study budget | Study result |
 
 ### Year-3 goal (a goal, not a forecast)
-
-| Line | Count | Price a year (VAT incl.) | Total VAT incl. |
+| Line | Count | Price a year | Total incl. VAT |
 |---|---|---|---|
-| Families, yearly plan | 5,000 | 90 | 450,000 |
-| Cabinet Solo | 45 | 890 | 40,050 |
-| Cabinet Pro | 15 | 1,490 | 22,350 |
-| Clinics, 300 patients | 2 | 10,500 | 21,000 |
-| **Total** | | | **533,400 TND** (448,000 without VAT) |
-
-With the old prices (Famille 150, Cabinet 79) the same counts gave about 0.8 million. The lower family price
-must bring **more families**, not the same number, to make up for it.
-
-### Break-even
-Fixed costs (salaries, rent, marketing, clinical study) are not decided yet, so here is the rule to apply:
-
-> Families needed to break even = fixed costs a year / profit per family a year
-
-- Profit per family a year (yearly plan): 90 / 1.19 = 75.6 TND, minus about 20 TND of costs (all SMS used) = **about 55 TND**.
-- Example only: with 150,000 TND of fixed costs a year, we would need about 2,700 families, or fewer with doctors and clinics paying too.
+| Family Plus, yearly | 5,000 | 90 | 450,000 |
+| Doctor Solo, yearly | 45 | 790 | 35,550 |
+| Doctor Pro, yearly | 15 | 1,490 | 22,350 |
+| Clinic | 2 | 5,988 (499 × 12) | 11,976 |
+| **Total** | | | **519,876 TND** (about 436,900 excl. VAT) |
 
 ---
 
-## 8. What must happen before selling
+## 8. How we get customers
+1. **Doctors first.** The doctor sets up the app during the visit and invites the family.
+2. **Basic** brings the patient in; the family is invited from the patient's phone.
+3. **Upgrade moment:** the first alert the family receives ("insulin taken, no dinner").
+4. **Clinics** once 2 or 3 doctors use it.
 
+---
+
+## 9. Before selling
 | Step | Why |
 |---|---|
-| INPDP authorisation | Health data is sensitive data under law 2004-63; sending it abroad needs approval (art. 52) |
-| Database and accounts | PostgreSQL + Better Auth hosted in Tunisia (see `docs/jury-answers.md`) |
-| Clinical validation | Test the alerts and the risk model with Tunisian patients and a supervising doctor |
-| SMS contract | Real price per SMS, sender name approved |
-| Payment provider | Card and mobile payment in TND, real fee |
-| Price test | 9 against 12 TND with the first 50 families; 89 with the first 10 doctors |
+| INPDP authorisation | Health data under law 2004-63; transfer abroad needs prior approval (art. 52) |
+| Database and accounts in Tunisia | Data stays in the country |
+| Clinical validation | Alerts and risk model tested with Tunisian patients and a supervising doctor |
+| Written quotes | GPU server in Tunisia, VPS size, SMS contract, Konnect contract |
 
----
-
-## 9. Risks
-
+## 10. Risks
 | Risk | What we do |
 |---|---|
-| Families do not pay | The free pack keeps every alert. We earn from doctors and clinics first |
-| SMS costs more than planned | The quota caps the cost. Push alerts are free; SMS only for a relative without a smartphone |
-| Doctors have no time | Set-up takes one visit; the OCR fills the record |
-| A wrong alert harms trust | Fixed rules on the doctor's limits stay in charge; the model can only raise an alert, never lower one |
-| Regulation | On-premise clinic version; nothing leaves Tunisia |
+| Families do not pay | Basic keeps every alert; doctors and clinics pay first |
+| SMS costs more | The quota caps it; push alerts are free |
+| No Tunisian GPU host | Install a GPU at the clinic or our office (purchase price to quote) |
+| A wrong alert harms trust | Fixed rules on the doctor's limits stay in charge; the model can add an alert, never remove one |
 
----
-
-## 10. Numbers to confirm (in order)
-1. Real SMS price in TND (written quote).
-2. Share of diabetic patients on insulin (CNAM).
-3. Current consultation fees (the 2025 scale was reported suspended).
-4. Tunisian practice-software prices in TND.
-5. Card payment fee.
-6. Willingness to pay: 9 against 12 TND (test).
+## 11. Numbers still to confirm
+1. GPU server price in Tunisia (written quote).
+2. VPS size and price (quote; 90 TND is a budget).
+3. BipBip pack: monthly or one-off.
+4. .tn price on ati.tn.
+5. Share of diabetic patients on insulin (CNAM).
+6. Willingness to pay: 9 against 12 TND.
 
 ## Sources
 - IDF Diabetes Atlas, Tunisia: https://diabetesatlas.org/data-by-location/country/tunisia/
-- Diabetes in Tunisia, one adult in six (La Presse, November 2026): https://www.lapresse.tn/2026/11/18/diabete-pres-dun-adulte-sur-six-touche-en-tunisie-deuxieme-taux-de-prevalence-au-maghreb/
-- Doctors' fees 2025: https://www.leconomistemaghrebin.com/2025/01/06/tunisie-honoraires-medecins/ and https://www.webdo.tn/fr/?p=219079
-- Doctors in Tunisia: https://businessnews.com.tn/2026/09/15/en-tunisie-mieux-vaut-ne-pas-tomber-malade-au-mauvais-endroit/1418462/
-- Smartphone ownership: https://businessnews.com.tn/2026/07/30/du-smartphone-a-lia-la-grande-mutation-numerique-des-tunisiens/1412446/
-- SMS prices to Tunisia (international gateways): https://sent.dm/en/resources/sms-pricing/tunisia-sms-pricing and https://www.twilio.com/en-us/sms/pricing/tn
-- Practice software prices abroad: https://pabau.com/fr/blog/tarifs-cabidoc/ and https://pabau.com/fr/blog/tarifs-odaiji/
-- Tunisian Darija models: https://huggingface.co/ESPRIT-Group/ESPRIT-Derja-Qwen3-8B-v2 , https://huggingface.co/linagora/Labess-7b-chat , https://huggingface.co/alabenayed/TounsiLM-8b
-- .tn domain price and eligibility: https://www.ovhcloud.com/fr/domains/tld/tn/
+- Exchange rate: https://fr.allafrica.com/stories/202611180621.html
+- Konnect pricing: https://konnect.network/en/pricing/
+- BipBip SMS: https://bip-bip.tn/sms-tunisie
+- Oxahost VPS: https://www.oxahost.tn/
+- .tn domain: https://www.whtop.com/plans/ati.tn/157841 and https://www.ovhcloud.com/fr/domains/tld/tn/
+- RTX 3090 rental: https://www.runpod.io/gpu-models/rtx-3090 and https://vast.ai/blog/how-much-does-it-cost-to-rent-a-gpu-in-the-cloud
+- Health data and transfers (law 2004-63, art. 52, INPDP deliberations 2018): https://rm.coe.int/protection-des-donnees-personnelles-informer-les-patients-2784-3672-19/1680a8dd34
+- SMS prices abroad: https://www.sent.dm/en/resources/sms-pricing/tunisia-sms-pricing
+- Doctors' fees 2025: https://www.leconomistemaghrebin.com/2025/01/06/tunisie-honoraires-medecins/
+- Practice software abroad: https://pabau.com/fr/blog/tarifs-cabidoc/ and https://pabau.com/fr/blog/tarifs-odaiji/
