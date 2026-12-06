@@ -129,6 +129,7 @@ Hack'N'Heal 2026 medical AI hackathon (Tunisia), **Track 02: Systemic Diseases &
 | 2026-12-06 | v4 is now the live deck: `docs/pitch.html` (copied to harboucha.vercel.app/pitch.html at build). Its "Télécharger" button saves the deck as one offline file; the old PDF button is gone because the PDF still shows the 14-slide deck. | User approved replacing the live pitch. |
 | 2026-12-06 | Pitch: the price comparison slide is in English; the title slide says "a care circle for diabetes patients" (no type 2, no insulin); the cost table drops the "GPU in Tunisia" row and explains the RTX 3090 (24 GB holds the OCR and Darija models together, one of the cheapest 24 GB cards to rent). | User asked for these three edits. |
 | 2026-12-06 | "Upkeep" is renamed "Maintenance, 1 day a week of a developer" (about 500 TND a month, a fifth of a developer's monthly pay, still an assumption) in the pitch and business plan. The stages slide says maintenance grows to a full-time developer at the clinic stage. Speaker notes for slides 18 to 21 are a 2-page PDF kept outside the repo. | The word "upkeep" was mistaken for the UpKeep maintenance software; asked why only one day a week. |
+| 2026-12-06 | Maintenance has no price for now: it is variable (grows with users) and will be set later. Running cost is 581 TND a month and break-even is 10 Doctor Solo. The deck also moves on a mouse click: right of the slide next, left fifth back. | The 500 TND for about 4 days a month looked too high and was not justified. |
 
 ## Features vs the original idea
 

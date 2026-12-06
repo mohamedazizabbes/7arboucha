@@ -121,13 +121,12 @@ The GPU and the server are shared, so they sit in the fixed costs below, not in 
 | App server and database (VPS, backups) | 90 | Assumption above the 22 TND entry plan |
 | Domain | 1 | 12 TND a year |
 | **Infrastructure** | **581** | |
-| Maintenance: security updates, bug fixes, server checks (about 1 day a week of a developer, a fifth of a 1,500 to 2,500 TND monthly pay) | 500 | Assumption |
-| **Total running cost** | **1,081** | Salaries, rent, marketing not included |
+| Maintenance: security updates, bug fixes, server checks | variable | Not counted yet: depends on the number of users, set later |
+| **Total running cost** | **581** | Maintenance, salaries, rent, marketing not included |
 
 **Break-even rule:** plans needed = fixed costs / gross profit per plan.
 - Infrastructure only (581): **10 Doctor Solo** (10 × 62.86 = 629).
-- Infrastructure and maintenance (1,081): **18 Doctor Solo**, or 10 Solo + 2 Pro + 40 families.
-- Maintenance starts at one day a week because the app is already built and the team builds new features itself. It grows to a full-time developer at the clinic stage (stage 3). "Maintenance" here is developer time, not a maintenance-software subscription.
+- Maintenance is variable (it depends on the number of users) and is left out of the running cost until it is set.
 - **When does our own GPU beat a pay-per-scan API?** At GPU cost / API price per scan. Example: 490 TND / 0.10 TND a scan = 4,900 scans a month. Below that, an API is cheaper, but it sends data abroad, so we cannot use it for real patients anyway. The API price per scan is an **assumption**.
 
 ---
@@ -138,7 +137,7 @@ The GPU and the server are shared, so they sit in the fixed costs below, not in 
 |---|---|---|---|---|
 | **0. Demo** | now, December 2026 | Everything on the team laptop (Ollama, 6 GB GPU), fictional data | 0 | Working demo |
 | **1. Pilot** | Q1 to Q2 2027 | INPDP declaration and authorisation. 5 doctors, 50 families, all free. VPS in Tunisia; OCR on the team's GPU laptop in Tunisia | about 180 (VPS + 1 SMS pack) | Doctors keep using it after 3 months |
-| **2. Paid launch** | Q3 2027 | Family Plus, Doctor Solo, Doctor Pro, paid by Konnect. Price test 9 against 12 | 1,081 | 18 Doctor Solo equivalents: break-even on running cost |
+| **2. Paid launch** | Q3 2027 | Family Plus, Doctor Solo, Doctor Pro, paid by Konnect. Price test 9 against 12 | 581 | 10 Doctor Solo equivalents: break-even on running cost |
 | **3. Clinics** | 2028 | Clinic version on the clinic's server. 2 clinics | + support time | 2 signed clinics |
 | **4. Insurers and hospitals** | 2029 | Clinical study on emergency visits for lows; talk to CNAM and private insurers | study budget | Study result |
 
